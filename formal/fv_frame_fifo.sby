@@ -1,0 +1,44 @@
+[tasks]
+contract
+cover_contract
+tmr_equiv
+seu_inj
+cover_seu
+
+[options]
+contract: mode bmc
+contract: depth 20
+cover_contract: mode cover
+cover_contract: depth 20
+tmr_equiv: mode bmc
+tmr_equiv: depth 20
+seu_inj: mode bmc
+seu_inj: depth 20
+cover_seu: mode cover
+cover_seu: depth 6
+
+[engines]
+contract: abc bmc3
+tmr_equiv: abc bmc3
+seu_inj: abc bmc3
+cover_contract: smtbmc bitwuzla
+cover_seu: smtbmc bitwuzla
+
+[script]
+contract: read -formal -DFORMAL_CONTRACT frame_fifo.v fv_frame_fifo.v
+cover_contract: read -formal -DFORMAL_CONTRACT -DFORMAL_COVER frame_fifo.v fv_frame_fifo.v
+tmr_equiv: read -formal -DFORMAL_EQUIV tmr_voter.v frame_fifo.v frame_fifo_tmr.v fv_frame_fifo.v
+seu_inj: read -formal -DFORMAL_SEU tmr_voter.v frame_fifo.v fv_frame_fifo.v
+cover_seu: read -formal -DFORMAL_SEU -DFORMAL_COVER tmr_voter.v frame_fifo.v fv_frame_fifo.v
+prep -top fv_frame_fifo
+contract: flatten
+tmr_equiv: setattr -unset keep_hierarchy
+tmr_equiv: setattr -mod -unset keep_hierarchy
+tmr_equiv: flatten
+seu_inj: flatten
+
+[files]
+rtl/tmr_voter.v
+rtl/frame_fifo.v
+rtl/frame_fifo_tmr.v
+formal/fv_frame_fifo.v

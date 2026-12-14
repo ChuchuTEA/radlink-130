@@ -1,0 +1,25 @@
+# Simulation artifacts (iverilog / vvp / GTKWave)
+*.vvp
+*.vcd
+*.fst
+*.lxt
+*.lxt2
+
+# SymbiYosys generated run directories
+formal/fv_*/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# Jupyter checkpoints
+.ipynb_checkpoints/

@@ -1,0 +1,69 @@
+
+6. Printing statistics.
+
+=== conv_encoder_tmr ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       42 wires
+       42 wire bits
+       29 public wires
+       29 public wire bits
+        8 ports
+        8 port bits
+       20 cells
+        4   $_AND_
+        3   $_MUX_
+        1   $_NAND_
+        9   $_NOR_
+        3   $scopeinfo
+        3 submodules
+        3   conv_encoder
+
+=== conv_encoder ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       14 wires
+       19 wire bits
+       10 public wires
+       15 public wire bits
+        7 ports
+        7 port bits
+       15 cells
+        8   $_SDFFE_PN0P_
+        1   $_SDFF_PN0_
+        3   $_XNOR_
+        3   $_XOR_
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+       65 conv_encoder_tmr
+       15 conv_encoder
+
+        +----------Count including submodules.
+        | 
+       84 wires
+       99 wire bits
+       59 public wires
+       74 public wire bits
+       29 ports
+       29 port bits
+        - memories
+        - memory bits
+        - processes
+       65 cells
+        4   $_AND_
+        3   $_MUX_
+        1   $_NAND_
+        9   $_NOR_
+       24   $_SDFFE_PN0P_
+        3   $_SDFF_PN0_
+        9   $_XNOR_
+        9   $_XOR_
+        3   $scopeinfo
+        3 submodules
+        3   conv_encoder
+

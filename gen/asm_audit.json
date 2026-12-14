@@ -1,0 +1,59 @@
+{
+  "top_module": "asm_framer_tmr",
+  "rtl_files": [
+    "rtl/asm_framer.v",
+    "rtl/tmr_voter.v",
+    "rtl/asm_framer_tmr.v"
+  ],
+  "tmr_0": {
+    "total_physical_cells": 125,
+    "flip_flops": 22,
+    "combinational_cells": 103,
+    "virtual_scopeinfo": 1,
+    "preserved_submodules": {},
+    "cells_by_type": {
+      "$_ANDNOT_": 9,
+      "$_AND_": 38,
+      "$_DFF_P_": 3,
+      "$_MUX_": 9,
+      "$_NAND_": 11,
+      "$_NOR_": 1,
+      "$_NOT_": 7,
+      "$_ORNOT_": 6,
+      "$_OR_": 18,
+      "$_SDFFE_PN0P_": 17,
+      "$_SDFFE_PN1P_": 1,
+      "$_SDFF_PN0_": 1,
+      "$_XOR_": 4
+    }
+  },
+  "tmr_1": {
+    "total_physical_cells": 434,
+    "flip_flops": 66,
+    "combinational_cells": 368,
+    "virtual_scopeinfo": 5,
+    "preserved_submodules": {
+      "asm_framer": 3
+    },
+    "cells_by_type": {
+      "$_ANDNOT_": 27,
+      "$_AND_": 134,
+      "$_DFF_P_": 9,
+      "$_MUX_": 17,
+      "$_NAND_": 55,
+      "$_NOR_": 18,
+      "$_NOT_": 21,
+      "$_ORNOT_": 24,
+      "$_OR_": 60,
+      "$_SDFFE_PN0P_": 51,
+      "$_SDFFE_PN1P_": 3,
+      "$_SDFF_PN0_": 3,
+      "$_XOR_": 12
+    }
+  },
+  "overhead": {
+    "flip_flops_factor": 3.0,
+    "total_cells_factor": 3.472
+  },
+  "anti_collapse_pass": true
+}

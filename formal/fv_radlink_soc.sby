@@ -1,0 +1,38 @@
+[tasks]
+seu_storm
+clean_equiv
+cover_tx
+
+[options]
+seu_storm: mode bmc
+seu_storm: depth 14
+clean_equiv: mode bmc
+clean_equiv: depth 14
+cover_tx: mode cover
+cover_tx: depth 46
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+clean_equiv: read -formal -DFORMAL_NO_FAULT tmr_voter_fault.v fv_radlink_soc.v
+seu_storm: read -formal tmr_voter_fault.v fv_radlink_soc.v
+cover_tx: read -formal -DFORMAL_COVER tmr_voter_fault.v fv_radlink_soc.v
+read -formal spi_slave.v spi_slave_tmr.v frame_fifo.v frame_fifo_tmr.v asm_framer.v asm_framer_tmr.v scrambler.v scrambler_tmr.v conv_encoder.v conv_encoder_tmr.v radlink_top.v radlink_soc_top.v
+prep -top fv_radlink_soc
+
+[files]
+formal/tmr_voter_fault.v
+formal/fv_radlink_soc.v
+rtl/spi_slave.v
+rtl/spi_slave_tmr.v
+rtl/frame_fifo.v
+rtl/frame_fifo_tmr.v
+rtl/asm_framer.v
+rtl/asm_framer_tmr.v
+rtl/scrambler.v
+rtl/scrambler_tmr.v
+rtl/conv_encoder.v
+rtl/conv_encoder_tmr.v
+rtl/radlink_top.v
+rtl/radlink_soc_top.v

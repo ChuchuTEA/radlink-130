@@ -1,0 +1,25 @@
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 18
+cover: mode cover
+cover: depth 18
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal tmr_voter.v
+read -formal ecc_secded_14_9.v
+read -formal frame_fifo_ecc_v4.v
+read -formal fv_frame_fifo_ecc_v4.v
+prep -top fv_frame_fifo_ecc_v4
+
+[files]
+../rtl/tmr_voter.v
+../rtl/ecc_secded_14_9.v
+../rtl/frame_fifo_ecc_v4.v
+fv_frame_fifo_ecc_v4.v

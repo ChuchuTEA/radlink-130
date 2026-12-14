@@ -1,0 +1,98 @@
+
+5. Printing statistics.
+
+=== frame_fifo_tmr ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       46 wires
+      172 wire bits
+       32 public wires
+      158 public wire bits
+       12 ports
+       30 port bits
+       15 cells
+        6   $_AND_
+        1   $_NAND_
+        8   $_NOR_
+       19 submodules
+        3   frame_fifo
+       16   tmr_voter
+
+=== frame_fifo ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      277 wires
+      471 wire bits
+       33 public wires
+      197 public wire bits
+       11 ports
+       29 port bits
+      425 cells
+        9   $_ANDNOT_
+       44   $_AND_
+      121   $_MUX_
+       26   $_NAND_
+        5   $_NOR_
+        9   $_NOT_
+        7   $_ORNOT_
+       28   $_OR_
+      144   $_SDFFCE_PN0P_
+       13   $_SDFFE_PN0P_
+        4   $_SDFF_PN0_
+       10   $_XNOR_
+        5   $_XOR_
+
+=== tmr_voter ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        8 wires
+        8 wire bits
+        5 public wires
+        5 public wire bits
+        5 ports
+        5 port bits
+        5 cells
+        1   $_MUX_
+        3   $_NAND_
+        1   $_OR_
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+     1370 frame_fifo_tmr
+      425 frame_fifo
+        5 tmr_voter
+
+        +----------Count including submodules.
+        | 
+     1005 wires
+     1713 wire bits
+      211 public wires
+      829 public wire bits
+      125 ports
+      197 port bits
+        - memories
+        - memory bits
+        - processes
+     1370 cells
+       27   $_ANDNOT_
+      138   $_AND_
+      379   $_MUX_
+      127   $_NAND_
+       23   $_NOR_
+       27   $_NOT_
+       21   $_ORNOT_
+      100   $_OR_
+      432   $_SDFFCE_PN0P_
+       39   $_SDFFE_PN0P_
+       12   $_SDFF_PN0_
+       30   $_XNOR_
+       15   $_XOR_
+       19 submodules
+        3   frame_fifo
+       16   tmr_voter
+

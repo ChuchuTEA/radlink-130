@@ -1,0 +1,25 @@
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 15
+cover: mode cover
+cover: depth 15
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal tmr_voter.v
+read -formal crc16_ccitt.v
+read -formal crc16_ccitt_tmr.v
+read -formal fv_crc16_ccitt.v
+prep -top fv_crc16_ccitt
+
+[files]
+../rtl/tmr_voter.v
+../rtl/crc16_ccitt.v
+../rtl/crc16_ccitt_tmr.v
+fv_crc16_ccitt.v

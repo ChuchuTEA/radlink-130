@@ -1,0 +1,59 @@
+{
+  "top_module": "frame_fifo_tmr",
+  "rtl_files": [
+    "rtl/tmr_voter.v",
+    "rtl/frame_fifo.v",
+    "rtl/frame_fifo_tmr.v"
+  ],
+  "tmr_0": {
+    "total_physical_cells": 417,
+    "flip_flops": 161,
+    "combinational_cells": 256,
+    "virtual_scopeinfo": 1,
+    "preserved_submodules": {},
+    "cells_by_type": {
+      "$_ANDNOT_": 6,
+      "$_AND_": 44,
+      "$_MUX_": 125,
+      "$_NAND_": 22,
+      "$_NOR_": 3,
+      "$_NOT_": 9,
+      "$_ORNOT_": 6,
+      "$_OR_": 26,
+      "$_SDFFCE_PN0P_": 144,
+      "$_SDFFE_PN0P_": 13,
+      "$_SDFF_PN0_": 4,
+      "$_XNOR_": 10,
+      "$_XOR_": 5
+    }
+  },
+  "tmr_1": {
+    "total_physical_cells": 1388,
+    "flip_flops": 483,
+    "combinational_cells": 905,
+    "virtual_scopeinfo": 16,
+    "preserved_submodules": {
+      "frame_fifo": 3
+    },
+    "cells_by_type": {
+      "$_ANDNOT_": 27,
+      "$_AND_": 168,
+      "$_MUX_": 373,
+      "$_NAND_": 91,
+      "$_NOR_": 57,
+      "$_NOT_": 33,
+      "$_ORNOT_": 21,
+      "$_OR_": 90,
+      "$_SDFFCE_PN0P_": 432,
+      "$_SDFFE_PN0P_": 39,
+      "$_SDFF_PN0_": 12,
+      "$_XNOR_": 30,
+      "$_XOR_": 15
+    }
+  },
+  "overhead": {
+    "flip_flops_factor": 3.0,
+    "total_cells_factor": 3.329
+  },
+  "anti_collapse_pass": true
+}

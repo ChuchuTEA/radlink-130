@@ -1,0 +1,22 @@
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 24
+cover: mode cover
+cover: depth 48
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal tmr_voter.v spi_slave.v spi_slave_tmr.v fv_spi_slave.v
+prep -top fv_spi_slave
+
+[files]
+rtl/tmr_voter.v
+rtl/spi_slave.v
+rtl/spi_slave_tmr.v
+formal/fv_spi_slave.v

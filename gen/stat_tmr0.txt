@@ -1,0 +1,20 @@
+
+6. Printing statistics.
+
+=== conv_encoder_tmr ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       22 wires
+       27 wire bits
+       18 public wires
+       23 public wire bits
+        8 ports
+        8 port bits
+       16 cells
+        8   $_SDFFE_PN0P_
+        1   $_SDFF_PN0_
+        3   $_XNOR_
+        3   $_XOR_
+        1   $scopeinfo
+

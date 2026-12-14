@@ -1,0 +1,23 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 12
+cover: mode cover
+cover: depth 15
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal tmr_voter.v
+read -formal telemetry_v4_tmr.v
+read -formal fv_telemetry_v4_tmr.v
+prep -top fv_telemetry_v4_tmr
+
+[files]
+../rtl/tmr_voter.v
+../rtl/telemetry_v4_tmr.v
+fv_telemetry_v4_tmr.v

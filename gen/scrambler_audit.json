@@ -1,0 +1,52 @@
+{
+  "top_module": "scrambler_tmr",
+  "rtl_files": [
+    "rtl/scrambler.v",
+    "rtl/tmr_voter.v",
+    "rtl/scrambler_tmr.v"
+  ],
+  "tmr_0": {
+    "total_physical_cells": 33,
+    "flip_flops": 10,
+    "combinational_cells": 23,
+    "virtual_scopeinfo": 1,
+    "preserved_submodules": {},
+    "cells_by_type": {
+      "$_ANDNOT_": 3,
+      "$_AND_": 1,
+      "$_MUX_": 8,
+      "$_NOR_": 1,
+      "$_OR_": 8,
+      "$_SDFFE_PN0P_": 1,
+      "$_SDFF_PN0_": 1,
+      "$_SDFF_PN1_": 8,
+      "$_XOR_": 2
+    }
+  },
+  "tmr_1": {
+    "total_physical_cells": 110,
+    "flip_flops": 30,
+    "combinational_cells": 80,
+    "virtual_scopeinfo": 2,
+    "preserved_submodules": {
+      "scrambler": 3
+    },
+    "cells_by_type": {
+      "$_ANDNOT_": 9,
+      "$_AND_": 5,
+      "$_MUX_": 26,
+      "$_NAND_": 1,
+      "$_NOR_": 9,
+      "$_OR_": 24,
+      "$_SDFFE_PN0P_": 3,
+      "$_SDFF_PN0_": 3,
+      "$_SDFF_PN1_": 24,
+      "$_XOR_": 6
+    }
+  },
+  "overhead": {
+    "flip_flops_factor": 3.0,
+    "total_cells_factor": 3.333
+  },
+  "anti_collapse_pass": true
+}

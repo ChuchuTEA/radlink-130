@@ -1,0 +1,45 @@
+{
+  "top_module": "conv_encoder_tmr",
+  "rtl_files": [
+    "rtl/conv_encoder.v",
+    "rtl/tmr_voter.v",
+    "rtl/conv_encoder_tmr.v"
+  ],
+  "tmr_0": {
+    "total_physical_cells": 15,
+    "flip_flops": 9,
+    "combinational_cells": 6,
+    "virtual_scopeinfo": 1,
+    "preserved_submodules": {},
+    "cells_by_type": {
+      "$_SDFFE_PN0P_": 8,
+      "$_SDFF_PN0_": 1,
+      "$_XNOR_": 3,
+      "$_XOR_": 3
+    }
+  },
+  "tmr_1": {
+    "total_physical_cells": 62,
+    "flip_flops": 27,
+    "combinational_cells": 35,
+    "virtual_scopeinfo": 3,
+    "preserved_submodules": {
+      "conv_encoder": 3
+    },
+    "cells_by_type": {
+      "$_AND_": 4,
+      "$_MUX_": 3,
+      "$_NAND_": 1,
+      "$_NOR_": 9,
+      "$_SDFFE_PN0P_": 24,
+      "$_SDFF_PN0_": 3,
+      "$_XNOR_": 9,
+      "$_XOR_": 9
+    }
+  },
+  "overhead": {
+    "flip_flops_factor": 3.0,
+    "total_cells_factor": 4.133
+  },
+  "anti_collapse_pass": true
+}

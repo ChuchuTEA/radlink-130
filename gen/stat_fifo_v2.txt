@@ -1,0 +1,139 @@
+
+5. Printing statistics.
+
+=== frame_fifo_ecc ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      432 wires
+      805 wire bits
+       52 public wires
+      412 public wire bits
+       13 ports
+       31 port bits
+      623 cells
+       20   $_ANDNOT_
+       75   $_AND_
+      153   $_MUX_
+       59   $_NAND_
+       23   $_NOR_
+        6   $_NOT_
+       29   $_ORNOT_
+       34   $_OR_
+      224   $_SDFFCE_PN0P_
+       18 submodules
+        1   ecc_dec_14_9
+        1   ecc_enc_14_9
+        3   fifo_ctrl_core
+       13   tmr_voter
+
+=== fifo_ctrl_core ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       40 wires
+       66 wire bits
+        9 public wires
+       19 public wire bits
+        7 ports
+       17 port bits
+       54 cells
+        1   $_ANDNOT_
+        6   $_AND_
+       10   $_NAND_
+        2   $_NOR_
+        4   $_NOT_
+        4   $_OR_
+       13   $_SDFFE_PN0P_
+        7   $_XNOR_
+        7   $_XOR_
+
+=== ecc_dec_14_9 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       48 wires
+       69 wire bits
+        4 public wires
+       25 public wire bits
+        4 ports
+       25 port bits
+       55 cells
+        7   $_ANDNOT_
+        4   $_AND_
+        1   $_MUX_
+        9   $_NAND_
+        2   $_NOR_
+        3   $_OR_
+       22   $_XNOR_
+        7   $_XOR_
+
+=== ecc_enc_14_9 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       20 wires
+       53 wire bits
+        8 public wires
+       41 public wire bits
+        2 ports
+       23 port bits
+       17 cells
+       12   $_XNOR_
+        5   $_XOR_
+
+=== tmr_voter ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        8 wires
+        8 wire bits
+        5 public wires
+        5 public wire bits
+        5 ports
+        5 port bits
+        5 cells
+        1   $_MUX_
+        3   $_NAND_
+        1   $_OR_
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+      922 frame_fifo_ecc
+       55 ecc_dec_14_9
+       17 ecc_enc_14_9
+       54 fifo_ctrl_core
+        5 tmr_voter
+
+        +----------Count including submodules.
+        | 
+      724 wires
+     1229 wire bits
+      156 public wires
+      600 public wire bits
+      105 ports
+      195 port bits
+        - memories
+        - memory bits
+        - processes
+      922 cells
+       30   $_ANDNOT_
+       97   $_AND_
+      167   $_MUX_
+      137   $_NAND_
+       31   $_NOR_
+       18   $_NOT_
+       29   $_ORNOT_
+       62   $_OR_
+      224   $_SDFFCE_PN0P_
+       39   $_SDFFE_PN0P_
+       55   $_XNOR_
+       33   $_XOR_
+       18 submodules
+        1   ecc_dec_14_9
+        1   ecc_enc_14_9
+        3   fifo_ctrl_core
+       13   tmr_voter
+

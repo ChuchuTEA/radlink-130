@@ -1,0 +1,40 @@
+[tasks]
+contract
+sec_and_ctrl
+ded_mbu
+cover_ecc
+
+[options]
+contract: mode bmc
+contract: depth 20
+sec_and_ctrl: mode bmc
+sec_and_ctrl: depth 8
+ded_mbu: mode bmc
+ded_mbu: depth 10
+cover_ecc: mode cover
+cover_ecc: depth 8
+
+[engines]
+contract: abc bmc3
+sec_and_ctrl: abc bmc3
+ded_mbu: abc bmc3
+cover_ecc: smtbmc bitwuzla
+
+[script]
+contract: read -formal tmr_voter.v ecc_secded_14_9.v frame_fifo.v frame_fifo_ecc.v fv_frame_fifo_ecc.v
+sec_and_ctrl: read -formal -DFORMAL_FAULT -DFORMAL_SEC tmr_voter.v ecc_secded_14_9.v frame_fifo.v frame_fifo_ecc.v fv_frame_fifo_ecc.v
+ded_mbu: read -formal -DFORMAL_FAULT -DFORMAL_DED tmr_voter.v ecc_secded_14_9.v frame_fifo.v frame_fifo_ecc.v fv_frame_fifo_ecc.v
+cover_ecc: read -formal -DFORMAL_FAULT -DFORMAL_COVER tmr_voter.v ecc_secded_14_9.v frame_fifo.v frame_fifo_ecc.v fv_frame_fifo_ecc.v
+prep -top fv_frame_fifo_ecc
+setattr -unset keep_hierarchy
+setattr -mod -unset keep_hierarchy
+contract: flatten
+sec_and_ctrl: flatten
+ded_mbu: flatten
+
+[files]
+rtl/tmr_voter.v
+rtl/ecc_secded_14_9.v
+rtl/frame_fifo.v
+rtl/frame_fifo_ecc.v
+formal/fv_frame_fifo_ecc.v
