@@ -32,6 +32,12 @@ SUITE_GROUPS = {
         "fv_telemetry_v4_tmr.sby",
         "fv_radlink_soc_v4.sby",
     ],
+    "v5": [
+        "fv_telemetry_v5_tmr.sby",
+        "fv_tx_crc_v5.sby",
+        "fv_frame_fifo_ecc_v5.sby",
+        "fv_radlink_soc_v5.sby",
+    ],
 }
 
 DONE_RE = re.compile(r"\[([^\]]+)\]\s+DONE\s+\((\w+),\s*rc=(\d+)\)")
@@ -118,10 +124,10 @@ def run_suite(sby_bin: str, version: str, sby_path: Path) -> dict:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="RadLink-130 Formal Verification Runner (v1 - v4+)")
+    parser = argparse.ArgumentParser(description="RadLink-130 Formal Verification Runner (v1 - v5+)")
     parser.add_argument(
         "--only",
-        choices=["all", "v1", "v2", "v3", "v4"],
+        choices=["all", "v1", "v2", "v3", "v4", "v5"],
         default="all",
         help="Filtrar suites a ejecutar",
     )

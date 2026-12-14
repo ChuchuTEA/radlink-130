@@ -1,0 +1,49 @@
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal tmr_voter.v
+read -formal tmr_voter_v5.v
+read -formal asm_framer.v
+read -formal asm_framer_tmr.v
+read -formal scrambler.v
+read -formal scrambler_tmr.v
+read -formal conv_encoder.v
+read -formal conv_encoder_tmr.v
+read -formal radlink_top.v
+read -formal crc16_ccitt.v
+read -formal crc16_ccitt_v5_tmr.v
+read -formal asm_framer_v5_tmr.v
+read -formal scrambler_v5_tmr.v
+read -formal conv_encoder_v5_tmr.v
+read -formal radlink_top_v5.v
+read -formal fv_tx_crc_v5.v
+prep -top fv_tx_crc_v5
+
+[files]
+../rtl/tmr_voter.v
+../rtl/tmr_voter_v5.v
+../rtl/asm_framer.v
+../rtl/asm_framer_tmr.v
+../rtl/scrambler.v
+../rtl/scrambler_tmr.v
+../rtl/conv_encoder.v
+../rtl/conv_encoder_tmr.v
+../rtl/radlink_top.v
+../rtl/crc16_ccitt.v
+../rtl/crc16_ccitt_v5_tmr.v
+../rtl/asm_framer_v5_tmr.v
+../rtl/scrambler_v5_tmr.v
+../rtl/conv_encoder_v5_tmr.v
+../rtl/radlink_top_v5.v
+fv_tx_crc_v5.v

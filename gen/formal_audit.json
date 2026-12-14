@@ -1,14 +1,14 @@
 {
   "project": "RadLink-130",
-  "timestamp_utc": "2026-12-14T09:43:45.666616+00:00",
+  "timestamp_utc": "2026-12-14T10:32:52.338147+00:00",
   "mode": "all",
   "summary": {
-    "suites_passed": 15,
-    "suites_total": 15,
-    "tasks_passed": 36,
-    "tasks_total": 36,
+    "suites_passed": 19,
+    "suites_total": 19,
+    "tasks_passed": 43,
+    "tasks_total": 43,
     "all_passed": true,
-    "elapsed_sec": 551.68
+    "elapsed_sec": 848.73
   },
   "suites": [
     {
@@ -17,7 +17,7 @@
       "file": "formal/fv_tmr_voter.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 1.27,
+      "elapsed_sec": 1.23,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -39,7 +39,7 @@
       "file": "formal/fv_spi_slave.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 3.28,
+      "elapsed_sec": 3.2,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -61,7 +61,7 @@
       "file": "formal/fv_frame_fifo.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 256.76,
+      "elapsed_sec": 234.68,
       "tasks_passed": 5,
       "tasks_total": 5,
       "tasks": [
@@ -98,7 +98,7 @@
       "file": "formal/fv_radlink_top.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 3.72,
+      "elapsed_sec": 3.22,
       "tasks_passed": 3,
       "tasks_total": 3,
       "tasks": [
@@ -125,7 +125,7 @@
       "file": "formal/fv_radlink_soc.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 10.9,
+      "elapsed_sec": 9.62,
       "tasks_passed": 3,
       "tasks_total": 3,
       "tasks": [
@@ -152,7 +152,7 @@
       "file": "formal/fv_ecc_secded.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 1.72,
+      "elapsed_sec": 1.48,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -174,7 +174,7 @@
       "file": "formal/fv_frame_fifo_ecc.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 65.47,
+      "elapsed_sec": 59.66,
       "tasks_passed": 4,
       "tasks_total": 4,
       "tasks": [
@@ -206,17 +206,17 @@
       "file": "formal/fv_soc_v1_v2.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 10.2,
+      "elapsed_sec": 8.81,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
         {
-          "task": "cover_v2",
+          "task": "equiv",
           "status": "PASS",
           "rc": 0
         },
         {
-          "task": "equiv",
+          "task": "cover_v2",
           "status": "PASS",
           "rc": 0
         }
@@ -228,12 +228,12 @@
       "file": "formal/fv_radlink_soc_v2.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 12.74,
+      "elapsed_sec": 11.03,
       "tasks_passed": 3,
       "tasks_total": 3,
       "tasks": [
         {
-          "task": "clean_equiv",
+          "task": "cover_tx",
           "status": "PASS",
           "rc": 0
         },
@@ -243,7 +243,7 @@
           "rc": 0
         },
         {
-          "task": "cover_tx",
+          "task": "clean_equiv",
           "status": "PASS",
           "rc": 0
         }
@@ -255,7 +255,7 @@
       "file": "formal/fv_crc16_ccitt.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 2.87,
+      "elapsed_sec": 2.31,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -277,7 +277,7 @@
       "file": "formal/fv_telemetry_tmr.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 2.27,
+      "elapsed_sec": 1.74,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -299,7 +299,7 @@
       "file": "formal/fv_radlink_soc_v3.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 4.93,
+      "elapsed_sec": 3.18,
       "tasks_passed": 1,
       "tasks_total": 1,
       "tasks": [
@@ -316,7 +316,7 @@
       "file": "formal/fv_frame_fifo_ecc_v4.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 165.1,
+      "elapsed_sec": 147.22,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -338,7 +338,7 @@
       "file": "formal/fv_telemetry_v4_tmr.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 2.14,
+      "elapsed_sec": 1.89,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -360,7 +360,90 @@
       "file": "formal/fv_radlink_soc_v4.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 8.32,
+      "elapsed_sec": 6.98,
+      "tasks_passed": 1,
+      "tasks_total": 1,
+      "tasks": [
+        {
+          "task": "bmc",
+          "status": "PASS",
+          "rc": 0
+        }
+      ]
+    },
+    {
+      "suite": "fv_telemetry_v5_tmr",
+      "version": "v5",
+      "file": "formal/fv_telemetry_v5_tmr.sby",
+      "status": "PASS",
+      "returncode": 0,
+      "elapsed_sec": 5.4,
+      "tasks_passed": 2,
+      "tasks_total": 2,
+      "tasks": [
+        {
+          "task": "prove",
+          "status": "PASS",
+          "rc": 0
+        },
+        {
+          "task": "cover",
+          "status": "PASS",
+          "rc": 0
+        }
+      ]
+    },
+    {
+      "suite": "fv_tx_crc_v5",
+      "version": "v5",
+      "file": "formal/fv_tx_crc_v5.sby",
+      "status": "PASS",
+      "returncode": 0,
+      "elapsed_sec": 13.76,
+      "tasks_passed": 2,
+      "tasks_total": 2,
+      "tasks": [
+        {
+          "task": "bmc",
+          "status": "PASS",
+          "rc": 0
+        },
+        {
+          "task": "cover",
+          "status": "PASS",
+          "rc": 0
+        }
+      ]
+    },
+    {
+      "suite": "fv_frame_fifo_ecc_v5",
+      "version": "v5",
+      "file": "formal/fv_frame_fifo_ecc_v5.sby",
+      "status": "PASS",
+      "returncode": 0,
+      "elapsed_sec": 314.23,
+      "tasks_passed": 2,
+      "tasks_total": 2,
+      "tasks": [
+        {
+          "task": "cover",
+          "status": "PASS",
+          "rc": 0
+        },
+        {
+          "task": "bmc",
+          "status": "PASS",
+          "rc": 0
+        }
+      ]
+    },
+    {
+      "suite": "fv_radlink_soc_v5",
+      "version": "v5",
+      "file": "formal/fv_radlink_soc_v5.sby",
+      "status": "PASS",
+      "returncode": 0,
+      "elapsed_sec": 19.09,
       "tasks_passed": 1,
       "tasks_total": 1,
       "tasks": [

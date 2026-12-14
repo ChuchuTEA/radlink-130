@@ -1,0 +1,49 @@
+{
+  "PDK": "sky130A",
+  "DESIGN_NAME": "radlink_soc_v4_top",
+  "VERILOG_FILES": [
+    "../rtl/tmr_voter.v",
+    "../rtl/asm_framer.v",
+    "../rtl/asm_framer_tmr.v",
+    "../rtl/scrambler.v",
+    "../rtl/scrambler_tmr.v",
+    "../rtl/conv_encoder.v",
+    "../rtl/conv_encoder_tmr.v",
+    "../rtl/radlink_top.v",
+    "../rtl/ecc_secded_14_9.v",
+    "../rtl/frame_fifo_ecc_v4.v",
+    "../rtl/crc16_ccitt.v",
+    "../rtl/crc16_ccitt_tmr.v",
+    "../rtl/telemetry_v4_tmr.v",
+    "../rtl/spi_slave_v3.v",
+    "../rtl/spi_slave_v3_tmr.v",
+    "../rtl/radlink_soc_v4_top.v"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20.0,
+  "SYNTH_PARAMETERS": [
+    "TMR=1"
+  ],
+  "SYNTH_STRATEGY": "AREA 0",
+  "SYNTH_HIERARCHY_MODE": "deferred_flatten",
+  "FP_CORE_UTIL": 35,
+  "PL_TARGET_DENSITY_PCT": 55,
+  "_metadata": {
+    "extracted_from": "pnr/Radlinkv3.ipynb (Cell 65)",
+    "tag": "radlink_v41b_50mhz_tri",
+    "custom_step_before": "OpenROAD.GlobalPlacement",
+    "custom_tcl": "pnr/tmr_regions_v41b.tcl",
+    "baseline_metrics": {
+      "setup_ws_ns": -3.8835,
+      "hold_ws_ns": 0.1082,
+      "stdcells": 5648,
+      "die_area_um2": 121556,
+      "power_total_w": 0.0031,
+      "wirelength_um": 190127,
+      "drc_lvs_antenna": "0/0/0",
+      "min_ff_dist_ab_um": 45.08,
+      "min_ff_dist_bc_um": 40.81,
+      "min_ff_dist_ac_um": 38.30
+    }
+  }
+}

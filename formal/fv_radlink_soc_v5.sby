@@ -1,0 +1,42 @@
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal tmr_voter.v
+read -formal tmr_voter_v5.v
+read -formal ecc_secded_14_9_v5.v
+read -formal frame_fifo_ecc_v5.v
+read -formal crc16_ccitt_v5_tmr.v
+read -formal asm_framer_v5_tmr.v
+read -formal scrambler_v5_tmr.v
+read -formal conv_encoder_v5_tmr.v
+read -formal radlink_top_v5.v
+read -formal spi_slave_v5.v
+read -formal spi_slave_v5_tmr.v
+read -formal telemetry_v5_tmr.v
+read -formal radlink_soc_v5_top.v
+read -formal fv_radlink_soc_v5.v
+prep -top fv_radlink_soc_v5
+
+[files]
+../rtl/tmr_voter.v
+../rtl/tmr_voter_v5.v
+../rtl/ecc_secded_14_9_v5.v
+../rtl/frame_fifo_ecc_v5.v
+../rtl/crc16_ccitt_v5_tmr.v
+../rtl/asm_framer_v5_tmr.v
+../rtl/scrambler_v5_tmr.v
+../rtl/conv_encoder_v5_tmr.v
+../rtl/radlink_top_v5.v
+../rtl/spi_slave_v5.v
+../rtl/spi_slave_v5_tmr.v
+../rtl/telemetry_v5_tmr.v
+../rtl/radlink_soc_v5_top.v
+fv_radlink_soc_v5.v

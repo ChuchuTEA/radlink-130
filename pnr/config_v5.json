@@ -1,0 +1,37 @@
+{
+  "PDK": "sky130A",
+  "DESIGN_NAME": "radlink_soc_v5_top",
+  "VERILOG_FILES": [
+    "../rtl/tmr_voter.v",
+    "../rtl/tmr_voter_v5.v",
+    "../rtl/ecc_secded_14_9_v5.v",
+    "../rtl/frame_fifo_ecc_v5.v",
+    "../rtl/crc16_ccitt_v5_tmr.v",
+    "../rtl/asm_framer_v5_tmr.v",
+    "../rtl/scrambler_v5_tmr.v",
+    "../rtl/conv_encoder_v5_tmr.v",
+    "../rtl/radlink_top_v5.v",
+    "../rtl/spi_slave_v5.v",
+    "../rtl/spi_slave_v5_tmr.v",
+    "../rtl/telemetry_v5_tmr.v",
+    "../rtl/radlink_soc_v5_top.v"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 20.0,
+  "SYNTH_PARAMETERS": [
+    "TMR=1"
+  ],
+  "SYNTH_STRATEGY": "DELAY 4",
+  "SYNTH_HIERARCHY_MODE": "deferred_flatten",
+  "FP_CORE_UTIL": 35,
+  "PL_TARGET_DENSITY_PCT": 55,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.15,
+  "GRT_RESIZER_TIMING_OPTIMIZATIONS": true,
+  "_notes": {
+    "strategy_tuning": "Arranca con SYNTH_STRATEGY='DELAY 4' para evitar celdas _1 subdimensionadas y eliminar MaxCap/MaxSlew. Si en Colab el area o la densidad crecen demasiado dentro de las regiones triangulares, bajar a 'DELAY 2' o reducir FP_CORE_UTIL a 30.",
+    "custom_step_before": "OpenROAD.GlobalPlacement",
+    "custom_tcl": "pnr/tmr_regions_v5.tcl",
+    "rtl_zip_for_colab": "gds/radlink_rtl_v5.zip",
+    "chip_id": "0x50"
+  }
+}

@@ -3,118 +3,111 @@
 ## 1. Descripción General
 **RadLink-130** es un System-on-Chip (SoC) transmisor de telemetría CCSDS endurecido contra radiación (*rad-hard by design*) en Verilog RTL, apuntando al PDK open-source **SKY130** mediante **LibreLane + OpenROAD + KLayout**.
 
-### Evolución Validada (v1 → v4.1b)
+### Evolución Validada (v1 → v5.0)
 - **v1 (`radlink_soc_top.v`):** Arquitectura base con Triple Modular Redundancy (TMR) y cadena TX CCSDS 131.0-B (`ASM 0x1ACFFC1D` → Scrambler → Convolucional K=7, tasa 1/2).
 - **v2 / v2.1-A y B (`radlink_soc_v2_top.v`):** Incorporación de FIFO híbrida con ECC Hamming **SECDED (14,9)** (`ecc_secded_14_9.v`, `frame_fifo_ecc.v`) y comparativas de área/síntesis.
 - **v3 (`radlink_soc_v3_top.v`):** Cierre de timing a **50 MHz**, generador **CRC-16-CCITT FECF** (CCSDS 132.0-B) en TMR (`crc16_ccitt_tmr.v`), interfaz `spi_slave_v3_tmr.v` con inyección automática de CRC y bloque `telemetry_tmr.v`.
-- **v4 (`radlink_soc_v4_top.v`):** **Self-Healing TMR (SH-TMR)** en el control de la FIFO (`frame_fifo_ecc_v4.v`) y telemetría (`telemetry_v4_tmr.v`) con realimentación desde la mayoría votada + **scrubber activo en segundo plano** sobre la matriz ECC 16×14.
-- **v4.1 / v4.1b (baseline física actual):** Regiones físicas **anti-MBU** en OpenROAD mediante scripts Tcl custom inyectados en LibreLane, logrando colocación triangular con separación **> 20 µm** entre dominios redundantes (`A`, `B`, `C`).
+- **v4 (`radlink_soc_v4_top.v`):** **Self-Healing TMR (SH-TMR)** en el control de la FIFO (`frame_fifo_ecc_v4.v`) y telemetría (`telemetry_v4_tmr.v`) + **scrubber activo en segundo plano** sobre la matriz ECC 16×14.
+- **v4.1 / v4.1b (baseline física anti-MBU):** Regiones físicas triangulares en OpenROAD (`pnr/tmr_regions_v41b.tcl`), separación **38.30–45.08 µm** entre dominios `A/B/C`, 0/0/0 DRC/LVS/Antenas, pero Setup WS **`-3.8835 ns`** en `max_ss_100C_1v60` (causado por scrubber 1-ciclo `dec→enc`, FWFT sin prefetch, votadores centrales y `SYNTH_STRATEGY="AREA 0"` con 31 `MaxCapViolations` y 1831 `MaxSlewViolations`).
+- **v5.0 (`radlink_soc_v5_top.v`, versión activa):**
+  - **Full SH-TMR + votadores locales triplicados (`tmr_voter_v5.v`)** instanciados *dentro* de cada `u_lane_a/b/c` en todos los bloques (`spi_slave_v5`, `crc16_ccitt_v5_tmr`, `frame_fifo_ecc_v5`, `asm_framer_v5_tmr`, `scrambler_v5_tmr`, `conv_encoder_v5_tmr`, `telemetry_v5_tmr`), eliminando SPOF en realimentación y acortando el retorno inter-región.
+  - **Cierre de timing RTL:** corrector directo ECC (`code_fixed = code_in ^ one_hot_err` en `ecc_scrub_14_9_v5`), **scrubber inteligente pipelined S1/S2** (consciente de slots válidos sin FFs extra y libre de hazards), **prefetch de salida registrado en SH-TMR** en `frame_fifo_ecc_v5.v`, etapa de entrada de telemetría registrada dentro de `u_lane_a/b/c` (0 FFs sueltos en el top) y eliminación del `seu_count` huérfano en `radlink_top_v5.v`.
+  - **Observabilidad y BIST en vuelo (`CHIP_ID = 8'h50`):** nuevos comandos SPI `0x0B` (`CMD_READ_SCRUB`), `0x0C` (`CMD_BIST_INJ_ECC`) y `0x0D` (`CMD_BIST_INJ_TMR`).
+  - **PnR v5 (`pnr/`):** `tmr_regions_v5.tcl` (captura `*u_lane_a/b/c*` y `*u_pipe_a/b/c*`) + `config_v5.json` (`SYNTH_STRATEGY="DELAY 4"` + optimizaciones de resizer).
 
-### Métricas Baseline (SKY130 @ 50 MHz / período 20 ns)
-- **Formal (`sby` / `smtbmc bitwuzla`):** 15/15 suites en `PASS` (incluyendo `fv_telemetry_v4_tmr` y `ctrl_fault_mask` en `fv_frame_fifo_ecc_v4`).
-- **Timing v4 libre (sin regiones anti-MBU):** Setup WS **`+0.5251 ns`** (cierra 50 MHz).
-- **Timing y físico v4.1b (triángulo anti-MBU > 20 µm):** Setup WS **`-3.8835 ns`** en el peor corner (prioridad #1 a corregir en v5), Hold WS **`+0.1082 ns`**, área de die **`121556 µm²`**, **5648 celdas**.
-- **Signoff físico (SKY130 / LibreLane + OpenROAD + KLayout):** **0 DRC / 0 LVS / 0 Antenna**.
+### Métricas Verificadas
+- **Formal (`sby` / `smtbmc bitwuzla` + `abc bmc3`):** **19/19 suites PASS** (v1–v5, 43/43 tareas PASS) registradas en `gen/formal_audit.json`.
+- **Simulación (`iverilog` + `vvp`):** `sim/tb_radlink_soc_v4.v` (10/10 PASS) y `sim/tb_radlink_soc_v5.v` (11/11 PASS, 0 errores).
+- **Baseline física v4.1b (SKY130 @ 50 MHz):** Setup WS `-3.8835 ns` (pendiente validar corrida de **v5.0** en Google Colab con `gds/radlink_rtl_v5.zip` y `pnr/run_v5_tri.py`), Hold WS `+0.1082 ns`, die `121556 µm²`, 5648 celdas, **0 DRC / 0 LVS / 0 Antenna**.
 
 ---
 
-## 2. Arquitectura Actual (v4 — 16 módulos activos)
-Top-level: `rtl/radlink_soc_v4_top.v` (mismo pinout externo que v1/v2/v3; parámetro `TMR = 1` por defecto).
+## 2. Arquitectura Activa (v5.0 — 13 módulos en `gds/radlink_rtl_v5.zip`)
+Top-level: `rtl/radlink_soc_v5_top.v` (mismo pinout externo exacto que v1–v4; `TMR = 1`, `CHIP_ID = 8'h50`).
 
 ```text
-radlink_soc_v4_top (TMR=1)
-├── u_spi   : spi_slave_v3_tmr     -> 3x spi_slave_v3 (u_lane_a/b/c) + 14x tmr_voter
-├── u_crc   : crc16_ccitt_tmr      -> 3x crc16_ccitt  (u_lane_a/b/c) + 16x tmr_voter
-├── u_fifo  : frame_fifo_ecc_v4    -> 3x fifo_ctrl_sh_core (u_lane_a/b/c) + 17x tmr_voter
-│                                     + mem[0:15] (14b) + ecc_enc/dec_14_9 + scrubber activo
-├── u_tx    : radlink_top          -> u_framer (asm_framer_tmr: u_lane_a/b/c)
-│                                     + 3x bit_pipe (u_pipe_a/b/c)
-│                                     + u_scrambler (scrambler_tmr: u_lane_a/b/c)
-│                                     + u_conv (conv_encoder_tmr: u_lane_a/b/c)
-└── u_telem : telemetry_v4_tmr     -> 3x telemetry_core_sh (u_lane_a/b/c) + 18x tmr_voter
+radlink_soc_v5_top (TMR=1, CHIP_ID=8'h50)
+├── u_spi   : spi_slave_v5_tmr     -> 3x spi_slave_v5 (u_lane_a/b/c + tmr_voter_v5 30b local; CDC local)
+├── u_crc   : crc16_ccitt_v5_tmr   -> 3x crc16_ccitt_sh_v5 (u_lane_a/b/c + tmr_voter_v5 16b local)
+├── u_fifo  : frame_fifo_ecc_v5    -> 3x fifo_ctrl_sh_core_v5 (u_lane_a/b/c + tmr_voter_v5 28b local:
+│                                        ptrs, mem_cnt, prefetch out_word, scrubber S1 ctrl/addr)
+│                                     + mem[0:15] (14b) + s1_code_fixed (14b)
+│                                     + ecc_enc_14_9_v5 / ecc_dec_14_9_v5 / ecc_scrub_14_9_v5 + BIST
+├── u_tx    : radlink_top_v5       -> u_framer (asm_framer_v5_tmr: u_lane_a/b/c + voter 17b local)
+│                                     + 3x bit_pipe_v5 (u_pipe_a/b/c)
+│                                     + u_scrambler (scrambler_v5_tmr: u_lane_a/b/c + voter 8b local)
+│                                     + u_conv (conv_encoder_v5_tmr: u_lane_a/b/c + voter 6b local)
+└── u_telem : telemetry_v5_tmr     -> 3x telemetry_core_sh_v5 (u_lane_a/b/c + pipeline entrada + voter 28b local)
 ```
 
-### Mapa de Comandos SPI (`spi_slave_v3.v`, Modo 0: CPOL=0, CPHA=0)
+### Mapa de Comandos SPI (`spi_slave_v5.v`, Modo 0: CPOL=0, CPHA=0)
 | Código | Comando | Función |
 | :--- | :--- | :--- |
-| `0x01` | `CMD_TX_START` | Inicia trama (marca `frame_start`, reinicia CRC-16 a `0xFFFF`) y carga payload en FIFO |
+| `0x01` | `CMD_TX_START` | Inicia trama (`frame_start`, reinicia CRC-16 a `0xFFFF`) y carga payload en FIFO |
 | `0x02` | `CMD_TX_CONT` | Continúa cargando bytes de payload en FIFO |
 | `0x03` | `CMD_READ_STATUS` | Lee `{fifo_full, fifo_empty, (seu_count != 0), fifo_count[4:0]}` |
 | `0x04` | `CMD_READ_SEU` | Lee contador saturante de SEU (8 bits) |
-| `0x05` | `CMD_CLEAR_SEU` | Limpia contadores/flags de telemetría SEU/MBU |
-| `0x06` | `CMD_WHO_AM_I` | Devuelve `CHIP_ID = 8'h30` |
+| `0x05` | `CMD_CLEAR_SEU` | Limpia contadores/flags `seu_count`, `mbu_count`, `scrub_count` y `mbu_sticky` |
+| `0x06` | `CMD_WHO_AM_I` | Devuelve `CHIP_ID = 8'h50` en v5.0 (`8'h30` en v1–v4) |
 | `0x07` | `CMD_READ_MBU` | Lee contador saturante de MBU (8 bits) |
 | `0x08` | `CMD_READ_CRC_HI` | Lee byte alto del CRC-16-CCITT calculado |
 | `0x09` | `CMD_READ_CRC_LO` | Lee byte bajo del CRC-16-CCITT calculado |
 | `0x0A` | `CMD_TX_END_CRC` | Inyecta automáticamente los 2 bytes FECF (MSB → LSB) en la FIFO |
+| `0x0B` | `CMD_READ_SCRUB` | **(v5.0)** Lee contador saturante SH-TMR de palabras ECC reparadas físicamente por el scrubber |
+| `0x0C` | `CMD_BIST_INJ_ECC` | **(v5.0)** Inyecta 1-bit flip controlado (`d0`) en el último slot válido en `mem[]` (requiere `>= 2` bytes cargados para tener datos en `mem[]` además del prefetch) |
+| `0x0D` | `CMD_BIST_INJ_TMR` | **(v5.0)** Inyecta 1-bit flip controlado en `u_lane_b.mem_cnt[0]` de la FIFO (valida detección SEU + autocuración en 1 ciclo sin corromper la salida) |
 
-### Lista exacta de RTL de v4 (`gds/radlink_rtl_v4.zip`)
-`tmr_voter.v`, `asm_framer.v`, `asm_framer_tmr.v`, `scrambler.v`, `scrambler_tmr.v`, `conv_encoder.v`, `conv_encoder_tmr.v`, `radlink_top.v`, `ecc_secded_14_9.v`, `frame_fifo_ecc_v4.v`, `crc16_ccitt.v`, `crc16_ccitt_tmr.v`, `telemetry_v4_tmr.v`, `spi_slave_v3.v`, `spi_slave_v3_tmr.v`, `radlink_soc_v4_top.v`.
+### Lista exacta de RTL de v5.0 (`gds/radlink_rtl_v5.zip`)
+`tmr_voter.v`, `tmr_voter_v5.v`, `ecc_secded_14_9_v5.v`, `frame_fifo_ecc_v5.v`, `crc16_ccitt_v5_tmr.v`, `asm_framer_v5_tmr.v`, `scrambler_v5_tmr.v`, `conv_encoder_v5_tmr.v`, `radlink_top_v5.v`, `spi_slave_v5.v`, `spi_slave_v5_tmr.v`, `telemetry_v5_tmr.v`, `radlink_soc_v5_top.v`.
 
 ---
 
 ## 3. Reglas Críticas del Flujo (NO ROMPER)
 1. **Jerarquía y atributos anti-MBU:**
-   - Todo bloque triplicado **debe** conservar `(* keep_hierarchy *)` en cada instancia redundante.
-   - Mantener estrictamente el esquema de nombres de instancias **`u_lane_a`**, **`u_lane_b`**, **`u_lane_c`** (y `u_pipe_a` / `u_pipe_b` / `u_pipe_c` en `radlink_top.v`) para no romper los filtros/regiones de los scripts Tcl de OpenROAD inyectados en LibreLane.
-   - No aplanar jerarquías TMR en RTL ni fusionar dominios redundantes.
+   - Todo bloque triplicado **debe** conservar `(* keep_hierarchy *)` en cada instancia redundante y en su módulo núcleo.
+   - Mantener estrictamente el esquema de nombres **`u_lane_a`**, **`u_lane_b`**, **`u_lane_c`** y **`u_pipe_a`**, **`u_pipe_b`**, **`u_pipe_c`** para no romper `pnr/tmr_regions_v5.tcl`.
+   - Instanciar los votadores locales (`tmr_voter_v5`) **dentro** de `u_lane_a/b/c` para que hereden automáticamente la región física de su dominio.
 2. **Parámetro `TMR` dual (`TMR=1` / `TMR=0`):**
    - Cada módulo endurecido debe soportar `parameter integer TMR = 1` con rama `generate` para verificación formal de equivalencia (`TMR=1` vs `TMR=0`).
-3. **Compatibilidad Verilog-2005 / OSS CAD Suite / Yosys:**
+3. **Compatibilidad Verilog-2005 / OSS CAD Suite / Yosys / Verilator Lint:**
    - Usar `` `default_nettype none `` al inicio y `` `default_nettype wire `` al final de cada archivo nuevo/editado.
-   - Escribir Verilog sintetizable limpio compatible con `iverilog`, `yosys`, `sby` (`smtbmc bitwuzla`) y LibreLane.
+   - Evitar puertos sin conectar y señales sin uso (`0` Lint warnings).
 4. **Versionado de módulos y empaquetado para Colab:**
-   - No sobrescribir ni romper tops/suites de versiones anteriores (`v1`–`v4`) sin acuerdo explícito; versionar los nuevos bloques (`*_v5*.v`) y generar el paquete RTL (`gds/radlink_rtl_v5.zip`) listo para subir a Google Colab.
+   - No romper tops/suites de versiones anteriores (`v1`–`v4`). Las 19 suites deben permanecer en `PASS`.
 5. **Entorno Windows PowerShell:**
-   - Los comandos locales corren en Windows (PowerShell 5.1) con **OSS CAD Suite** en `PATH` (`sby`, `yosys`, `iverilog`, `vvp`).
+   - OSS CAD Suite instalado en `C:\Users\tomas\Desktop\oss-cad-suite` (activar `environment.bat` antes de correr `sby`, `yosys`, `iverilog`, `vvp`, `python`).
 
 ---
 
 ## 4. Comandos de Verificación Local
 
-### Verificación Formal (`sby` / SymbiYosys + Bitwuzla)
-Ejecutar desde la raíz `C:\radlink-130` (con entorno OSS CAD Suite activo):
-
+### Verificación Formal (`sby` / SymbiYosys)
 ```powershell
-# Correr una suite puntual (ejemplo v4)
-sby -f formal\fv_frame_fifo_ecc_v4.sby
-sby -f formal\fv_radlink_soc_v4.sby
+# Regresion completa (19 suites v1-v5) y actualizacion de gen/formal_audit.json
+cmd /c "call C:\Users\tomas\Desktop\oss-cad-suite\environment.bat && python gen\run_formal.py --only all"
 
-# Correr todas las suites .sby
-Get-ChildItem formal\*.sby | ForEach-Object { sby -f $_.FullName }
-
-# Runner Python (nota: actualmente clasifica v1/v2; actualizar al sumar v3/v4/v5)
-python gen\run_formal.py --only all
+# Solo suites de v5.0
+cmd /c "call C:\Users\tomas\Desktop\oss-cad-suite\environment.bat && python gen\run_formal.py --only v5"
 ```
 
-### Simulación (`iverilog` + `vvp`)
+### Simulación v5.0 (`iverilog` + `vvp`)
 ```powershell
-# Ejemplo compilación y simulación SoC v3 (adaptar lista de fuentes para v4/v5)
-iverilog -g2005 -o sim\radlink_soc_v3.vvp `
-  rtl\tmr_voter.v rtl\asm_framer.v rtl\asm_framer_tmr.v `
-  rtl\scrambler.v rtl\scrambler_tmr.v rtl\conv_encoder.v rtl\conv_encoder_tmr.v `
-  rtl\radlink_top.v rtl\ecc_secded_14_9.v rtl\frame_fifo_ecc.v `
-  rtl\crc16_ccitt.v rtl\crc16_ccitt_tmr.v rtl\telemetry_tmr.v `
-  rtl\spi_slave_v3.v rtl\spi_slave_v3_tmr.v rtl\radlink_soc_v3_top.v `
-  sim\tb_radlink_soc_v3.v
-vvp sim\radlink_soc_v3.vvp
+cmd /c "call C:\Users\tomas\Desktop\oss-cad-suite\environment.bat && iverilog -g2005 -Wall -o sim\radlink_soc_v5.vvp rtl\tmr_voter.v rtl\tmr_voter_v5.v rtl\ecc_secded_14_9_v5.v rtl\frame_fifo_ecc_v5.v rtl\crc16_ccitt_v5_tmr.v rtl\asm_framer_v5_tmr.v rtl\scrambler_v5_tmr.v rtl\conv_encoder_v5_tmr.v rtl\radlink_top_v5.v rtl\spi_slave_v5.v rtl\spi_slave_v5_tmr.v rtl\telemetry_v5_tmr.v rtl\radlink_soc_v5_top.v sim\tb_radlink_soc_v5.v && vvp sim\radlink_soc_v5.vvp"
 ```
 
-### Empaquetado RTL para Google Colab (LibreLane / SKY130)
+### Empaquetado RTL v5.0 para Google Colab (LibreLane / SKY130)
 ```powershell
-# Reempaquetar los 16 módulos de v4 (usar lista equivalente para v5)
-Compress-Archive -Force -DestinationPath gds\radlink_rtl_v4.zip -Path @(
-  "rtl\tmr_voter.v","rtl\asm_framer.v","rtl\asm_framer_tmr.v",
-  "rtl\scrambler.v","rtl\scrambler_tmr.v","rtl\conv_encoder.v","rtl\conv_encoder_tmr.v",
-  "rtl\radlink_top.v","rtl\ecc_secded_14_9.v","rtl\frame_fifo_ecc_v4.v",
-  "rtl\crc16_ccitt.v","rtl\crc16_ccitt_tmr.v","rtl\telemetry_v4_tmr.v",
-  "rtl\spi_slave_v3.v","rtl\spi_slave_v3_tmr.v","rtl\radlink_soc_v4_top.v"
+$ProgressPreference = 'SilentlyContinue'
+Compress-Archive -Force -DestinationPath gds\radlink_rtl_v5.zip -Path @(
+  "rtl\tmr_voter.v","rtl\tmr_voter_v5.v","rtl\ecc_secded_14_9_v5.v","rtl\frame_fifo_ecc_v5.v",
+  "rtl\crc16_ccitt_v5_tmr.v","rtl\asm_framer_v5_tmr.v","rtl\scrambler_v5_tmr.v",
+  "rtl\conv_encoder_v5_tmr.v","rtl\radlink_top_v5.v","rtl\spi_slave_v5.v",
+  "rtl\spi_slave_v5_tmr.v","rtl\telemetry_v5_tmr.v","rtl\radlink_soc_v5_top.v"
 )
 ```
 
 ---
 
-## 5. Estado Pendiente / Prioridades hacia v5
-- **Prioridad #1 — Cierre de Setup en colocación anti-MBU (50 MHz):** `v4` libre cierra con Setup WS `+0.5251 ns`, pero al separar dominios `A/B/C` > 20 µm en `v4.1b` el Setup WS cae a `-3.8835 ns` en el peor corner (por rutas largas hacia/desde votadores y realimentación combinacional SH-TMR / ECC). En `v5` debemos atacar ese camino crítico (p. ej. pipelining/registro de votadores, particionamiento de realimentación o ajuste de constraints/regiones) manteniendo Hold positivo y 0/0/0 DRC/LVS/Antenna.
-- **Respaldo físico local (`pnr/`):** Notebook de Colab guardado en `pnr/Radlinkv3.ipynb`; mantener extraídos en `pnr/` la configuración de LibreLane y el script `.tcl` anti-MBU de OpenROAD.
-- **Detalle RTL detectado en `radlink_top.v`:** conserva un registro interno `seu_count` (8 bits, sin TMR) cuya salida queda desconectada en `radlink_soc_v4_top.v` (`.seu_count()`), candidato limpio a optimizar/limpiar en v5 para reducir FFs no redundados.
+## 5. Próximos Pasos (Signoff físico v5.0 → v5.1/v6)
+- **Validación P&R v5.0 en Google Colab:** subir `gds/radlink_rtl_v5.zip` junto con `pnr/tmr_regions_v5.tcl`, `pnr/config_v5.json` (`SYNTH_STRATEGY="DELAY 4"`) y `pnr/run_v5_tri.py`; confirmar Setup WS positivo a 50 MHz en `max_ss_100C_1v60`, reducción de `MaxCap`/`MaxSlew`, separación anti-MBU > 20 µm (incluyendo `u_pipe_a/b/c`) y 0/0/0 DRC/LVS/Antenna.
+- **Etapa posterior (v5.1 / v6):** Reed-Solomon (255,223) y Virtual Channels CCSDS.
