@@ -41,7 +41,11 @@ set f [open $in w]
 puts $f "[llength $cells] [llength $nets] $np [expr {$::env(PL_TARGET_DENSITY_PCT)/100.0}]"
 puts $f "$x0 $y0 [expr {$x0+$w}] [expr {$y0+$h}]"
 foreach {a b c d} $cajas { puts $f "[expr {$x0+$w*$a}] [expr {$y0+$h*$b}] [expr {$x0+$w*$c}] [expr {$y0+$h*$d}]" }
-foreach c $cells { puts $f "[lindex $c 1] [lindex $c 2]" }
+foreach c $cells {
+    set g [lindex $c 2]
+    if {$g < 3 && [info exists ::env(TMR_BORDE)] && [string match *__df* [[[lindex $c 0] getMaster] getName]]} { incr g 10 }
+    puts $f "[lindex $c 1] $g"
+}
 foreach n $nets { puts $f "[llength $n] [join $n { }]" }
 close $f
 puts [exec $::env(PLACE_TMR_BIN) $in $out 600 2>@1]

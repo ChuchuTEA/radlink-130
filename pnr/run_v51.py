@@ -2,8 +2,8 @@
 
     python pnr/run_v51.py [carpeta de trabajo]
 
-Segunda opinion del layout publicado, que se hizo con pnr/local. La configuracion se valido con LibreLane 3.0.19;
-la corrida completa todavia no se hizo. Cambios respecto de la v5.0:
+Segunda opinion del layout publicado, que se hizo con pnr/local. Corrido completo con LibreLane 3.0.19 el 19/12/2026
+(31 min en Colab): setup +1,89 ns en el peor caso, DRC, LVS y antenas en 0. Ver pnr/resultados/README.md. Cambios respecto de la v5.0:
   - se excluyen las celdas de retardo clkdlybuf4s25/50, que la herramienta usaba como amplificadores;
   - los votadores usan la celda de mayoria de la biblioteca;
   - las ramas van en columnas y no en triangulo.

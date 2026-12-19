@@ -45,6 +45,14 @@ SUITE_GROUPS = {
         "fv_tx_equiv_v51.sby",
         "fv_framer_v51.sby",
     ],
+    "v52": [
+        "fv_rama_v52.sby",
+        "fv_cura_v52.sby",
+        "fv_fifo_v52.sby",
+        "fv_telemetry_v52.sby",
+        "fv_tx_equiv_v52.sby",
+        "fv_framer_v52.sby",
+    ],
 }
 
 DONE_RE = re.compile(r"\[([^\]]+)\]\s+DONE\s+\((\w+),\s*rc=(\d+)\)")
@@ -134,7 +142,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="RadLink-130 Formal Verification Runner (v1 - v5+)")
     parser.add_argument(
         "--only",
-        choices=["all", "v1", "v2", "v3", "v4", "v5", "v51"],
+        choices=["all", "v1", "v2", "v3", "v4", "v5", "v51", "v52"],
         default="all",
         help="Filtrar suites a ejecutar",
     )

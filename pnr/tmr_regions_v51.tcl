@@ -1,4 +1,4 @@
-# RadLink-130 v5.1 - una region por rama, para LibreLane actual (sin probar ahi todavia).
+# RadLink-130 v5.1 - una region por rama, para LibreLane actual (probado con 3.0.19).
 # El layout publicado de la v5.1 se hizo con pnr/local, que usa las mismas tres columnas
 # Captura tanto *u_lane_a/b/c* (incluyendo los votadores locales tmr_maj_v51 instanciados dentro de cada rama)
 # como *u_pipe_a/b/c* (los 6 FFs de bit_pipe_v51).

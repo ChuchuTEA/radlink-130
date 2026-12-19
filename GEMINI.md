@@ -1,12 +1,13 @@
 # RadLink-130 — Contexto de Ingeniería RTL / ASIC
 
-> **Estado vigente: v5.1 (dic 2026).** Leé esto antes que el resto, que describe la v5.0 y quedó como historia.
+> **Estado vigente: v5.2 (dic 2026), con layout preliminar; la última con layout cerrado es la v5.1.** Leé esto antes que el resto, que describe la v5.0 y quedó como historia.
 >
-> - **Top:** `rtl/radlink_soc_v51_top.v`, `CHIP_ID = 0x51`, mismo pinout. Archivos `*_v51*`; de la v5.0 solo reutiliza `ecc_secded_14_9_v5.v`.
+> - **Top:** `rtl/radlink_soc_v52_top.v`, `CHIP_ID = 0x52`, mismo pinout. Archivos `*_v52.v`, más `tmr_maj_v51.v` y `ecc_secded_14_9_v5.v`.
+> - **Estructura:** tres copias enteras del transmisor (`radlink_lane_v52.v`). Cada una vota los 257 registros de las tres y calcula su próximo estado solo a partir de ese voto. No agregar señales entre bloques que salgan sin votar.
 > - **Documentos:** `docs/datasheet.md` (comandos y registros), `CHANGELOG.md` (qué cambió y por qué), `pnr/resultados/README.md` (medidas).
-> - **Verificar:** `python sim/run_v51.py`, `python sim/run_v51.py --mutantes`, `python gen/run_formal.py --only v51`. Todo cambio de RTL exige las tres.
-> - **No tocar** v1 a v5.0. Lo nuevo va con versión propia.
-> - **P&R:** excluir `clkdlybuf4s25` y `clkdlybuf4s50`; ramas en columnas, no en triángulo. LibreLane: `pnr/Radlinkv51.ipynb`.
+> - **Verificar:** `python sim/run_v52.py`, `python sim/run_v52.py --mutantes`, `python gen/run_formal.py --only v52`. Todo cambio de RTL exige las tres.
+> - **No tocar** v1 a v5.1. Lo nuevo va con versión propia.
+> - **P&R:** excluir `clkdlybuf4s25` y `clkdlybuf4s50`; ramas en tres columnas juntas con la memoria arriba. LibreLane: `pnr/Radlinkv51.ipynb` (v5.1).
 > - **Corrige lo que dice más abajo:** la v5.0 no eliminaba todos los puntos únicos de falla ni curaba todos los registros, y "19/19 PASS" es verificación acotada en casi todas las suites. El chip está *diseñado para tolerar SEU*; no está calificado como rad-hard, ni fabricado, ni ensayado.
 > - **Al informar resultados:** siempre el peor caso (`max_ss_100C_1v60`) junto al nominal, y toda violación que quede.
 

@@ -1,5 +1,31 @@
 # Cambios
 
+## v5.2 — 19 dic 2026
+**Código y pruebas terminados. El layout es preliminar** (ver `pnr/resultados/README.md`): la última versión con layout cerrado es la v5.1.
+
+Hasta la v5.1 cada bloque estaba triplicado, pero su resultado viajaba al bloque siguiente por un solo cable: un pulso ahí engañaba a las tres ramas. En la v5.2 cada rama es el transmisor entero. Vota por su cuenta todos los registros de las tres y calcula su próximo estado solo a partir de ese voto. Mismos pines y mismos comandos.
+
+| Cambio | Para qué |
+|---|---|
+| Tres ramas completas, sin votadores de salida compartidos | Un pulso en cualquier compuerta de una rama ya no llega a las otras dos |
+| Memoria armada por columnas, cada una con su propio voto de órdenes | Un pulso en la memoria toca un bit por palabra, y el código lo corrige |
+| Filtro en los pines: vale lo que se repite en 2 de 3 muestras | Un pulso aislado en una entrada no tiene efecto. En la v5.1, uno en `rst_n` reiniciaba el chip |
+| Lectura de vuelta de los pines de salida | El voto final de cada pin sigue siendo único; si falla, el chip avisa |
+| Comando `0x11`: tramas dañadas y enviadas | El host sabe qué trama repetir |
+
+**Cambia para quien lo usa:** todo sale un ciclo más tarde, y `f_sck` baja a `f_clk`/10 para escribir y `f_clk`/12 para leer (antes `f_clk`/8).
+
+**Demostrado sin límite de ciclos:** con una rama cualquiera reemplazada por basura, el chip transmite lo mismo que uno sano. Lo mismo con una columna de la memoria perdida.
+
+Una revisión independiente comparó la v5.2 con la v5.1 durante 41 millones de ciclos, sin diferencias fuera del ciclo de atraso. También encontró esto, y ya está corregido:
+
+| Defecto del borrador | Arreglo |
+|---|---|
+| Un pulso en los últimos símbolos de una trama se anotaba en la siguiente | La cuenta espera a que la trama llegue al pin |
+| Un pulso en `tx_c1` o `tx_c2` entre dos símbolos marcaba una trama sana | Solo importan cuando hay símbolo |
+| BIST_ECC con la FIFO vacía quedaba pendiente y contaba un golpe más tarde | Sin datos no hace nada, como en la v5.1 |
+| Dos pruebas no distinguían una trama dañada de varias | Casos nuevos, con tres errores a propósito que tienen que detectar |
+
 ## v5.1 — 18 dic 2026
 Corrige lo que encontró la revisión de la v5.0. Mismos pines; comandos `0x01`–`0x0D` con los mismos códigos. Dos cambian de alcance: `0x05` también limpia los avisos nuevos y `0x07` cuenta palabras, no vueltas del scrubber.
 

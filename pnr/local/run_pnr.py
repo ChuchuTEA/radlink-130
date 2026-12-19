@@ -16,6 +16,7 @@ class PlaceTMR(GPL):
     def get_script_path(self): return os.environ["PLACE_TMR_TCL"]
     def run(self, state_in, **kw):
         kw, env = self.extract_env(kw); env["TMR_CAJAS"] = " ".join(map(str, cajas)); env["PLACE_TMR_BIN"] = os.environ["PLACE_TMR_BIN"]
+        if "_borde" in raw: env["TMR_BORDE"] = str(raw["_borde"])
         return OpenROADStep.run(self, state_in, env=env, **kw)
 DRT = next(s for s in Classic.Steps if s.id == "OpenROAD.DetailedRouting")
 RDP = next(s for s in Classic.Steps if s.id == "OpenROAD.RepairDesignPostGRT")
@@ -30,6 +31,8 @@ def eco(vuelta, lista):                                          # un paso por l
 pasos = []
 for s in Classic.Steps:
     if s.id == "Odb.CheckDesignAntennaProperties": continue   # falla con esta version de OpenROAD; solo revisa el LEF
+    # El control de antenas sobre las guias de ruteo a veces aborta (ODB-0390). El que vale es el de despues del ruteo.
+    if s.id == "OpenROAD.RepairAntennas" and raw.get("_sin_control_grt"): s = type("SinControl", (s,), {"Steps": s.Steps[:1]})
     if s is DRT: pasos += [eco(n, l) for n, l in enumerate(raw.get("_eco", []), 1)]
     pasos.append(PlaceTMR if cajas and s is GPL else s)
 class FlowTMR(Classic):

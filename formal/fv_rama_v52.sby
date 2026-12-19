@@ -1,0 +1,46 @@
+[tasks]
+rama
+cover
+columna
+
+[options]
+rama: mode prove
+rama: depth 5
+cover: mode cover
+cover: depth 60
+columna: mode prove
+
+[engines]
+rama: smtbmc yices
+cover: smtbmc yices
+columna: abc pdr
+
+[script]
+read -formal tmr_maj_v51.v ecc_secded_14_9_v5.v io_sync_v52.v spi_slave_v52.v crc16_ccitt_v52.v fifo_ctrl_v52.v ecc_mem_v52.v asm_framer_v52.v scrambler_v52.v conv_encoder_v52.v telemetry_v52.v radlink_lane_v52.v fv_rama_v52.v
+rama: hierarchy -check -top fv_rama_v52
+cover: hierarchy -check -top fv_rama_v52
+rama: proc -norom
+cover: proc -norom
+rama: prep -top fv_rama_v52
+cover: prep -top fv_rama_v52
+columna: prep -top fv_columna_v52
+columna: setattr -unset keep_hierarchy */c:*
+columna: setattr -mod -unset keep_hierarchy *
+columna: flatten
+columna: memory_map
+columna: opt -full
+
+[files]
+../rtl/tmr_maj_v51.v
+../rtl/ecc_secded_14_9_v5.v
+../rtl/io_sync_v52.v
+../rtl/spi_slave_v52.v
+../rtl/crc16_ccitt_v52.v
+../rtl/fifo_ctrl_v52.v
+../rtl/ecc_mem_v52.v
+../rtl/asm_framer_v52.v
+../rtl/scrambler_v52.v
+../rtl/conv_encoder_v52.v
+../rtl/telemetry_v52.v
+../rtl/radlink_lane_v52.v
+fv_rama_v52.v

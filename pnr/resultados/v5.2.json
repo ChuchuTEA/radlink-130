@@ -1,0 +1,24 @@
+{
+ "setup_ss_ns": 4.919079,
+ "setup_tt_ns": 10.472731,
+ "hold_peor_ns": 0.007041,
+ "celdas": 17275,
+ "area_chip_um2": 401330,
+ "potencia_w": 0.005092508625239134,
+ "cable_um": 769527,
+ "transicion": 236,
+ "capacitancia": 15,
+ "fanout": 60,
+ "drc_ruteador": 0,
+ "antenas": 28,
+ "drc_magic": 0,
+ "drc_klayout": 0,
+ "lvs": 0,
+ "transicion_peor_ns": 1.684471,
+ "transicion_mas_1v5": 7,
+ "separacion_um": {
+  "ab": 17.94,
+  "bc": 10.12,
+  "ac": 165.24
+ }
+}
