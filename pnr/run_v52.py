@@ -31,14 +31,16 @@ class FlujoV52(Classic):
 def config() -> dict:
     base = json.loads((AQUI / "local/config_v52.json").read_text(encoding="utf-8"))
     cfg = {k: base[k] for k in ("PDK", "CLOCK_PORT", "CLOCK_PERIOD", "SYNTH_PARAMETERS", "DESIGN_NAME", "SYNTH_STRATEGY",
-                                "EXTRA_EXCLUDED_CELLS", "FP_CORE_UTIL", "FP_ASPECT_RATIO", "PL_TARGET_DENSITY_PCT")}
+                                "EXTRA_EXCLUDED_CELLS")}
+    # El colocador de LibreLane usa mas cable que el de pnr/local: en el chip chico (24,9 %) se congestiona
+    cfg.update({"FP_CORE_UTIL": 22, "FP_ASPECT_RATIO": 2.0, "PL_TARGET_DENSITY_PCT": 36})
     cfg["VERILOG_FILES"] = [str((AQUI / "local" / f).resolve()) for f in base["VERILOG_FILES"]]
     cfg["SYNTH_EXTRA_MAPPING_FILE"] = str(AQUI / "maj3_map_v51.v")
     cfg["SYNTH_HIERARCHY_MODE"] = "deferred_flatten"
     cfg["PL_RESIZER_HOLD_SLACK_MARGIN"] = 0.15
     # Los cables del voto cruzan las tres ramas. Sin repartir amplificadores no cierra: la primera corrida dio -1,19 ns
     cfg.update({"DESIGN_REPAIR_MAX_WIRE_LENGTH": 220, "DESIGN_REPAIR_MAX_SLEW_PCT": 60, "DESIGN_REPAIR_MAX_CAP_PCT": 50,
-                "RUN_POST_GRT_DESIGN_REPAIR": True, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 60, "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 50,
+                "RUN_POST_GRT_DESIGN_REPAIR": True, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 40, "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 40,
                 "RUN_POST_GRT_RESIZER_TIMING": True})
     return cfg
 
