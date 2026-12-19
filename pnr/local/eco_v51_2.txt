@@ -1,0 +1,15 @@
+medio _4641_ X
+medio wire18 X
+medio _4292_ Y
+medio wire260 X
+medio _4549_ Y
+medio _4186_ X
+medio _4146_ X
+medio _4091_ Y
+medio _4557_ Y
+diodo _4609_ A1
+diodo _4486_ B1
+diodo _4609_ B1
+diodo _4395_ B1_N
+diodo _4310_ B
+diodo _4253_ B1_N

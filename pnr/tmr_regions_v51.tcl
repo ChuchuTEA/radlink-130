@@ -1,7 +1,9 @@
-# RadLink-130 v5.1 - OpenROAD Anti-MBU Triangular TMR Regions
+# RadLink-130 v5.1 - una region por rama, para LibreLane actual (sin probar ahi todavia).
+# El layout publicado de la v5.1 se hizo con pnr/local, que usa las mismas tres columnas
 # Captura tanto *u_lane_a/b/c* (incluyendo los votadores locales tmr_maj_v51 instanciados dentro de cada rama)
 # como *u_pipe_a/b/c* (los 6 FFs de bit_pipe_v51).
-# Geometria: 3 cajas compactas en triangulo con banda de guarda > 25 um (anti-MBU > 20 um).
+# Geometria: 3 columnas altas con ~33 um entre cajas, para que los flip-flops queden a mas de 20 um.
+# En columnas los cruces entre ramas se reparten en todo el alto: rutea mucho mejor que en triangulo.
 
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
 if {[info procs read_current_odb] ne ""} {
@@ -21,18 +23,9 @@ set y1 [$core yMax]
 set w  [expr {$x1 - $x0}]
 set h  [expr {$y1 - $y0}]
 
-# 3 cajas en triangulo equilibrado con ~8% (~28-35 um) de banda de guarda entre regiones
-set ax0  [expr {int($x0 + $w * 0.03)}]
-set ax1  [expr {int($x0 + $w * 0.46)}]
-set bx0  [expr {int($x0 + $w * 0.54)}]
-set bx1  [expr {int($x0 + $w * 0.97)}]
-set aby0 [expr {int($y0 + $h * 0.05)}]
-set aby1 [expr {int($y0 + $h * 0.45)}]
-
-set cx0  [expr {int($x0 + $w * 0.28)}]
-set cx1  [expr {int($x0 + $w * 0.72)}]
-set cy0  [expr {int($y0 + $h * 0.53)}]
-set cy1  [expr {int($y0 + $h * 0.94)}]
+foreach {v f} {ax0 0.19 ax1 0.345 bx0 0.42 bx1 0.575 cx0 0.65 cx1 0.805} { set $v [expr {int($x0 + $w * $f)}] }
+set yb [expr {int($y0 + $h * 0.02)}]
+set yt [expr {int($y0 + $h * 0.92)}]
 
 proc make_tmr_region_multi {block name patterns x0 y0 x1 y1} {
     set reg [odb::dbRegion_create $block "${name}_reg"]
@@ -58,9 +51,9 @@ proc make_tmr_region_multi {block name patterns x0 y0 x1 y1} {
     return $cnt
 }
 
-set n_a [make_tmr_region_multi $block "tmr_lane_a" [list "*u_lane_a*" "*u_pipe_a*"] $ax0 $aby0 $ax1 $aby1]
-set n_b [make_tmr_region_multi $block "tmr_lane_b" [list "*u_lane_b*" "*u_pipe_b*"] $bx0 $aby0 $bx1 $aby1]
-set n_c [make_tmr_region_multi $block "tmr_lane_c" [list "*u_lane_c*" "*u_pipe_c*"] $cx0 $cy0  $cx1 $cy1]
+set n_a [make_tmr_region_multi $block "tmr_lane_a" [list "*u_lane_a*" "*u_pipe_a*"] $ax0 $yb $ax1 $yt]
+set n_b [make_tmr_region_multi $block "tmr_lane_b" [list "*u_lane_b*" "*u_pipe_b*"] $bx0 $yb $bx1 $yt]
+set n_c [make_tmr_region_multi $block "tmr_lane_c" [list "*u_lane_c*" "*u_pipe_c*"] $cx0 $yb $cx1 $yt]
 
 # Frena la corrida si una rama quedo vacia o muy distinta de las otras
 if {$n_a == 0 || $n_b == 0 || $n_c == 0 || abs($n_a - $n_b) > 0.05 * $n_a || abs($n_a - $n_c) > 0.05 * $n_a} {

@@ -1,28 +1,17 @@
 {
- "_notas": "v5.1 con una caja por rama. _cajas: 3 cajas (a, b, c) como {x0 y0 x1 y1} en fraccion del nucleo.",
  "PDK": "sky130A",
- "DESIGN_NAME": "radlink_soc_v51_top",
- "VERILOG_FILES": [
-  "../../rtl/tmr_maj_v51.v",
-  "../../rtl/io_sync_v51.v",
-  "../../rtl/ecc_secded_14_9_v5.v",
-  "../../rtl/frame_fifo_ecc_v51.v",
-  "../../rtl/crc16_ccitt_v51_tmr.v",
-  "../../rtl/asm_framer_v51_tmr.v",
-  "../../rtl/scrambler_v51_tmr.v",
-  "../../rtl/conv_encoder_v51_tmr.v",
-  "../../rtl/radlink_top_v51.v",
-  "../../rtl/spi_slave_v51_tmr.v",
-  "../../rtl/telemetry_v51_tmr.v",
-  "../../rtl/radlink_soc_v51_top.v"
- ],
  "CLOCK_PORT": "clk",
  "CLOCK_PERIOD": 20.0,
  "SYNTH_PARAMETERS": [
   "TMR=1"
  ],
  "SYNTH_STRATEGY": "AREA 0",
- "SYNTH_EXTRA_MAPPING_FILE": "../maj3_map_v51.v",
+ "DESIGN_REPAIR_MAX_SLEW_PCT": 50,
+ "DESIGN_REPAIR_MAX_CAP_PCT": 50,
+ "GRT_ANTENNA_ITERS": 10,
+ "RUN_HEURISTIC_DIODE_INSERTION": true,
+ "HEURISTIC_ANTENNA_THRESHOLD": 180,
+ "GRT_ADJUSTMENT": 0.25,
  "EXTRA_EXCLUDED_CELLS": [
   "sky130_fd_sc_hd__a2111oi_1",
   "sky130_fd_sc_hd__a211oi_1",
@@ -78,27 +67,47 @@
   "sky130_fd_sc_hd__xnor2_1",
   "sky130_fd_sc_hd__xor2_1"
  ],
- "FP_CORE_UTIL": 32,
- "PL_TARGET_DENSITY_PCT": 47,
- "DESIGN_REPAIR_MAX_SLEW_PCT": 40,
- "DESIGN_REPAIR_MAX_CAP_PCT": 40,
- "GRT_ADJUSTMENT": 0.25,
- "GRT_ANTENNA_ITERS": 10,
+ "DESIGN_NAME": "radlink_soc_v51_top",
+ "VERILOG_FILES": [
+  "../../rtl/tmr_maj_v51.v",
+  "../../rtl/io_sync_v51.v",
+  "../../rtl/ecc_secded_14_9_v5.v",
+  "../../rtl/frame_fifo_ecc_v51.v",
+  "../../rtl/crc16_ccitt_v51_tmr.v",
+  "../../rtl/asm_framer_v51_tmr.v",
+  "../../rtl/scrambler_v51_tmr.v",
+  "../../rtl/conv_encoder_v51_tmr.v",
+  "../../rtl/radlink_top_v51.v",
+  "../../rtl/spi_slave_v51_tmr.v",
+  "../../rtl/telemetry_v51_tmr.v",
+  "../../rtl/radlink_soc_v51_top.v"
+ ],
+ "SYNTH_EXTRA_MAPPING_FILE": "../maj3_map_v51.v",
+ "FP_CORE_UTIL": 27,
+ "PL_TARGET_DENSITY_PCT": 43,
  "_cajas": [
+  0.19,
   0.02,
+  0.345,
+  0.92,
+  0.42,
   0.02,
-  0.3,
-  0.55,
-  0.373,
+  0.575,
+  0.92,
+  0.65,
   0.02,
-  0.653,
-  0.55,
-  0.726,
-  0.02,
-  0.98,
-  0.6
+  0.805,
+  0.92
  ],
  "CTS_SINK_CLUSTERING_SIZE": 10,
  "RUN_KLAYOUT_XOR": false,
- "GRT_ANTENNA_MARGIN": 30
+ "GRT_ANTENNA_MARGIN": 70,
+ "DESIGN_REPAIR_MAX_WIRE_LENGTH": 220,
+ "RUN_POST_GRT_DESIGN_REPAIR": true,
+ "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 25,
+ "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 25,
+ "_eco": [
+  "eco_v51_1.txt",
+  "eco_v51_2.txt"
+ ]
 }

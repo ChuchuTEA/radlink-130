@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Corre RTL->GDS de una version de RadLink-130 con OpenLane 2. uso: run_pnr.py <tag> <config.json>
+"""Corre RTL->GDS de una version de RadLink-130 con OpenLane 2. uso: run_pnr.py <tag> <config.json> [paso inicial]
 Si la configuracion trae "_cajas" (12 fracciones del nucleo), cada rama TMR va en su caja."""
 import json, os, shutil, sys
 from pathlib import Path
 from openlane.flows import Flow
 from openlane.steps import OpenROADStep
+os.environ["PATH"] = os.path.dirname(sys.executable) + os.pathsep + os.environ["PATH"]   # los pasos de KLayout llaman a python3
 tag, cfgp = sys.argv[1], Path(sys.argv[2]).resolve()
 raw = json.loads(cfgp.read_text()); cajas = raw.get("_cajas")
 cfg = {k: v for k, v in raw.items() if not k.startswith("_")}
@@ -16,12 +17,27 @@ class PlaceTMR(GPL):
     def run(self, state_in, **kw):
         kw, env = self.extract_env(kw); env["TMR_CAJAS"] = " ".join(map(str, cajas)); env["PLACE_TMR_BIN"] = os.environ["PLACE_TMR_BIN"]
         return OpenROADStep.run(self, state_in, env=env, **kw)
+DRT = next(s for s in Classic.Steps if s.id == "OpenROAD.DetailedRouting")
+RDP = next(s for s in Classic.Steps if s.id == "OpenROAD.RepairDesignPostGRT")
+def eco(vuelta, lista):                                          # un paso por lista de retoques, en orden
+    class ECO(RDP):
+        id = f"Custom.ECO{vuelta}"; name = f"Retoques, vuelta {vuelta}"
+        def get_script_path(self): return str(Path(__file__).resolve().parent / "eco.tcl")
+        def run(self, state_in, **kw):
+            kw, env = self.extract_env(kw); env["ECO_LISTA"] = str((cfgp.parent / lista).resolve()); env["ECO_VUELTA"] = str(vuelta)
+            return OpenROADStep.run(self, state_in, env=env, **kw)
+    return ECO
+pasos = []
+for s in Classic.Steps:
+    if s.id == "Odb.CheckDesignAntennaProperties": continue   # falla con esta version de OpenROAD; solo revisa el LEF
+    if s is DRT: pasos += [eco(n, l) for n, l in enumerate(raw.get("_eco", []), 1)]
+    pasos.append(PlaceTMR if cajas and s is GPL else s)
 class FlowTMR(Classic):
-    Steps = [PlaceTMR if cajas and s is GPL else s for s in Classic.Steps
-             if s.id != "Odb.CheckDesignAntennaProperties"]   # falla con esta version de OpenROAD; solo revisa el LEF
+    Steps = pasos
 cfg["VERILOG_FILES"] = [str((cfgp.parent / f).resolve()) for f in cfg["VERILOG_FILES"]]
 if "SYNTH_EXTRA_MAPPING_FILE" in cfg:
     cfg["SYNTH_EXTRA_MAPPING_FILE"] = str((cfgp.parent / cfg["SYNTH_EXTRA_MAPPING_FILE"]).resolve())
 wd = Path(os.environ.get("RUNS", "runs")).resolve() / tag; wd.mkdir(parents=True, exist_ok=True)
-shutil.rmtree(wd / "runs", ignore_errors=True)
-FlowTMR(cfg, design_dir=str(wd), pdk=cfg.pop("PDK"), pdk_root=os.environ["PDK_ROOT"]).start(tag="run", overwrite=True)
+desde = sys.argv[3] if len(sys.argv) > 3 else None       # retoma una corrida interrumpida
+if not desde: shutil.rmtree(wd / "runs", ignore_errors=True)
+FlowTMR(cfg, design_dir=str(wd), pdk=cfg.pop("PDK"), pdk_root=os.environ["PDK_ROOT"]).start(tag="run", overwrite=not desde, frm=desde)

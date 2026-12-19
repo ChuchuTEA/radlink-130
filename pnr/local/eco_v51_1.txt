@@ -1,0 +1,16 @@
+fuerte _4380_ X
+fuerte _4113_ Y
+medio _4646_ X
+medio _4360_ X
+medio u_spi.gen_tmr.u_lane_a._1225_ Q
+medio _4294_ X
+medio _4577_ X
+medio u_fifo.gen_ctrl_tmr.u_out_vote.gen_bit[4].u_maj X
+medio wire133 X
+medio _4292_ Y
+diodo _4668_ B2
+diodo _4667_ C
+diodo wire90 A
+diodo u_fifo.gen_ctrl_tmr.u_lane_a._506_ A
+diodo u_spi.gen_tmr.u_lane_c._0929_ B
+diodo u_spi.gen_tmr.u_lane_c._0973_ B1
