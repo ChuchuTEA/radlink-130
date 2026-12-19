@@ -42,12 +42,13 @@ module radlink_top_v51 #(
     output wire       seu_detected
 );
     wire asm_bit_valid, asm_bit_out, asm_is_asm, asm_payload_start;
+    wire framer_busy;
     wire seu_framer, seu_pipe, seu_scr, seu_conv;
 
     asm_framer_v51_tmr #(.TMR(TMR)) u_framer (
         .clk(clk), .rst_n_a(rst_n_a), .rst_n_b(rst_n_b), .rst_n_c(rst_n_c),
         .frame_start(frame_start), .valid_in(valid_in), .data_in(data_in), .bit_div(bit_div),
-        .ready_out(ready_out), .busy(busy),
+        .ready_out(ready_out), .busy(framer_busy),
         .bit_valid(asm_bit_valid), .bit_out(asm_bit_out), .is_asm(asm_is_asm),
         .payload_start(asm_payload_start), .underrun(underrun), .seu_detected(seu_framer)
     );
@@ -91,6 +92,9 @@ module radlink_top_v51 #(
         .valid_in(conv_vin), .data_in(conv_din),
         .valid_out(tx_valid), .c1_out(tx_c1), .c2_out(tx_c2), .seu_detected(seu_conv)
     );
+
+    // En alto hasta que sale el ultimo simbolo, no solo hasta el ultimo bit del framer
+    assign busy = framer_busy | asm_bit_valid | conv_vin | tx_valid;
 
     assign seu_detected = seu_framer | seu_pipe | seu_scr | seu_conv;
 endmodule

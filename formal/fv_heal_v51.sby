@@ -21,6 +21,8 @@ read -formal telemetry_v51_tmr.v
 read -formal ecc_secded_14_9_v5.v
 read -formal frame_fifo_ecc_v51.v
 read -formal spi_slave_v51_tmr.v
+read -formal io_sync_v51.v
+read -formal radlink_top_v51.v
 read -formal fv_heal_v51.v
 prep -top fv_heal_v51
 
@@ -34,4 +36,6 @@ prep -top fv_heal_v51
 ../rtl/ecc_secded_14_9_v5.v
 ../rtl/frame_fifo_ecc_v51.v
 ../rtl/spi_slave_v51_tmr.v
+../rtl/io_sync_v51.v
+../rtl/radlink_top_v51.v
 fv_heal_v51.v

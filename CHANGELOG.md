@@ -1,7 +1,7 @@
 # Cambios
 
 ## v5.1 — 18 dic 2026
-Corrige lo que encontró la revisión de la v5.0. Mismos pines; comandos `0x01`–`0x0D` sin cambios.
+Corrige lo que encontró la revisión de la v5.0. Mismos pines; comandos `0x01`–`0x0D` con los mismos códigos. Dos cambian de alcance: `0x05` también limpia los avisos nuevos y `0x07` cuenta palabras, no vueltas del scrubber.
 
 | Falla de la v5.0 | Cómo se veía | Arreglo |
 |---|---|---|
@@ -11,6 +11,16 @@ Corrige lo que encontró la revisión de la v5.0. Mismos pines; comandos `0x01`�
 | Sin divisor de velocidad | Salida con huecos: ocupada el 14 % en una trama de 40 bytes | Divisor programable y registro de espera entre bytes |
 | El contador de MBU sumaba en cada vuelta del scrubber | Un solo error doble lo llevaba a 255 | Cuenta palabras dañadas que salen hacia TX |
 | `tx_en` y `rst_n` entraban directo a la lógica | Si `tx_en` cambiaba junto al flanco de reloj, se podía perder el comienzo de la trama | Sincronizadores por rama; el reset también quedó triplicado |
+
+Una revisión independiente del primer borrador encontró cinco defectos más, corregidos antes del ruteo:
+
+| Defecto del borrador | Arreglo |
+|---|---|
+| Si las ramas salían del reset con un ciclo de diferencia, aparecía un SEU falso | Tercer registro de reset, con voto: las tres salen juntas |
+| Un byte podía perderse sin aviso, y la trama salir sin ASM, si llegaba justo al escribirse el CRC anterior | Una trama que empieza con un CRC pendiente se rechaza entera |
+| TX_START en una transacción y los datos en otra: salían sin ASM | La marca de comienzo se conserva |
+| Un byte descartado con el CRC pendiente alteraba ese CRC | Los bytes de una trama rechazada no tocan el CRC |
+| `tx_busy` bajaba 2 ciclos antes del último símbolo | Cubre hasta el último símbolo |
 
 También: un solo puerto de escritura en la FIFO, votadores con la celda `maj3` de SKY130 y una sola copia del comparador de SEU.
 

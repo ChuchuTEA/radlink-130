@@ -322,7 +322,13 @@ module frame_fifo_ecc_v51 #(
     wire        f_wr     = do_wr && (wr_ptr == f_slot);
     wire        f_flip   = f_hit && (f_bit < 4'd14) && f_valid && (f_diff == 14'd0) && !f_wr;
 
+    reg         f_pop = 1'b0;
+    reg  [8:0]  f_exp;
+
     always @(posedge clk) begin
+        f_pop <= rst_n_a && do_mem_pop && (rd_ptr == f_slot);
+        f_exp <= f_data;
+        if (f_pop) assert (out_valid && (out_word == f_exp));            // y llega entero a la salida
         if (f_wr)   f_data <= {wr_frame_start, wr_data};
         if (f_flip) mem[f_slot] <= mem[f_slot] ^ (14'd1 << f_bit);
         assume (!bist_inj_ecc);

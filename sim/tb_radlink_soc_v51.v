@@ -32,6 +32,16 @@ module tb_radlink_soc_v51;
         end
     end
 
+    // Vigilancia permanente: nunca se escribe con la FIFO llena y tx_busy cubre hasta el ultimo simbolo
+    integer lost = 0, early = 0, off, flagged = 0, words = 0, starts = 0;
+    always @(negedge clk) if (rst_n === 1'b1) begin
+        if (dut.fifo_wr_en === 1'b1 && dut.fifo_full === 1'b1) lost = lost + 1;
+        if (dut.fifo_wr_en === 1'b1 && dut.fifo_full === 1'b0) begin
+            words = words + 1; if (dut.u_fifo.wr_frame_start) starts = starts + 1;
+        end
+        if (tx_valid === 1'b1 && tx_busy !== 1'b1) early = early + 1;
+    end
+
     task check(input ok, input [8*64-1:0] name);
         begin
             tests = tests + 1;
@@ -130,6 +140,44 @@ module tb_radlink_soc_v51;
         end
         check(bad == 0 && sym == exp_n, "tx_en asincronico: 60 tramas correctas");
 
+        // ---- Fallas que encontro la revision independiente de la v5.1 ----
+        n = 0;
+        for (f = 0; f < 6; f = f + 1) begin             // rst_n se suelta un ciclo despues en una o dos ramas
+            rst_n = 0; repeat (8) @(posedge clk); #1 rst_n = 1; @(posedge clk); #1;
+            if (f == 0 || f == 3 || f == 4) dut.u_sync.gen_tmr.u_lane_a.rst_sync[0] = 0;
+            if (f == 1 || f == 3 || f == 5) dut.u_sync.gen_tmr.u_lane_b.rst_sync[0] = 0;
+            if (f == 2 || f == 4 || f == 5) dut.u_sync.gen_tmr.u_lane_c.rst_sync[0] = 0;
+            repeat (10) @(posedge clk); #1; spi_read(8'h04, v); if (v !== 0) n = n + 1;
+        end
+        check(n == 0, "Reset soltado con desfase entre ramas: 0 SEU falsos");
+
+        reset_all; for (i = 0; i < 5; i = i + 1) fr[i] = 8'h60 + i;
+        ref_frame(5); spi_cmd(8'h01);                   // TX_START solo; los datos llegan despues
+        spi_open; spi_byte(8'h02, rx_tmp); spi_byte(fr[0], rx_tmp); spi_byte(fr[1], rx_tmp); spi_close;
+        spi_open; spi_byte(8'h02, rx_tmp); for (i = 2; i < 5; i = i + 1) spi_byte(fr[i], rx_tmp); spi_close;
+        spi_cmd(8'h0A); ref_frame(0); spi_cmd(8'h01); spi_cmd(8'h0A); tx_en = 1; drain;
+        check(bad == 0 && sym == exp_n, "TX_START separado de los datos, y trama sin datos");
+
+        n = 0;
+        for (off = 800; off < 900; off = off + 1) begin // TX_START alrededor del ciclo en que se escribe el CRC anterior
+            reset_all; spi_write(8'h0F, 8'd50); tx_en = 1;
+            for (i = 0; i < 18; i = i + 1) fr[i] = $random(seed);
+            words = 0; starts = 0; ref_frame(18); spi_frame(18); spi_cmd(8'h0A);
+            repeat (off) @(posedge clk); #1;
+            spi_open; spi_byte(8'h01, rx_tmp); spi_close; spi_read(8'h0E, w);
+            spi_open; spi_byte(8'h02, rx_tmp); for (i = 0; i < 3; i = i + 1) spi_byte(8'hB0 + i, rx_tmp); spi_close;
+            spi_cmd(8'h0A); repeat (900) @(posedge clk); #1; spi_read(8'h0E, v);
+            if (w[5]) flagged = flagged + 1;
+            // rechazada: no entra nada. Aceptada: marca de comienzo, y cada byte entra o queda contado
+            if (w[5] ? (words != 20 || starts != 1 || v[3:0] != 3)
+                     : (words != 25 - v[3:0] || starts != 2)) n = n + 1;
+            if (v[7] != (v[3:0] != 0)) n = n + 1;
+            spi_write(8'h0F, 8'd0); drain;
+            if (bad != sym - exp_n || sym != 8 * words + 32 * starts) n = n + 1;   // lo que sigue a la primera no tiene referencia
+        end
+        $display("       100 desfases: %0d tramas rechazadas con aviso, %0d aceptadas", flagged, 100 - flagged);
+        check(n == 0 && flagged > 0 && flagged < 100, "Trama nueva sobre un CRC pendiente: se rechaza o entra con ASM");
+
         // ---- Tramas al azar: largo, divisor, velocidad de SPI y fase al azar ----
         reset_all; spi_jit = 1; total = 0; fout = $fopen("sim/simbolos_v51.txt", "w");
         for (f = 0; f < 200; f = f + 1) begin
@@ -152,6 +200,8 @@ module tb_radlink_soc_v51;
         $display("       200 tramas, %0d bytes, %0d simbolos, %0d distintos", total, sym, bad);
         check(bad == 0 && sym == exp_n, "200 tramas al azar iguales a la referencia");
         check(v == 0 && !w[7] && !w[5], "Sin SEU falsos ni desbordes");
+
+        check(lost == 0 && early == 0, "Sin escrituras con FIFO llena; tx_busy cubre todo");
 
         $display("\n%0d pruebas, %0d fallas -> %0s", tests, errors, errors ? "FALLA" : "PASS");
         $finish;

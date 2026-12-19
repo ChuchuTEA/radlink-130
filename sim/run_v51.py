@@ -31,13 +31,23 @@ MUTANTES = [
     ("3 desborde sin aviso", "spi_slave_v51_tmr.v",
      "ovf_flag <= 1'b1;", "ovf_flag <= v_ovf;", "tb_radlink_soc_v51"),
     ("3 CRC valido en trama cortada", "spi_slave_v51_tmr.v",
-     "crc_valid <= 1'b1;\n                    if (!crc_busy)", "crc_valid <= tx_accept;\n                    if (!crc_busy)", "tb_radlink_soc_v51"),
+     "crc_valid <= 1'b1;\n                        wr_data", "crc_valid <= tx_accept;\n                        wr_data", "tb_radlink_soc_v51"),
     ("4 ciclo muerto entre bytes", "asm_framer_v51_tmr.v",
      "((v_state == S_IDLE) || ((v_state == S_DATA) && tick && dat_last))", "(v_state == S_IDLE)", "tb_radlink_soc_v51"),
     ("5 MBU cuenta en cada vuelta", "frame_fifo_ecc_v51.v",
      "assign mbu_detected = out_ded;", "assign mbu_detected = mbu_seen;", "tb_radlink_soc_v51"),
     ("6 tx_en sin sincronizar", "io_sync_v51.v",
      ".a(en_a), .b(en_b), .c(en_c), .y(tx_en_sync)", ".a(tx_en), .b(tx_en), .c(tx_en), .y(tx_en_sync)", "cdc"),
+    # Encontradas por la revision independiente de la v5.1
+    ("7 reset con desfase entre ramas", "io_sync_v51.v",
+     "rst_q    <= rst_v;", "rst_q    <= rst_sync[0];", "tb_radlink_soc_v51"),
+    ("8 trama nueva sobre un CRC pendiente", "spi_slave_v51_tmr.v",
+     "reject <= crc_busy;", "reject <= 1'b0;", "tb_radlink_soc_v51"),
+    ("9 se olvida la marca de comienzo", "spi_slave_v51_tmr.v",
+     "                in_data    <= 1'b0;\n                cmd_reg    <= 8'd0;",
+     "                in_data    <= 1'b0;\n                first_data <= 1'b0;\n                cmd_reg    <= 8'd0;", "tb_radlink_soc_v51"),
+    ("10 tx_busy baja antes de tiempo", "radlink_top_v51.v",
+     "framer_busy | asm_bit_valid | conv_vin | tx_valid", "framer_busy", "tb_radlink_soc_v51"),
 ]
 
 

@@ -32,7 +32,7 @@ LANES = [
     ("telemetry_core_v51", "telemetry_v51_tmr.v", "u_telem.gen_tmr.u_lane_{l}"),
 ]
 COMB = {"next_mem_cnt"}                       # reg usados como logica combinacional
-SYNC = {"sync_1", "sync_2", "en_sync", "rst_sync"}   # sincronizadores: se votan, no se cuentan
+SYNC = {"sync_1", "sync_2", "en_sync", "rst_sync", "rst_q"}   # sincronizadores: se votan, no se cuentan
 
 
 def regs_of(module: str, fname: str):

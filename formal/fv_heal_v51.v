@@ -1,10 +1,12 @@
 `default_nettype none
-// RadLink-130 v5.1 - Autocuracion de TODOS los registros triplicados, sin limite de ciclos.
+// RadLink-130 v5.1 - Autocuracion de los registros con voto, sin limite de ciclos.
 //
 // Teorema, para cada bloque: si en un ciclo dos ramas coinciden, sin importar que tenga la tercera,
 // en el ciclo siguiente las tres son iguales. El estado inicial es libre (sin reset), asi que vale
 // desde cualquier estado alcanzable o no. Es la propiedad que le faltaba a la v5.0.
 // En el SPI cada rama recibe ademas sus propios pines: cubre el desfase entre sincronizadores.
+// El registro del ASM (bit_pipe) no realimenta: se recalcula en cada ciclo y las tres ramas coinciden siempre.
+// Los sincronizadores pueden diferir (reciben entradas asincronicas), pero el reset que entregan, no.
 module fv_heal_v51 (
     input wire        clk,
     input wire        rst_n,
@@ -57,7 +59,7 @@ module fv_heal_v51 (
     fifo_ctrl_core_v51 ctl_uc (.clk(clk), .rst_n(rst_n), .wr_en(in[0]), .rd_en(in[1]), .bist_inj_ecc(in[2]), .bist_inj_lane(1'b0), .rd_ecc_word(in[11:3]), .rd_ecc_sec(in[12]), .rd_ecc_ded(in[13]), .scrub_ecc_sec(in[14]), .scrub_ecc_ded(in[15]), .st_a(fb_a), .st_b(fb_b), .st_c(fb_c), .fb_out(fb_c), .st_out(ctl_c));
 
     // SPI: cada rama con sus propios pines
-    `HEAL(61, spi)
+    `HEAL(62, spi)
     wire [2:0] sy_a, sy_b, sy_c;
 `define SPI(L) \
     spi_slave_core_v51 spi_u``L (.clk(clk), .rst_n(rst_n), .spi_cs_n(pin_``L[2]), .spi_sck(pin_``L[1]), .spi_mosi(pin_``L[0]), \
@@ -68,5 +70,21 @@ module fv_heal_v51 (
     `SPI(a)
     `SPI(b)
     `SPI(c)
+
+    // Registro del ASM
+    wire [1:0] pa, pb, pc;
+    bit_pipe_v51 p_ua (.clk(clk), .rst_n(rst_n), .valid_in(in[0]), .data_in(in[1]), .valid_out(pa[1]), .data_out(pa[0]));
+    bit_pipe_v51 p_ub (.clk(clk), .rst_n(rst_n), .valid_in(in[0]), .data_in(in[1]), .valid_out(pb[1]), .data_out(pb[0]));
+    bit_pipe_v51 p_uc (.clk(clk), .rst_n(rst_n), .valid_in(in[0]), .data_in(in[1]), .valid_out(pc[1]), .data_out(pc[0]));
+
+    // Resets: cada rama ve soltarse rst_n cuando quiera, pero las tres salen del reset juntas
+    wire ra, rb, rc, rsa, rsb, rsc, ea, eb, ec;
+    io_sync_lane_v51 r_ua (.clk(clk), .rst_n_in(pin_a[0]), .tx_en_in(pin_a[1]), .rs_a(rsa), .rs_b(rsb), .rs_c(rsc), .rs_out(rsa), .rst_n_out(ra), .tx_en_out(ea));
+    io_sync_lane_v51 r_ub (.clk(clk), .rst_n_in(pin_b[0]), .tx_en_in(pin_b[1]), .rs_a(rsa), .rs_b(rsb), .rs_c(rsc), .rs_out(rsb), .rst_n_out(rb), .tx_en_out(eb));
+    io_sync_lane_v51 r_uc (.clk(clk), .rst_n_in(pin_c[0]), .tx_en_in(pin_c[1]), .rs_a(rsa), .rs_b(rsb), .rs_c(rsc), .rs_out(rsc), .rst_n_out(rc), .tx_en_out(ec));
+    always @(posedge clk) if (past) begin
+        assert (pa == pb && pb == pc);
+        assert (ra == rb && rb == rc);
+    end
 endmodule
 `default_nettype wire

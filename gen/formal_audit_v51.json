@@ -1,6 +1,6 @@
 {
   "project": "RadLink-130",
-  "timestamp_utc": "2026-12-19T01:13:37.549114+00:00",
+  "timestamp_utc": "2026-12-19T02:04:21.341237+00:00",
   "mode": "v51",
   "summary": {
     "suites_passed": 5,
@@ -8,7 +8,7 @@
     "tasks_passed": 10,
     "tasks_total": 10,
     "all_passed": true,
-    "elapsed_sec": 18.11
+    "elapsed_sec": 11.94
   },
   "suites": [
     {
@@ -17,7 +17,7 @@
       "file": "formal/fv_heal_v51.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 4.82,
+      "elapsed_sec": 3.21,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -39,7 +39,7 @@
       "file": "formal/fv_fifo_v51.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 5.84,
+      "elapsed_sec": 3.03,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -61,7 +61,7 @@
       "file": "formal/fv_telemetry_v51.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 1.26,
+      "elapsed_sec": 0.97,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -83,7 +83,7 @@
       "file": "formal/fv_tx_equiv_v51.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 0.79,
+      "elapsed_sec": 0.5,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [
@@ -105,7 +105,7 @@
       "file": "formal/fv_framer_v51.sby",
       "status": "PASS",
       "returncode": 0,
-      "elapsed_sec": 5.4,
+      "elapsed_sec": 4.24,
       "tasks_passed": 2,
       "tasks_total": 2,
       "tasks": [

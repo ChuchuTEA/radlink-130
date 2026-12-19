@@ -7,6 +7,8 @@
 //    flancos por su cuenta: si una veia el SPI un ciclo mas tarde, contaba un SEU sin radiacion.
 //  - Un byte que no entra en la FIFO ya no se pierde en silencio: queda avisado en 0x0E y entra igual
 //    al CRC, de modo que el receptor rechaza la trama incompleta.
+//  - Una trama que empieza antes de que se escriba el CRC de la anterior se rechaza entera, con aviso.
+//  - La marca de comienzo se conserva si TX_START y los datos llegan en transacciones distintas.
 //  - Comandos nuevos: 0x0E lee avisos, 0x0F escribe el divisor de velocidad, 0x10 lo lee.
 //  - Todo el estado pasa por el voto en cada ciclo.
 (* keep_hierarchy *)
@@ -29,10 +31,10 @@ module spi_slave_core_v51 #(
     input  wire [2:0]  sync_b,
     input  wire [2:0]  sync_c,
     output wire [2:0]  sync_out,
-    input  wire [60:0] st_a,
-    input  wire [60:0] st_b,
-    input  wire [60:0] st_c,
-    output wire [60:0] st_out
+    input  wire [61:0] st_a,
+    input  wire [61:0] st_b,
+    input  wire [61:0] st_c,
+    output wire [61:0] st_out
 );
     localparam [7:0] CMD_TX_START     = 8'h01;
     localparam [7:0] CMD_TX_CONT      = 8'h02;
@@ -71,7 +73,7 @@ module spi_slave_core_v51 #(
         .a(sync_a), .b(sync_b), .c(sync_c), .y({cs_high, sck_s, mosi_s})
     );
 
-    // Estado votado (61 bits)
+    // Estado votado (62 bits)
     reg [2:0] bit_cnt;
     reg       in_data;
     reg       first_data;
@@ -82,6 +84,7 @@ module spi_slave_core_v51 #(
     reg       ovf_flag;
     reg       udr_flag;
     reg       abort_flag;
+    reg       reject;
     reg [3:0] drop_cnt;
     reg [7:0] bit_div;
     reg [7:0] tx_shift;
@@ -95,24 +98,24 @@ module spi_slave_core_v51 #(
     reg       bist_tmr;
 
     assign st_out = {
-        bit_cnt, in_data, first_data, cmd_reg, rx_shift, crc_push, sck_prev,
+        reject, bit_cnt, in_data, first_data, cmd_reg, rx_shift, crc_push, sck_prev,
         ovf_flag, udr_flag, abort_flag, drop_cnt, tx_shift[6:0],
         bit_div, tx_shift[7], wr_en, wr_fs, wr_data,
         crc_init, crc_valid, seu_clear, bist_ecc, bist_tmr
     };
 
-    wire [60:0] v_st;
-    tmr_maj_v51 #(.WIDTH(61)) u_local_vote (.a(st_a), .b(st_b), .c(st_c), .y(v_st));
+    wire [61:0] v_st;
+    tmr_maj_v51 #(.WIDTH(62)) u_local_vote (.a(st_a), .b(st_b), .c(st_c), .y(v_st));
 
     wire [2:0] v_bit_cnt;
-    wire       v_in_data, v_first_data, v_sck_prev, v_ovf, v_udr, v_abort;
+    wire       v_in_data, v_first_data, v_sck_prev, v_ovf, v_udr, v_abort, v_reject;
     wire [7:0] v_cmd, v_tx, v_bit_div, v_wr_data;
     wire [6:0] v_rx;
     wire [1:0] v_crc_push;
     wire [3:0] v_drop;
     wire       v_wr_en, v_wr_fs, v_ci, v_cv, v_clr, v_be, v_bt;
     assign {
-        v_bit_cnt, v_in_data, v_first_data, v_cmd, v_rx, v_crc_push, v_sck_prev,
+        v_reject, v_bit_cnt, v_in_data, v_first_data, v_cmd, v_rx, v_crc_push, v_sck_prev,
         v_ovf, v_udr, v_abort, v_drop, v_tx[6:0],
         v_bit_div, v_tx[7], v_wr_en, v_wr_fs, v_wr_data,
         v_ci, v_cv, v_clr, v_be, v_bt
@@ -127,7 +130,9 @@ module spi_slave_core_v51 #(
     wire       byte_done = !cs_high && sck_rise && (v_bit_cnt == 3'd7);
     wire       tx_byte   = byte_done && v_in_data &&
                            ((v_cmd == CMD_TX_START) || (v_cmd == CMD_TX_CONT));
-    wire       tx_accept = tx_byte && !crc_busy && !fifo_full;
+    // fifo_full todavia no cuenta la escritura que sale en este ciclo: con 15 palabras hay que esperarla
+    wire       room      = !fifo_full && !(v_wr_en && (status_in[3:0] == 4'd15));
+    wire       tx_accept = tx_byte && !crc_busy && !v_reject && room;
 
     always @(posedge clk) begin
         if (!rst_n) begin
@@ -141,6 +146,7 @@ module spi_slave_core_v51 #(
             ovf_flag   <= 1'b0;
             udr_flag   <= 1'b0;
             abort_flag <= 1'b0;
+            reject     <= 1'b0;
             drop_cnt   <= 4'd0;
             bit_div    <= 8'd0;
             tx_shift   <= 8'd0;
@@ -165,6 +171,7 @@ module spi_slave_core_v51 #(
             ovf_flag   <= v_ovf;
             udr_flag   <= v_udr | underrun_in;
             abort_flag <= v_abort;
+            reject     <= v_reject;
             drop_cnt   <= v_drop;
             bit_div    <= v_bit_div;
             tx_shift   <= v_tx;
@@ -189,7 +196,8 @@ module spi_slave_core_v51 #(
             // Escritura automatica de los 2 bytes de FECF (MSB primero)
             if (crc_busy && !fifo_full && !v_wr_en) begin
                 wr_en    <= 1'b1;
-                wr_fs    <= 1'b0;
+                wr_fs    <= v_first_data;           // trama sin datos: el CRC lleva la marca de comienzo
+                first_data <= 1'b0;
                 wr_data  <= (v_crc_push == CRC_PUSH_HI) ? crc_in[15:8] : crc_in[7:0];
                 crc_push <= (v_crc_push == CRC_PUSH_HI) ? CRC_PUSH_LO  : CRC_IDLE;
             end
@@ -197,7 +205,6 @@ module spi_slave_core_v51 #(
             if (cs_high) begin
                 bit_cnt    <= 3'd0;
                 in_data    <= 1'b0;
-                first_data <= 1'b0;
                 cmd_reg    <= 8'd0;
                 rx_shift   <= 7'd0;
                 tx_shift   <= 8'd0;
@@ -205,14 +212,17 @@ module spi_slave_core_v51 #(
                 bit_cnt  <= 3'd0;
                 tx_shift <= 8'h00;
                 if (!v_in_data) begin
-                    cmd_reg    <= rx_byte;
-                    in_data    <= 1'b1;
-                    first_data <= (rx_byte == CMD_TX_START);
+                    cmd_reg <= rx_byte;
+                    in_data <= 1'b1;
                     case (rx_byte)
                         CMD_TX_START: begin
-                            crc_init <= 1'b1;
-                            if (crc_busy)           // trama nueva antes de terminar la anterior
+                            reject <= crc_busy;     // trama nueva antes de terminar la anterior
+                            if (crc_busy) begin
                                 abort_flag <= 1'b1;
+                            end else begin
+                                crc_init   <= 1'b1;
+                                first_data <= 1'b1;
+                            end
                         end
                         CMD_READ_STATUS:  tx_shift  <= status_in;
                         CMD_READ_SEU:     tx_shift  <= seu_count_in;
@@ -226,14 +236,16 @@ module spi_slave_core_v51 #(
                         CMD_CLEAR_SEU:    seu_clear <= 1'b1;
                         CMD_BIST_INJ_ECC: bist_ecc  <= 1'b1;
                         CMD_BIST_INJ_TMR: bist_tmr  <= 1'b1;
-                        CMD_TX_END_CRC:   if (!crc_busy) crc_push <= CRC_PUSH_HI;
+                        CMD_TX_END_CRC:   if (!crc_busy && !v_reject) crc_push <= CRC_PUSH_HI;
                         default: ;
                     endcase
                 end else if (tx_byte) begin
-                    // El CRC se calcula sobre lo que mando el host, entre o no en la FIFO
-                    crc_valid <= 1'b1;
-                    if (!crc_busy)
-                        wr_data <= rx_byte;
+                    // El CRC cubre todos los bytes de la trama abierta, entren o no en la FIFO.
+                    // Con un CRC pendiente o una trama rechazada no hay trama abierta: no se toca.
+                    if (!crc_busy && !v_reject) begin
+                        crc_valid <= 1'b1;
+                        wr_data   <= rx_byte;
+                    end
                     if (tx_accept) begin
                         wr_en      <= 1'b1;
                         wr_fs      <= v_first_data;
@@ -292,7 +304,7 @@ module spi_slave_v51_tmr #(
 
     generate
         if (TMR == 1) begin : gen_tmr
-            wire [60:0] st_a, st_b, st_c;
+            wire [61:0] st_a, st_b, st_c;
             wire [2:0]  sy_a, sy_b, sy_c;
 
             (* keep_hierarchy *)
@@ -329,9 +341,9 @@ module spi_slave_v51_tmr #(
             tmr_maj_v51 #(.WIDTH(24)) u_out_vote (
                 .a(st_a[23:0]), .b(st_b[23:0]), .c(st_c[23:0]), .y(y)
             );
-            tmr_cmp_v51 #(.WIDTH(61)) u_cmp (.a(st_a), .b(st_b), .c(st_c), .err(seu_detected));
+            tmr_cmp_v51 #(.WIDTH(62)) u_cmp (.a(st_a), .b(st_b), .c(st_c), .err(seu_detected));
         end else begin : gen_single
-            wire [60:0] st_s;
+            wire [61:0] st_s;
             wire [2:0]  sy_s;
             wire        unused_rst = rst_n_b & rst_n_c;
 
