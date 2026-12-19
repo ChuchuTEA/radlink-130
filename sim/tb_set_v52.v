@@ -15,7 +15,7 @@ module tb_set_v52;
 `include "sim/ccsds_ref.vh"
 `include "sim/spi_host.vh"
 `include "sim/set_sites_v52.vh"
-    integer sym = 0, bad = 0, seed = 5, i, k, r, cd = 0, pulses = 0, lim, veces, espera;
+    integer sym = 0, bad = 0, seed = 5, i, k, r, cd = 0, pulses = 0, lim, veces, espera, k0;
     integer n_mal = 0, n_aviso = 0, n_fijo = 0, n_visto = 0, total = 0;
     reg armed = 0, on = 0, mal, rec = 0; reg [7:0] tramas;
     always @(posedge clk) begin
@@ -52,7 +52,8 @@ module tb_set_v52;
         spi_half = 5; reset_all;
         if (!$value$plusargs("sitios=%d", lim)) lim = N_SITES;
         if (!$value$plusargs("veces=%d", veces)) veces = 3;
-        for (k = 0; k < lim; k = k + 1) for (r = 0; r < veces; r = r + 1) begin
+        if (!$value$plusargs("desde=%d", k0)) k0 = 0;       // para repartir la campana en varios procesos
+        for (k = k0; k < lim; k = k + 1) for (r = 0; r < veces; r = r + 1) begin
             pulses = 0; armed = 1; cd = 5 + $unsigned($random(seed)) % 700; total = total + 1;
             trama; mal = (bad != 0 || sym != exp_n);
             if (pulses > 0) n_visto = n_visto + 1;
@@ -67,7 +68,7 @@ module tb_set_v52;
                 reset_all;
             end else if (exp_n > REF_MAX - 2000) reset_all;
         end
-        $display("%0d pulsos en %0d compuertas: %0d alteran la trama en curso, %0d tambien la siguiente; %0d avisadas por el chip; %0d pulsos vistos por el contador", total, lim, n_mal, n_fijo, n_aviso, n_visto);
+        $display("%0d pulsos en %0d compuertas: %0d alteran la trama en curso, %0d tambien la siguiente; %0d avisadas por el chip; %0d pulsos vistos por el contador", total, lim - k0, n_mal, n_fijo, n_aviso, n_visto);
         $finish;
     end
 endmodule

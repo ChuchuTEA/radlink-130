@@ -1,6 +1,6 @@
 # RadLink-130 — Contexto de Ingeniería RTL / ASIC
 
-> **Estado vigente: v5.2 (dic 2026).** Leé esto antes que el resto, que describe la v5.0 y quedó como historia.
+> **Estado vigente: v5.2 (dic 2026), con layout preliminar; la última con layout cerrado es la v5.1.** Leé esto antes que el resto, que describe la v5.0 y quedó como historia.
 >
 > - **Top:** `rtl/radlink_soc_v52_top.v`, `CHIP_ID = 0x52`, mismo pinout. Archivos `*_v52.v`, más `tmr_maj_v51.v` y `ecc_secded_14_9_v5.v`.
 > - **Estructura:** tres copias enteras del transmisor (`radlink_lane_v52.v`). Cada una vota los 257 registros de las tres y calcula su próximo estado solo a partir de ese voto. No agregar señales entre bloques que salgan sin votar.

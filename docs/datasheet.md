@@ -2,7 +2,7 @@
 
 Transmisor de telemetría CCSDS para SKY130. Recibe bytes por SPI, arma la trama (ASM, CRC, aleatorizador y código convolucional) y entrega pares de símbolos a un modulador externo.
 
-**Estado:** diseño digital simulado, verificado y ruteado. No está fabricado ni ensayado bajo radiación.
+**Estado:** diseño digital simulado y verificado, con layout preliminar. La última versión con layout cerrado es la v5.1. No está fabricado ni ensayado bajo radiación.
 
 ## Pines
 

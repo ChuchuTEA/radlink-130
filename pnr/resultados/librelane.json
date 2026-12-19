@@ -40,5 +40,20 @@
   "lvs": 0,
   "sep": 28.19,
   "nota": "sin repartir amplificadores en los cables largos"
+ },
+ "v5.2": {
+  "setup_ss": -0.872,
+  "setup_tt": 8.329,
+  "hold": 0.197,
+  "celdas": 16088,
+  "area": 422400,
+  "cable": 765864,
+  "slew": 1375,
+  "cap": 0,
+  "ant": 0,
+  "magic": 0,
+  "klayout": 0,
+  "lvs": 0,
+  "nota": "no cierra a 50 MHz en el peor caso; camino de escritura de la memoria"
  }
 }

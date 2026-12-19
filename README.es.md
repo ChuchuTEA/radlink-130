@@ -6,7 +6,7 @@ Transmisor de telemetría CCSDS tolerante a fallas para satélites pequeños, de
 
 ![Layout de RadLink-130 v5.1](docs/layouts/v5.1.png)
 
-**Estado:** simulado, verificado y ruteado. No está fabricado ni ensayado bajo radiación.
+**Estado:** la v5.1 está simulada, verificada y ruteada sin errores. La v5.2 (más abajo) tiene terminados el código y las demostraciones; su layout es preliminar. No está fabricado ni ensayado bajo radiación.
 
 ## Qué hace
 
@@ -33,25 +33,40 @@ Una partícula puede invertir un registro. Cada registro de control y de datos t
 
 Los tiempos, áreas y avisos eléctricos de cada versión están en [pnr/resultados](pnr/resultados/README.md).
 
+## v5.2: perder una rama entera
+
+En la v5.1 cada bloque tenía tres copias, pero el resultado de su voto llegaba al bloque siguiente por un solo cable. En la v5.2 cada rama es un transmisor completo: lee los registros de las tres, vota por su cuenta y calcula su próximo estado solo a partir de ese voto.
+
+**Demostrado, sin límite de ciclos:** si se reemplazan todas las salidas de una rama por valores arbitrarios, en todos los ciclos, el chip transmite lo mismo que uno sano ([`formal/fv_rama_v52.v`](formal/fv_rama_v52.v)). Lo mismo vale para una columna entera de la memoria ([`formal/fv_fifo_v52.v`](formal/fv_fifo_v52.v)).
+
+| Control (v5.2) | Resultado |
+|---|---|
+| Funcional | 41/41; mismos pines que la v5.1, un ciclo más tarde |
+| Golpes en el código | 2050 en los 1025 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
+| Golpes en el circuito de compuertas | 1025 golpes: 0 símbolos errados |
+| Pulsos en la lógica | 7986 pulsos, uno por compuerta: 5 (0,06 %) alteran la trama en curso, los cinco en los pines de salida y los cinco avisados por el chip. v5.1: 0,5 %, sin aviso |
+| Calidad de las pruebas | 23 errores a propósito, 23 detectados |
+| Layout | Preliminar. Todavía no cumple todas las reglas: ver [pnr/resultados](pnr/resultados/README.md) |
+
 ## Cómo correrlo
 
 Con [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) y Python 3.10 o posterior:
 
 ```bash
-python sim/run_v51.py              # pruebas, un golpe en cada flip-flop y receptor en Python
-python sim/run_v51.py --mutantes   # reintroduce cada falla conocida y comprueba que se detecte
-python gen/run_formal.py --only v51
+python sim/run_v52.py              # pruebas, un golpe en cada flip-flop y receptor en Python
+python sim/run_v52.py --mutantes   # mete 23 errores, uno por vez, y comprueba que se detecten
+python gen/run_formal.py --only v52
 ```
 
 Flujo físico en Linux: `bash pnr/local/setup.sh`.
 
 ## Límites
 
-- Un golpe en el árbol de reloj, o en la lógica que comparten las tres ramas, todavía puede causar un error.
+- Quedan puntos únicos: el árbol de reloj, el voto final de cada pin de salida y los buffers de los pines en la v5.2, y además los votos de salida de cada bloque en la v5.1. Los pulsos en el reloj no se estudiaron.
 - Dos golpes en copias distintas del mismo registro y en el mismo ciclo vencen a cualquier voto por mayoría.
 - No se estudiaron el latch-up ni la dosis total.
 - Las tramas de largo fijo y de relleno quedan a cargo del host.
 
 ## Créditos
 
-Diseño de Tomás Ezequiel Arancibia, [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. El código se escribió y revisó con ayuda de asistentes de IA (Gemini en las versiones 1 a 5.0; Claude en la revisión y la 5.1). Licencia Apache-2.0.
+Diseño de Tomás Ezequiel Arancibia, [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. El código se escribió y revisó con ayuda de asistentes de IA (Gemini en las versiones 1 a 5.0; Claude en la revisión, la 5.1 y la 5.2). Licencia Apache-2.0.
