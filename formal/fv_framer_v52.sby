@@ -1,0 +1,24 @@
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 150
+cover: mode cover
+cover: depth 150
+
+[engines]
+bmc: abc bmc3
+cover: smtbmc yices
+
+[script]
+read -formal asm_framer_v52.v fv_framer_v52.v
+prep -top fv_framer_v52
+bmc: setattr -unset keep_hierarchy
+bmc: setattr -mod -unset keep_hierarchy
+bmc: flatten
+
+[files]
+../rtl/asm_framer_v52.v
+fv_framer_v52.v

@@ -1,0 +1,30 @@
+[tasks]
+crc
+chain
+
+[options]
+mode prove
+crc: depth 4
+
+[engines]
+crc: smtbmc yices
+chain: abc pdr
+
+[script]
+read -formal crc16_ccitt.v scrambler.v conv_encoder.v
+read -formal crc16_ccitt_v52.v scrambler_v52.v conv_encoder_v52.v
+crc: read -formal -DFV_CRC fv_tx_equiv_v52.v
+chain: read -formal fv_tx_equiv_v52.v
+prep -top fv_tx_equiv_v52
+chain: setattr -unset keep_hierarchy
+chain: setattr -mod -unset keep_hierarchy
+chain: flatten
+
+[files]
+../rtl/crc16_ccitt.v
+../rtl/scrambler.v
+../rtl/conv_encoder.v
+../rtl/crc16_ccitt_v52.v
+../rtl/scrambler_v52.v
+../rtl/conv_encoder_v52.v
+fv_tx_equiv_v52.v

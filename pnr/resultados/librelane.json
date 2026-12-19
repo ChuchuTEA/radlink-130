@@ -1,0 +1,28 @@
+{
+ "herramienta": "LibreLane 3.0.19 en Colab",
+ "fecha": "2026-12-19",
+ "v5.0": {
+  "setup_ss": 1.4512,
+  "celdas": 11703,
+  "area": 246067,
+  "cable": 564084,
+  "slew": 3322,
+  "cap": 18
+ },
+ "v5.1": {
+  "setup_ss": 1.893,
+  "setup_tt": 10.786,
+  "hold": 0.183,
+  "celdas": 9318,
+  "area": 242592,
+  "cable": 334734,
+  "slew": 1446,
+  "peor_slew": 2.25,
+  "cap": 10,
+  "ant": 0,
+  "magic": 0,
+  "klayout": 0,
+  "lvs": 0,
+  "sep": 42.41
+ }
+}

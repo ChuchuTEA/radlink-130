@@ -30,6 +30,8 @@ def eco(vuelta, lista):                                          # un paso por l
 pasos = []
 for s in Classic.Steps:
     if s.id == "Odb.CheckDesignAntennaProperties": continue   # falla con esta version de OpenROAD; solo revisa el LEF
+    # El control de antenas sobre las guias de ruteo a veces aborta (ODB-0390). El que vale es el de despues del ruteo.
+    if s.id == "OpenROAD.RepairAntennas" and raw.get("_sin_control_grt"): s = type("SinControl", (s,), {"Steps": s.Steps[:1]})
     if s is DRT: pasos += [eco(n, l) for n, l in enumerate(raw.get("_eco", []), 1)]
     pasos.append(PlaceTMR if cajas and s is GPL else s)
 class FlowTMR(Classic):
