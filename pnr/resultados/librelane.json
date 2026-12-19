@@ -24,5 +24,21 @@
   "klayout": 0,
   "lvs": 0,
   "sep": 42.41
+ },
+ "v5.2_intento_1": {
+  "setup_ss": -1.193,
+  "setup_tt": 8.503,
+  "hold": 0.199,
+  "celdas": 15008,
+  "area": 422400,
+  "cable": 732566,
+  "slew": 3646,
+  "cap": 34,
+  "ant": 0,
+  "magic": 0,
+  "klayout": 0,
+  "lvs": 0,
+  "sep": 28.19,
+  "nota": "sin repartir amplificadores en los cables largos"
  }
 }

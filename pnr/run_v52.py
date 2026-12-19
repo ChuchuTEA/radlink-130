@@ -36,6 +36,10 @@ def config() -> dict:
     cfg["SYNTH_EXTRA_MAPPING_FILE"] = str(AQUI / "maj3_map_v51.v")
     cfg["SYNTH_HIERARCHY_MODE"] = "deferred_flatten"
     cfg["PL_RESIZER_HOLD_SLACK_MARGIN"] = 0.15
+    # Los cables del voto cruzan las tres ramas. Sin repartir amplificadores no cierra: la primera corrida dio -1,19 ns
+    cfg.update({"DESIGN_REPAIR_MAX_WIRE_LENGTH": 220, "DESIGN_REPAIR_MAX_SLEW_PCT": 50, "DESIGN_REPAIR_MAX_CAP_PCT": 50,
+                "RUN_POST_GRT_DESIGN_REPAIR": True, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 25, "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 25,
+                "RUN_POST_GRT_RESIZER_TIMING": True})
     return cfg
 
 

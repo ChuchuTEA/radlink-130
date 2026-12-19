@@ -16,6 +16,7 @@ class PlaceTMR(GPL):
     def get_script_path(self): return os.environ["PLACE_TMR_TCL"]
     def run(self, state_in, **kw):
         kw, env = self.extract_env(kw); env["TMR_CAJAS"] = " ".join(map(str, cajas)); env["PLACE_TMR_BIN"] = os.environ["PLACE_TMR_BIN"]
+        if "_borde" in raw: env["TMR_BORDE"] = str(raw["_borde"])
         return OpenROADStep.run(self, state_in, env=env, **kw)
 DRT = next(s for s in Classic.Steps if s.id == "OpenROAD.DetailedRouting")
 RDP = next(s for s in Classic.Steps if s.id == "OpenROAD.RepairDesignPostGRT")

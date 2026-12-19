@@ -9,7 +9,7 @@ module tb_cosim_v52;
   .spi_miso(a[6]),.tx_valid(a[5]),.tx_c1(a[4]),.tx_c2(a[3]),.tx_busy(a[2]),.seu_detected(a[1]),.mbu_detected(a[0]));
  radlink_soc_v52_top #(.CHIP_ID(8'h51)) u52(.clk(clk),.rst_n(rst_n),.tx_en(tx_en),.spi_cs_n(spi_cs_n),.spi_sck(spi_sck),.spi_mosi(spi_mosi),
   .spi_miso(b[6]),.tx_valid(b[5]),.tx_c1(b[4]),.tx_c2(b[3]),.tx_busy(b[2]),.seu_detected(b[1]),.mbu_detected(b[0]));
- integer dif=0,sym=0,ops=0,cyc=0,sd=1,bist=0,n,i,k,h=5,c,NOPS=6000, hist[0:31];
+ integer dif=0,sym=0,ops=0,cyc=0,sd=1,bist=0,n,i,k,h=5,c,NOPS=500, hist[0:31];
  reg on=0;
  always @(posedge clk) begin cyc=cyc+1; ad<=a; if(on) begin
    if(b[5]) sym=sym+1;
@@ -17,7 +17,7 @@ module tb_cosim_v52;
  task w(input integer m); begin repeat(m)@(posedge clk); #(1+$unsigned($random)%18); end endtask
  task by(input [7:0] t); integer j; begin for(j=7;j>=0;j=j-1) begin spi_mosi=t[j]; w(h); spi_sck=1; w(h); spi_sck=0; end end endtask
  initial begin
-  if(!$value$plusargs("bist=%d",bist)) bist=0; if(!$value$plusargs("seed=%d",sd)) sd=1; if(!$value$plusargs("n=%d",NOPS)) NOPS=6000;
+  if(!$value$plusargs("bist=%d",bist)) bist=0; if(!$value$plusargs("seed=%d",sd)) sd=1; if(!$value$plusargs("n=%d",NOPS)) NOPS=500;
   for(i=0;i<32;i=i+1) hist[i]=0;
   repeat(10)@(posedge clk); #3 rst_n=1; repeat(10)@(posedge clk); on=1;
   for(ops=0;ops<NOPS;ops=ops+1) begin

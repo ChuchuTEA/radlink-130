@@ -20,7 +20,7 @@ def ref(q):                       # \a.b[3]  -> dut.\a.b[3]  (con su espacio fin
 
 def kind(name, q):
     s = name + " " + q
-    if re.search(r"u_sync\.s[12]\[", s):
+    if re.search(r"u_sync\.s1\[|\bs2_(a|b|c|out)\[", s):
         return 1
     return 2 if "u_mem" in s else 0
 

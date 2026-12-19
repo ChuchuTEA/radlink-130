@@ -34,7 +34,9 @@ static inline int bin(float x, float y) {
 }
 static inline float over(int b, float u) { float o = u - cap[b]; return o > 0 ? o * (4.0f + o) * lam / cap[b] : 0; }
 static int inside(Box b, float x, float y) { return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; }
+static float borde = 0;                   // los flip-flops van mas adentro que el resto, para que no los acerque la legalizacion
 static int legal(int g, float x, float y) {
+    if (g >= 10) { Box b = box[g - 10]; b.x0 += borde; b.x1 -= borde; return inside(b, x, y); }
     if (g < 3) return inside(box[g], x, y);
     if (!inside(core, x, y)) return 0;
     for (int k = 0; k < 3; k++) if (inside(box[k], x, y)) return 0;
@@ -42,6 +44,7 @@ static int legal(int g, float x, float y) {
 }
 
 int main(int argc, char **argv) {
+    if (getenv("TMR_BORDE")) borde = atof(getenv("TMR_BORDE"));   // um; los grupos 10, 11 y 12 son los flip-flops de cada rama
     FILE *f = fopen(argv[1], "r"); double mv = argc > 3 ? atof(argv[3]) : 150; if (argc > 4) s += 7919ull * atoi(argv[4]);
     float util;
     if (fscanf(f, "%d %d %d %f", &N, &M, &P, &util) != 4) return 1;
@@ -63,7 +66,7 @@ int main(int argc, char **argv) {
     use_ = calloc(BX * BY, 4); cap = malloc(BX * BY * 4);
     for (int b = 0; b < BX * BY; b++) cap[b] = util * bw * bh;
     for (int i = 0; i < N; i++) {
-        Box b = grp[i] < 3 ? box[grp[i]] : core;
+        Box b = grp[i] < 3 ? box[grp[i]] : grp[i] >= 10 ? box[grp[i] - 10] : core;
         do { X[i] = b.x0 + uf() * (b.x1 - b.x0); Y[i] = b.y0 + uf() * (b.y1 - b.y0); } while (!legal(grp[i], X[i], Y[i]));
         use_[bin(X[i], Y[i])] += w[i] * H;
     }
