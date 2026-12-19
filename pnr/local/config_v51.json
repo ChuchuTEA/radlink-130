@@ -108,6 +108,7 @@
  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 25,
  "_eco": [
   "eco_v51_1.txt",
-  "eco_v51_2.txt"
+  "eco_v51_2.txt",
+  "eco_v51_3.txt"
  ]
 }

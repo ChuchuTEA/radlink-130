@@ -22,6 +22,11 @@ Una revisión independiente del primer borrador encontró cinco defectos más, c
 | Un byte descartado con el CRC pendiente alteraba ese CRC | Los bytes de una trama rechazada no tocan el CRC |
 | `tx_busy` bajaba 2 ciclos antes del último símbolo | Cubre hasta el último símbolo |
 
+Después del ruteo se sumaron dos cosas:
+
+- Las antenas quedaron en 0, con tres vueltas de retoques (`pnr/local/eco*`).
+- Campaña de pulsos en la lógica (`sim/tb_set_v51.v`): 71 de 14 688 alteran la trama en curso y ninguna la siguiente. Vienen de los votadores de salida y de los buffers de los pines. Es el punto a mejorar en la próxima versión.
+
 También: un solo puerto de escritura en la FIFO, votadores con la celda `maj3` de SKY130 y una sola copia del comparador de SEU.
 
 ## v5.0 — 14 dic 2026

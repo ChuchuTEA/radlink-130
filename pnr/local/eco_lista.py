@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Arma la lista de retoques para eco.tcl con los reportes de una corrida: eco_lista.py <carpeta de la corrida> > lista.txt"""
+"""Arma la lista de retoques para eco.tcl con los reportes de una corrida: eco_lista.py <carpeta de la corrida> [reporte de antenas] > lista.txt
+El reporte opcional es el de antenas_cerca.py: suma diodos en las entradas que pasan, pero con poco margen."""
 import re, sys
 from pathlib import Path
 run = Path(sys.argv[1])
@@ -13,7 +14,8 @@ for m in re.finditer(r"^(\S+)/(X|Y|Q|HI|LO)\s+([\d.]+)\s+([\d.]+)\s+-[\d.]+ \(VI
     (fuerte if debil else medio)[(celda, pin)] = 1
 for k in fuerte: medio.pop(k, None)
 pin = None
-for l in ultimo("*-openroad-checkantennas-1/reports/antenna.rpt").read_text().splitlines():
+antenas = Path(sys.argv[2]) if len(sys.argv) > 2 else ultimo("*-openroad-checkantennas-1/reports/antenna.rpt")
+for l in antenas.read_text().splitlines():
     if m := re.match(r"\s+Pin: (\S+)/(\S+) ", l): pin = (m[1], m[2])
     if "VIOLATED" in l: diodo[pin] = 1
 for n, d in (("fuerte", fuerte), ("medio", medio), ("diodo", diodo)):

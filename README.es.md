@@ -23,11 +23,12 @@ Una partícula puede invertir un registro. Cada registro de control y de datos t
 | Funcional | 28/28; 200 tramas al azar, 57 592 símbolos, 0 errados |
 | Golpes en el código | 1766 en los 883 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
 | Golpes en el circuito ruteado | 883 golpes, uno por flip-flop: 0 símbolos errados |
+| Pulsos en la lógica del circuito ruteado | 14 688 pulsos en 4896 compuertas: 71 (0,5 %) alteran la trama en curso; la siguiente siempre sale bien |
 | Formal, sin límite de ciclos | Reparación en un ciclo, integridad de la FIFO, telemetría, equivalencia de la cadena de salida |
 | Formal, acotada | Ritmo de los símbolos, 80 ciclos |
 | Calidad de las pruebas | 13 errores reintroducidos, 13 detectados |
-| Setup en el peor caso a 50 MHz (ss, 100 °C, 1,60 V) | +5,68 ns |
-| DRC / LVS / antenas | 0 / 0 / queda 1 red por corregir |
+| Setup en el peor caso a 50 MHz (ss, 100 °C, 1,60 V) | +5,09 ns |
+| DRC / LVS / antenas | 0 / 0 / 0 |
 | Distancia entre copias de un registro | al menos 20,7 µm, de borde a borde |
 
 Los tiempos, áreas y avisos eléctricos de cada versión están en [pnr/resultados](pnr/resultados/README.md).

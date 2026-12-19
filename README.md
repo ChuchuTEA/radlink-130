@@ -23,11 +23,12 @@ A particle strike can flip a register. Every control and data register is kept i
 | Functional | 28/28 checks; 200 random frames, 57,592 symbols, 0 wrong |
 | Fault injection, RTL | 1,766 flips over all 883 flip-flops: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
 | Fault injection, routed netlist | 883 flips, one per flip-flop: 0 wrong symbols |
+| Transient pulses, routed netlist | 14,688 pulses over 4,896 gates: 71 (0.5%) corrupt the current frame; the next one is always correct |
 | Formal, unbounded | Lane repair in one cycle, FIFO integrity, telemetry, equivalence of the TX chain |
 | Formal, bounded | Symbol timing, 80 cycles |
 | Test quality | 13 reintroduced bugs, 13 caught |
-| Worst-case setup at 50 MHz (ss, 100 °C, 1.60 V) | +5.68 ns |
-| DRC / LVS / antenna | 0 / 0 / 1 net left to fix |
+| Worst-case setup at 50 MHz (ss, 100 °C, 1.60 V) | +5.09 ns |
+| DRC / LVS / antenna | 0 / 0 / 0 |
 | Distance between copies of a register | at least 20.7 µm, edge to edge |
 
 Timing, area and remaining electrical warnings for every version are in [pnr/resultados](pnr/resultados/README.md).
