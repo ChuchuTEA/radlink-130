@@ -1,0 +1,25 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal -DFV_FIFO tmr_maj_v51.v ecc_secded_14_9_v5.v frame_fifo_ecc_v51.v fv_fifo_v51.v
+# -norom: sin esto Yosys pasa la tabla del ECC a una ROM cuyo contenido queda libre en la induccion
+hierarchy -check -top fv_fifo_v51
+proc -norom
+prep -top fv_fifo_v51
+
+[files]
+../rtl/tmr_maj_v51.v
+../rtl/ecc_secded_14_9_v5.v
+../rtl/frame_fifo_ecc_v51.v
+fv_fifo_v51.v

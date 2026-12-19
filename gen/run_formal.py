@@ -38,6 +38,13 @@ SUITE_GROUPS = {
         "fv_frame_fifo_ecc_v5.sby",
         "fv_radlink_soc_v5.sby",
     ],
+    "v51": [
+        "fv_heal_v51.sby",
+        "fv_fifo_v51.sby",
+        "fv_telemetry_v51.sby",
+        "fv_tx_equiv_v51.sby",
+        "fv_framer_v51.sby",
+    ],
 }
 
 DONE_RE = re.compile(r"\[([^\]]+)\]\s+DONE\s+\((\w+),\s*rc=(\d+)\)")
@@ -127,7 +134,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="RadLink-130 Formal Verification Runner (v1 - v5+)")
     parser.add_argument(
         "--only",
-        choices=["all", "v1", "v2", "v3", "v4", "v5"],
+        choices=["all", "v1", "v2", "v3", "v4", "v5", "v51"],
         default="all",
         help="Filtrar suites a ejecutar",
     )
@@ -191,7 +198,8 @@ def main() -> int:
         "suites": results,
     }
 
-    out_path = Path("gen/formal_audit.json")
+    # Correr un solo grupo no pisa la auditoria completa
+    out_path = Path("gen/formal_audit.json" if args.only == "all" else f"gen/formal_audit_{args.only}.json")
     out_path.parent.mkdir(exist_ok=True)
     out_path.write_text(json.dumps(audit, indent=2), encoding="utf-8")
     print(f"Reporte guardado en: {out_path}\n")

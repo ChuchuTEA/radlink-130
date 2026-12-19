@@ -23,3 +23,8 @@ Thumbs.db
 
 # Jupyter checkpoints
 .ipynb_checkpoints/
+
+# Salidas de las pruebas y del flujo fisico
+sim/simbolos_v51.txt
+sim/gls_sites_v51.vh
+runs*/
