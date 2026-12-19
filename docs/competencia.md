@@ -14,4 +14,4 @@ Concurso de cuadernos reproducibles de la IEEE Solid-State Circuits Society. Rep
 | Si ganan, viajar y presentar un póster | A confirmar |
 | Uso de IA | Las reglas no lo mencionan. Está declarado en el README |
 
-Antes de enviar: releer las reglas de esa edición, correr el cuaderno desde cero en Colab y pasarlo al inglés.
+Antes de enviar: releer las reglas de esa edición y correr el cuaderno (ya está en inglés) desde cero en Colab.
