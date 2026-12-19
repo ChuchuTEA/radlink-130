@@ -1,0 +1,21 @@
+--- a/synthesize.tcl
++++ b/synthesize.tcl
+@@ -388,6 +388,18 @@
+ 
+     hilomap -hicell $::env(SYNTH_TIEHI_CELL) -locell $::env(SYNTH_TIELO_CELL)
+ 
++    # RadLink: aplanado diferido (equivale a SYNTH_HIERARCHY_MODE=deferred_flatten de LibreLane).
++    # ABC ya corrio por modulo; recien aca se disuelve la jerarquia para que cada celda lleve u_lane_x en el nombre.
++    # Se escribe y se vuelve a leer para que cada celda tenga nombre propio dentro de su modulo
++    # (u_lane_a._123_); si no, al aplanar queda solo un numero y las regiones no la encuentran.
++    write_verilog -noattr -noexpr -nohex -nodec -defparam $::env(STEP_DIR)/jerarquico.nl.v
++    design -reset
++    read_verilog $::env(STEP_DIR)/jerarquico.nl.v
++    source $::env(_deps_script)
++    hierarchy -check -top $::env(DESIGN_NAME)
++    flatten
++    opt_clean -purge
++
+     if { $::env(SYNTH_SPLITNETS) } {
+         splitnets
+         opt_clean -purge
