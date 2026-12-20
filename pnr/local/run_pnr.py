@@ -18,6 +18,7 @@ class PlaceTMR(GPL):
         kw, env = self.extract_env(kw); env["TMR_CAJAS"] = " ".join(map(str, cajas)); env["PLACE_TMR_BIN"] = os.environ["PLACE_TMR_BIN"]
         if "_borde" in raw: env["TMR_BORDE"] = str(raw["_borde"])
         return OpenROADStep.run(self, state_in, env=env, **kw)
+GRT = next(s for s in Classic.Steps if s.id == "OpenROAD.GlobalRouting")
 DRT = next(s for s in Classic.Steps if s.id == "OpenROAD.DetailedRouting")
 RDP = next(s for s in Classic.Steps if s.id == "OpenROAD.RepairDesignPostGRT")
 def eco(vuelta, lista):                                          # un paso por lista de retoques, en orden
@@ -28,6 +29,13 @@ def eco(vuelta, lista):                                          # un paso por l
             kw, env = self.extract_env(kw); env["ECO_LISTA"] = str((cfgp.parent / lista).resolve()); env["ECO_VUELTA"] = str(vuelta)
             return OpenROADStep.run(self, state_in, env=env, **kw)
     return ECO
+class LaneBuffers(RDP):                                        # cada amplificador agregado vuelve a la zona de su rama
+    id = "Custom.LaneBuffers"; name = "Amplificadores a su rama"
+    def get_script_path(self): return str(Path(__file__).resolve().parent / "lane_buffers.tcl")
+    def run(self, state_in, **kw):
+        kw, env = self.extract_env(kw); c = cajas
+        env["LANE_COLUMNS"] = " ".join(map(str, (c[0], c[2], c[4], c[6], c[8], c[10]))); env["LANE_TOP"] = str(min(c[3], c[7], c[11]))
+        return OpenROADStep.run(self, state_in, env=env, **kw)
 pasos = []
 for s in Classic.Steps:
     if s.id == "Odb.CheckDesignAntennaProperties": continue   # falla con esta version de OpenROAD; solo revisa el LEF
@@ -35,6 +43,8 @@ for s in Classic.Steps:
     if s.id == "OpenROAD.RepairAntennas" and raw.get("_sin_control_grt"): s = type("SinControl", (s,), {"Steps": s.Steps[:1]})
     if s is DRT: pasos += [eco(n, l) for n, l in enumerate(raw.get("_eco", []), 1)]
     pasos.append(PlaceTMR if cajas and s is GPL else s)
+    if raw.get("_amplificadores") and s.id == "OpenROAD.ResizerTimingPostCTS": pasos.append(LaneBuffers)
+    if raw.get("_amplificadores") and s is RDP and raw.get("RUN_POST_GRT_DESIGN_REPAIR"): pasos += [LaneBuffers, GRT]
 class FlowTMR(Classic):
     Steps = pasos
 cfg["VERILOG_FILES"] = [str((cfgp.parent / f).resolve()) for f in cfg["VERILOG_FILES"]]

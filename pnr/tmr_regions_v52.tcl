@@ -1,5 +1,5 @@
 # RadLink-130 v5.2 - una region por rama, para LibreLane actual.
-# Cada rama es un transmisor entero (*u_lane_a/b/c*). Van en tres columnas juntas, con unos 25 um entre cajas, y la
+# Cada rama es un transmisor entero (*u_lane_a/b/c*). Van en tres columnas juntas, con unos 40 um entre cajas, y la
 # memoria (u_mem) arriba: es lo que menos cable pide, porque cada registro se vota en las tres ramas.
 
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
@@ -20,7 +20,7 @@ set y1 [$core yMax]
 set w  [expr {$x1 - $x0}]
 set h  [expr {$y1 - $y0}]
 
-foreach {v f} {ax0 0.02 ax1 0.3017 bx0 0.3591 bx1 0.6409 cx0 0.6983 cx1 0.98} { set $v [expr {int($x0 + $w * $f)}] }
+foreach {v f} {ax0 0.012 ax1 0.280 bx0 0.366 bx1 0.634 cx0 0.720 cx1 0.988} { set $v [expr {int($x0 + $w * $f)}] }
 set yb [expr {int($y0 + $h * 0.02)}]
 set yt [expr {int($y0 + $h * 0.76)}]
 
