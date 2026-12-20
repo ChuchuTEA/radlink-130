@@ -24,15 +24,20 @@ class LaneBuffers(LaneRegions):
     def get_script_path(self): return str(HERE.parents[1] / "pnr/local/lane_buffers.tcl")
 
 
+ROUTE = next(s for s in Classic.Steps if s.id == "OpenROAD.GlobalRouting")
+AFTER = {"OpenROAD.RepairDesignPostGPL": [LaneBuffers], "OpenROAD.ResizerTimingPostCTS": [LaneBuffers], "OpenROAD.RepairDesignPostGRT": [LaneBuffers, ROUTE]}
+
+
 class LaneFlow(Classic):
-    Steps = [p for s in Classic.Steps for p in ([LaneRegions, s] if s.id == "OpenROAD.GlobalPlacement" else [s, LaneBuffers] if s.id in ("OpenROAD.RepairDesignPostGPL", "OpenROAD.ResizerTimingPostCTS") else [s])]
+    Steps = [p for s in Classic.Steps for p in ([LaneRegions] if s.id == "OpenROAD.GlobalPlacement" else []) + [s] + AFTER.get(s.id, [])]
 
 
 def config():
     base = json.loads((HERE / "config.json").read_text())
     cfg = {k: base[k] for k in ("PDK", "CLOCK_PORT", "CLOCK_PERIOD", "SYNTH_PARAMETERS", "DESIGN_NAME", "SYNTH_STRATEGY", "EXTRA_EXCLUDED_CELLS", "FP_CORE_UTIL", "FP_ASPECT_RATIO", "PL_TARGET_DENSITY_PCT")}
     cfg["VERILOG_FILES"] = [str((HERE / f).resolve()) for f in base["VERILOG_FILES"]]; cfg["SYNTH_EXTRA_MAPPING_FILE"] = str((HERE / base["SYNTH_EXTRA_MAPPING_FILE"]).resolve())
-    cfg.update(SYNTH_HIERARCHY_MODE="deferred_flatten", PL_RESIZER_HOLD_SLACK_MARGIN=0.15, DESIGN_REPAIR_MAX_SLEW_PCT=50, DESIGN_REPAIR_MAX_CAP_PCT=50)
+    cfg.update(SYNTH_HIERARCHY_MODE="deferred_flatten", PL_RESIZER_HOLD_SLACK_MARGIN=0.15, DESIGN_REPAIR_MAX_SLEW_PCT=50, DESIGN_REPAIR_MAX_CAP_PCT=50,
+               RUN_POST_GRT_DESIGN_REPAIR=True, GRT_DESIGN_REPAIR_MAX_SLEW_PCT=50, GRT_DESIGN_REPAIR_MAX_CAP_PCT=30)
     return cfg
 
 

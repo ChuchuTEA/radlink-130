@@ -8,7 +8,7 @@ Concurso de cuadernos reproducibles de la IEEE Solid-State Circuits Society. Rep
 
 | Requisito de la última edición | Estado |
 |---|---|
-| Cuaderno Jupyter que explique y ejecute el diseño | `notebook/RadLink130.ipynb` |
+| Cuaderno Jupyter que explique y ejecute el diseño | `notebook/lanecheck.ipynb`, en inglés |
 | Licencia abierta | Apache-2.0 |
 | Herramientas y PDK abiertos | SKY130, Yosys, OpenROAD, Magic, Netgen |
 | Envío por pull request, tocando solo la carpeta propia | Falta, cuando abra la edición |
@@ -30,20 +30,25 @@ Lectura propia de los 59 cuadernos, no del jurado.
 
 Lo que más se repite en los demás: un chip con muchas funciones y sin una pregunta clara, cuadernos guardados sin ejecutar, o textos larguísimos donde la idea se pierde.
 
-## Cómo se presenta RadLink
+## Cómo se presenta
 
-> Un método abierto para comprobar que un chip triplicado aguanta perder una rama entera, desde el Verilog hasta el layout.
+Título: **Is verifying the RTL enough?** Es la pregunta que el jurado le hizo a FlipSide, y el cuaderno la contesta con un caso concreto: el mismo código, sintetizado de tres maneras, y solo una conserva la protección.
 
-RadLink es el ejemplo. Lo reutilizable es:
+| Criterio del jurado | Con qué se responde |
+|---|---|
+| Novedad | La falla es perder una rama entera, se demuestra en el circuito ya ruteado y se lista lo que queda afuera. Los trabajos previos están citados |
+| Documentación | Una pregunta, un chip chico, resumen de dos minutos arriba, límites al final |
+| Marco reutilizable | `lanecheck` sirve para el diseño de otro; hay una celda para probar el propio |
 
-- la demostración formal sin límite de ciclos: una rama cualquiera reemplazada por basura y la salida no cambia (`formal/fv_rama_v52.v`);
-- el colocador que separa las ramas (`pnr/local/place_tmr.c`);
-- la campaña que golpea cada flip-flop y cada compuerta del circuito ruteado (`gen/`, `sim/`).
+No decir "primero", "rad-hard" ni "sobrevive a una tormenta solar".
 
 ## Falta antes de marzo
 
-- [ ] Que el cuaderno acepte el Verilog de otra persona
-- [ ] Una celda para romper una rama a mano y ver qué pasa
-- [ ] Comparación con trabajos previos de triplicación automática
-- [ ] Correrlo desde cero en Colab en menos de 20 minutos
-- [ ] Releer las reglas de esa edición
+- [x] Que acepte el Verilog de otra persona
+- [x] Una celda para romper una rama a mano y ver qué pasa
+- [x] Comparación con trabajos previos
+- [x] Correrlo desde cero en Colab en menos de 20 minutos
+- [ ] Revisar herramientas comerciales, BL-TMR (BYU), IEEE Xplore y patentes
+- [ ] Que lo lea alguien de afuera: un profesor o un compañero
+- [ ] Probar `lanecheck` con un diseño triplicado de otro autor
+- [ ] Releer las reglas de la edición 2027 cuando salgan

@@ -13,7 +13,7 @@ proc lane_by_name {n} { foreach l {a b c} { if {[string match "*u_lane_$l*" $n]}
 array set lane {}; set loose {}
 foreach i [$block getInsts] {
     set n [$i getName]
-    if {[set l [lane_by_name $n]] ne ""} { set lane($n) $l } elseif {![$i isFixed] && ![string match *diode* [[$i getMaster] getName]]} { lappend loose $i }
+    if {[set l [lane_by_name $n]] ne ""} { set lane($n) $l } elseif {![regexp {diode|tap|decap|fill} [[$i getMaster] getName]]} { lappend loose $i }     ;# los del reloj vienen fijos, pero tambien van
 }
 # Una celda suelta es de la rama que la lee, si es una sola; si no, de la que la maneja (igual que tools/lanecheck.py)
 set again 1
