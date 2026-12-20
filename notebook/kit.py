@@ -55,14 +55,14 @@ def rtl_proof(task="rama", steps=4, solver="z3"):
 def hit_every_gate(nl, rounds=12, ignore=("seu",), inputs="en:1", vary=("win", "tsel"), reset="rst_n", kick="kick"):
     """Fault injection, one cell at a time: its output is wrong during one clock cycle, at `rounds` different moments. A hit counts
     as harmful if an output changes or if, four cycles later, any register still differs from a copy of the chip that was not hit."""
-    cells = list(nl.cells); good, _ = nl.module("good"); test, k = nl.module("test", flip=cells); d = Path(tempfile.mkdtemp()); n = len(nl.ff)
+    cells = list(nl.cells); good, _ = nl.module("good"); test, k = nl.module("test", flip=cells); d = Path(tempfile.mkdtemp()); n = len(nl.ff); owner = [i for i, c in enumerate(cells) for _ in nl.cells[c][2]]
     ins = [p for p, v in nl.ports.items() if v["direction"] == "input"]; outs = [p for p, v in nl.ports.items() if v["direction"] == "output"]
     fixed = dict(x.split(":") for x in inputs.split()); w = lambda p: len(nl.ports[p]["bits"])
     clk = next(p for p in ins if "clk" in p); con = ", ".join(f".\\{p} ({p})" for p in ins)
     chk = " || ".join(f"g_{p} !== t_{p}" for p in outs if p not in ignore)
     (d / "tb.v").write_text("`timescale 1ns/1ps\n" + good + test + f"""module tb; {' '.join(f'reg [{w(p) - 1}:0] {p} = 0;' for p in ins)}
  reg [{k - 1}:0] x = 0; wire [{n - 1}:0] qg, qt; {' '.join(f'wire [{w(p) - 1}:0] g_{p}, t_{p};' for p in outs)}
- good g ({con}, {', '.join(f'.{chr(92)}{p} (g_{p})' for p in outs)}, .x(1'b0), .q(qg)); test t ({con}, {', '.join(f'.{chr(92)}{p} (t_{p})' for p in outs)}, .x(x), .q(qt));
+ good g ({con}, {', '.join(f'.{chr(92)}{p} (g_{p})' for p in outs)}, .lc_x(1'b0), .lc_q(qg)); test t ({con}, {', '.join(f'.{chr(92)}{p} (t_{p})' for p in outs)}, .lc_x(x), .lc_q(qt));
  integer i, r, e, s = 5, c = 0; reg bad; always #5 {clk} = ~{clk};
  always @(negedge {clk}) begin c = c + 1; {kick} = (c % 211) < 5; end
  initial begin {' '.join(f'{a} = {b};' for a, b in fixed.items())} {reset} = 0; repeat (12) @(negedge {clk}); {reset} = 1; repeat (30) @(negedge {clk});
@@ -76,7 +76,7 @@ endmodule
     lib = d / "lib.v"; yosys(nl.lib.replace("\n", "; ") + "proc; write_verilog -noattr lib.v", d)
     used = {c[0] for c in nl.cells.values()}; t = lib.read_text(); lib.write_text("\n".join(m[0] for m in re.finditer(r"^module (\S+?)\s*\(.*?^endmodule", t, re.S | re.M) if m[1].lstrip("\\") in used))
     subprocess.run(["iverilog", "-g2005", "-s", "tb", "-o", "tb", "tb.v", "lib.v"], cwd=d, check=True)
-    bad = Counter(int(x) for x in re.findall(r"BAD (\d+)", subprocess.run(["vvp", "-n", "tb"], cwd=d, capture_output=True, text=True).stdout))
+    bad = Counter(owner[int(x)] for x in re.findall(r"BAD (\d+)", subprocess.run(["vvp", "-n", "tb"], cwd=d, capture_output=True, text=True).stdout))
     role = {n: f"lane {l.upper()}" for n, l in nl.lane_of.items()}; role.update({n: r for r, v in nl.shared().items() for n in v})
     res = {}
     for i, c in enumerate(cells): a = res.setdefault(role[c], [0, 0]); a[0] += 1; a[1] += i in bad
@@ -152,7 +152,7 @@ def glitch_demo(nets, cells, T=720):
         if not lib.exists(): yosys(nl.lib.replace("\n", "; ") + "proc; write_verilog -noattr cells.v", nl.work)
         for c in cells[label]:
             test, _ = nl.module("test", flip=[c])
-            inst = f"wire h = (t == {T}); wire [{len(nl.ff) - 1}:0] q; test dut (" + ", ".join(f".\\{p} ({p})" for p in nl.ports) + ", .x(h), .q(q));"
+            inst = f"wire h = (t == {T}); wire [{len(nl.ff) - 1}:0] q; test dut (" + ", ".join(f".\\{p} ({p})" for p in nl.ports) + ", .lc_x(h), .lc_q(q));"
             s = _bench(test, [lib], 3600, (inst, "kick = (t % 300) < 8;"), ["kick", "sys_rst_n", "pwr_cut"])
             if s["sys_rst_n"][100:].count(0) > 200 and max(s["pwr_cut"][100:]) == 0: break
         out[label] = (c, nl.cells[c][0].split("__")[-1], s)
@@ -169,9 +169,8 @@ def table(rows, head):
 
 def report(nl, must, reset="rst_n=0", assume=None, solver="yices"):
     """lanecheck on an open netlist, as one row of a table."""
-    sh = nl.shared(); lanes = [lc.check(nl, l, assume, reset, solver, must) for l in nl.lanes]
-    sus = [n for k, v in sh.items() if k != "clock tree" for n in v]; sp = lc.attack(nl, sus, 4, solver, must, {n for r in lanes for n in r["registers_that_differ"]})
-    role = {n: k for k, v in sh.items() for n in v}; inner = [n for n in sp if not role[n].startswith(("input", "output"))]
+    sh = nl.shared(); lanes = [lc.check(nl, l, assume, reset, solver, must) for l in nl.lanes]; sp, role, _ = lc.shared_attack(nl, sh, lanes, solver=solver, must=must)
+    inner = [n for n in sp if not role[n].startswith(("input", "output"))]
     ok = len(nl.lanes) == 3 and all(r["verdict"] == "PASS" for r in lanes)
     return {"lanes": lanes, "lanes_found": len(nl.lanes), "covered": 100 * sum(1 for n in nl.cells if n in nl.lane_of) / len(nl.cells), "single_gates": inner, "pins_and_vote": [n for n in sp if n not in inner], "outputs": sp,
             "verdict": "NOT PROVEN" if not ok else f"FAIL: {len(inner)} single gates" if inner else "PASS"}

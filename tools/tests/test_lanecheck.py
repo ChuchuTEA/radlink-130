@@ -1,5 +1,6 @@
-"""Does lanecheck say the right thing? Four netlists of the same counter, two good answers and two bad ones.
-    python tools/tests/test_lanecheck.py            needs yosys, yosys-smtbmc and yices (or bitwuzla / z3)"""
+"""Does lanecheck say the right thing? Four netlists of the same counter, one healthy and three that lost the protection, and
+a folder of traps: circuits that an earlier version approved by mistake.
+    python tools/tests/test_lanecheck.py            needs yosys and yices (or bitwuzla / z3)"""
 import json, re, subprocess, sys, tempfile
 from pathlib import Path
 T = Path(__file__).resolve().parent; LIB = T / "mini.lib"
@@ -22,4 +23,15 @@ for name, script, mutate, code, text in CASES:
     ok = r.returncode == code and text in last; bad += not ok
     print("PASS" if ok else "FAIL", name, "->", last, flush=True)
     if not ok: print(r.stdout[-1500:], r.stderr[-800:])
+# name, options, what the answer has to say
+TRAPS = [("gated_clock", "--reset rst=1", "clock gating is not modelled"), ("falling_edge", "--reset rst=1", "more than one clock or edge"), ("two_clocks", "--reset rst=1", "more than one clock or edge"), ("inout_pin", "--reset rst=1", "inout"),
+         ("no_outputs", "", "no outputs"), ("no_reset", "--reset rst=1", "NOT PROVEN"), ("no_reset", "--reset rts=1", "expected INPUT"), ("no_reset", "--reset rst=2", "expected INPUT"), ("unvoted", "--reset rst=1 --assume ^tg$=1", "contradict"),
+         ("unvoted", "--reset rst=1 --assume ^tg$=2", "0 or 1"), ("test_mode_inverted", "--reset rst=1 --assume ^test_on$=1", "NOT PROVEN"), ("one_critical_lane", "--reset rst=1 --only z", "the lanes are"), ("one_critical_lane", "--reset rst=1 --only b", "the others were not checked"),
+         ("shared_register", "--reset rst=1 --attack", "share logic"), ("two_outputs", "--reset rst=1 --attack", "share logic"), ("shared_vote_vector", "--reset rst=1 --attack --must o[0],o[1]", "share logic"), ("shared_vote_vector", "--reset rst=1 --must oo", "no output called"),
+         ("single_logic", "--reset rst=1 --attack", "share logic"), ("unequal_pair", "--reset rst=1 --attack", "share logic"), ("late_damage", "--reset rst=1 --attack", "share logic"),
+         ("test_mode_inverted", "--reset rst=1 --assume ^test_on$=0", "any single lane")]              # the last one is healthy
+for name, opt, text in TRAPS:
+    r = subprocess.run([sys.executable, str(T.parent / "lanecheck.py"), str(T / f"traps/{name}.v"), "--liberty", str(LIB), "--top", "t", *opt.split()], capture_output=True, text=True)
+    last = ((r.stdout if r.returncode == 0 or "VERDICT" in r.stdout else r.stderr).strip().splitlines() or ["-"])[-1]; ok = text in last and (r.returncode == 0) == (name == "test_mode_inverted" and "=0" in opt or "--only b" in opt); bad += not ok
+    print("PASS" if ok else "FAIL", "trap:", name, opt, "->", last[:130], flush=True)
 sys.exit(bool(bad))

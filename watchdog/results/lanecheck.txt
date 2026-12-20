@@ -1,27 +1,27 @@
-wdt_top: 921 cells, 147 registers | lanes a: 304 cells, 49 registers, b: 298 cells, 49 registers, c: 300 cells, 49 registers
-  covered by the claim: 97.9 % of the cells. Shared, not covered: clock tree 5, input buffers 6, output vote and buffers 8
-  distance between lanes: 24.8 um at the closest point (gen_tmr.u_lane_b.u_local_vote.gen_bit[4].u_maj - u_lane_a.u_local_vote.gen_bit[1].u_maj); 0 cells closer than 20 um, 0 of them buffers added by the tools
+wdt_top: 1017 cells, 153 registers | lanes a: 330 cells, 51 registers, b: 333 cells, 51 registers, c: 332 cells, 51 registers
+  covered by the claim: 97.8 % of the cells. Shared, not covered: clock tree 8, input buffers 6, output vote and buffers 8
+  distance between lanes: 23.9 um at the closest point (gen_tmr.u_lane_b._649_ - u_lane_a.u_local_vote.gen_bit[4].u_maj); 0 cells closer than 20 um, 0 of them buffers added by the tools
 
-lane a lost: PASS   (304 signals free, 243 invariants, 3 rounds, 2.7 s)
+lane a lost: PASS   (330 signals free, 253 invariants, 3 rounds, 2.2 s)
   never change: pwr_cut, sys_rst_n, warn
   can change:   seu
-  registers outside the lane that can differ: gen_tmr.u_lane_b._804_, gen_tmr.u_lane_c._804_
-  recovery: 42 registers after 1 cycle(s), 7 registers after 2 cycle(s)
+  registers outside the lane that can differ: gen_tmr.u_lane_b._881_, gen_tmr.u_lane_c._881_
+  recovery: 44 registers after 1 cycle(s), 7 registers after 2 cycle(s)
 
-lane b lost: PASS   (298 signals free, 243 invariants, 3 rounds, 2.6 s)
+lane b lost: PASS   (333 signals free, 253 invariants, 3 rounds, 1.9 s)
   never change: pwr_cut, sys_rst_n, warn
   can change:   seu
-  registers outside the lane that can differ: gen_tmr.u_lane_c._804_, u_lane_a._804_
-  recovery: 42 registers after 1 cycle(s), 7 registers after 2 cycle(s)
+  registers outside the lane that can differ: gen_tmr.u_lane_c._881_, u_lane_a._881_
+  recovery: 44 registers after 1 cycle(s), 7 registers after 2 cycle(s)
 
-lane c lost: PASS   (300 signals free, 243 invariants, 3 rounds, 2.5 s)
+lane c lost: PASS   (332 signals free, 253 invariants, 3 rounds, 1.9 s)
   never change: pwr_cut, sys_rst_n, warn
   can change:   seu
-  registers outside the lane that can differ: gen_tmr.u_lane_b._804_, u_lane_a._804_
-  recovery: 42 registers after 1 cycle(s), 7 registers after 2 cycle(s)
+  registers outside the lane that can differ: gen_tmr.u_lane_b._881_, u_lane_a._881_
+  recovery: 44 registers after 1 cycle(s), 7 registers after 2 cycle(s)
 
-single points of failure among the 14 shared cells (one wrong value, one cycle): 12
-  input buffers: 6   e.g. input3 (buf_2) -> state; input5 (buf_2) -> state; input1 (clkbuf_2) -> state; input2 (buf_2) -> state; input6 (buf_2) -> state; input4 (buf_2) -> state
-  output vote and buffers: 6   e.g. output10 (clkbuf_4) -> warn; gen_tmr.u_pad_vote.gen_bit[2].u_maj (maj3_1) -> pwr_cut; output9 (clkbuf_4) -> sys_rst_n; gen_tmr.u_pad_vote.gen_bit[1].u_maj (maj3_1) -> warn; output7 (clkbuf_4) -> pwr_c
+single points of failure among the 14 shared cells (one wrong value, one cycle; the 8 clock cells are not analysed, assume each is one): 12
+  input buffers: 6   e.g. input1 (buf_2) -> state; input5 (buf_2) -> state; input4 (clkbuf_2) -> state; input2 (buf_2) -> state; input6 (buf_2) -> pwr_cut, sys_rst_n; input3 (clkbuf_2) -> state
+  output vote and buffers: 6   e.g. output10 (clkbuf_4) -> warn; gen_tmr.u_pad_vote.gen_bit[2].u_maj (maj3_1) -> pwr_cut; gen_tmr.u_pad_vote.gen_bit[3].u_maj (maj3_1) -> sys_rst_n; output7 (clkbuf_4) -> pwr_cut; gen_tmr.u_pad_vote.gen_b
 
 VERDICT: any single lane can be lost

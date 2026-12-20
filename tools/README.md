@@ -21,11 +21,12 @@ python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lan
 |---|---|
 | `--lane REGEX` | Group 1 is the name of the lane. For copies called `cnt_A`, `cnt_B`, `cnt_C`: `'cnt_([ABC])'` |
 | `--must a,b` | Outputs that have to stay the same. Leave out the ones that report faults, which are meant to change |
+| `--reset PIN=0` | The level that resets the chip. Without it, the claim is conditional |
 | `--assume 'REGEX=0'` | Registers that drive that net or pin hold that value. For a self-test mode that breaks a lane on purpose |
 | `--json FILE` | Everything above, machine readable |
 
 ## Before trusting it
 
-`python tools/tests/test_lanecheck.py` runs it on four netlists of a counter, two healthy designs and two ways of losing the protection, and checks the answers.
+`python tools/tests/test_lanecheck.py` runs it on four netlists of a counter, one healthy and three that lost the protection, and on 15 traps: circuits that look fine and are not. An independent review found them while trying to make an earlier version approve a bad design.
 
-Limits: one clock, ideal edges, no timing. Both copies sample the same input values in the same cycle. It says what the logic does with a fault, not how often faults happen.
+It refuses what it cannot model: several clocks or edges, clock gating, latches, inout or tri-state pins, floating nets, assumptions that contradict the circuit. Limits: ideal clock edges, no timing. Both copies sample the same input values in the same cycle. It says what the logic does with a fault, not how often faults happen.

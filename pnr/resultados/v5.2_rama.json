@@ -1,22 +1,22 @@
 {
  "top": "radlink_soc_v52_top",
- "cells": 9164,
+ "cells": 9295,
  "registers": 1025,
- "covered_percent": 79.2,
+ "covered_percent": 79.5,
  "shared": {
-  "clock tree": 54,
-  "block u_mem": 1822,
+  "clock tree": 55,
+  "block u_mem": 1817,
   "input buffers": 10,
-  "block u_pad_vote": 6,
-  "output vote and buffers": 17
+  "block u_pad_vote": 7,
+  "output vote and buffers": 18
  },
  "lanes": [
   {
    "lane": "a",
-   "cells_in_lane": 2485,
+   "cells_in_lane": 2550,
    "registers": 1025,
    "agree_after_reset": 801,
-   "free_signals": 2485,
+   "free_signals": 2550,
    "outputs_unchanged": [
     "mbu_detected",
     "tx_busy",
@@ -67,7 +67,7 @@
     "gen_tmr.u_lane_c._5828_"
    ],
    "invariants": 1523,
-   "rounds": 14,
+   "rounds": 17,
    "heals_after_cycles": {
     "1": 244,
     "2": 6,
@@ -93,14 +93,14 @@
     "u_lane_a._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 69.1
+   "seconds": 106.0
   },
   {
    "lane": "b",
-   "cells_in_lane": 2284,
+   "cells_in_lane": 2287,
    "registers": 1025,
    "agree_after_reset": 801,
-   "free_signals": 2284,
+   "free_signals": 2287,
    "outputs_unchanged": [
     "mbu_detected",
     "tx_busy",
@@ -151,7 +151,7 @@
     "u_lane_a._5828_"
    ],
    "invariants": 1523,
-   "rounds": 15,
+   "rounds": 14,
    "heals_after_cycles": {
     "1": 244,
     "2": 6,
@@ -177,14 +177,14 @@
     "gen_tmr.u_lane_b._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 68.4
+   "seconds": 92.5
   },
   {
    "lane": "c",
-   "cells_in_lane": 2486,
+   "cells_in_lane": 2551,
    "registers": 1025,
    "agree_after_reset": 801,
-   "free_signals": 2486,
+   "free_signals": 2551,
    "outputs_unchanged": [
     "mbu_detected",
     "tx_busy",
@@ -235,7 +235,7 @@
     "u_lane_a._5828_"
    ],
    "invariants": 1523,
-   "rounds": 16,
+   "rounds": 15,
    "heals_after_cycles": {
     "1": 244,
     "2": 6,
@@ -261,7 +261,7 @@
     "gen_tmr.u_lane_c._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 55.5
+   "seconds": 105.2
   }
  ],
  "verdict": "PASS"

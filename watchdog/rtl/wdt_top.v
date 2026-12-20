@@ -9,14 +9,14 @@ module wdt_top #(
     input  wire       rst_n,
     input  wire       en,
     input  wire       win,              // 1: un aviso demasiado temprano tambien es falla
-    input  wire [1:0] tsel,             // plazo: 16, 64, 256 o 1024 tics
+    input  wire [1:0] tsel,             // plazo: 16, 64, 256 o 1024 tics. Se lee con cada aviso
     input  wire       kick,             // aviso de la computadora: cuenta el flanco de subida
     output wire       sys_rst_n,
     output wire       pwr_cut,
     output wire       warn,             // paso 3/4 del plazo
     output wire       seu               // una rama se desvio y fue corregida
 );
-    localparam integer W = 31 + PRE_W;
+    localparam integer W = 33 + PRE_W;
     wire [5:0]   pins = {rst_n, en, win, tsel, kick};
     wire [5:0]   s2_a, s2_b, s2_c;
     wire [W-1:0] st_a, st_b, st_c;

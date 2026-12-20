@@ -8,17 +8,17 @@ module tb_wdt;
         .sys_rst_n(sys_rst_n), .pwr_cut(pwr_cut), .warn(warn), .seu(seu));
 
     // ---- Modelo: cuenta ciclos enteros desde el ultimo evento, sin prescaler ni registros votados ----
-    integer t = 0, modo = 0, fallas = 0, plazo; reg m_rst = 1, m_cut = 0, m_warn = 0;
+    integer t = 0, modo = 0, fallas = 0, plazo; reg m_rst = 1, m_cut = 0, m_warn = 0; reg [1:0] m_ts = 0;
     reg [5:0] p1 = 0, p2 = 0, p3 = 0, p4 = 0, f; reg kq = 1, rq = 0, flanco; integer k;
     integer errores = 0, reinicios = 0, cortes = 0, avisos = 0, n_seu = 0; reg comparar = 0; reg fin = 0;
     always @(posedge clk) begin
         for (k = 0; k < 6; k = k + 1) f[k] = (p2[k] + p3[k] + p4[k]) >= 2;
-        plazo = 32 * ((modo == 0 || f[2:1] == 3) ? 1024 : f[2:1] == 2 ? 256 : f[2:1] == 1 ? 64 : 16);
-        if (!rq || !f[4]) begin modo = 0; t = 0; fallas = 0; m_rst = 1; m_cut = 0; m_warn = 0; kq = 1; end
+        plazo = 32 * ((modo == 0 || m_ts == 3) ? 1024 : m_ts == 2 ? 256 : m_ts == 1 ? 64 : 16);
+        if (!rq || (!f[4] && modo < 2)) begin modo = 0; t = 0; fallas = 0; m_rst = 1; m_cut = 0; m_warn = 0; kq = 1; end
         else begin
             flanco = f[0] && !kq; kq = f[0]; t = t + 1; m_warn = 0;
             if (modo >= 2) begin if (t == (modo == 2 ? 8 : 64) * 32) begin modo = 0; t = 0; m_rst = 1; m_cut = 0; end end
-            else if (flanco && !(f[3] && modo == 1 && t <= plazo / 4)) begin if (modo == 1) fallas = 0; modo = 1; t = 0; end
+            else if (flanco && !(f[3] && modo == 1 && t <= plazo / 4)) begin if (modo == 1) fallas = 0; modo = 1; t = 0; m_ts = f[2:1]; end
             else if (flanco || (t >= plazo && t % 32 == 0)) begin          // el plazo se mira una vez por tic
                 m_rst = 0; t = 0; if (fallas == 3) begin modo = 3; m_cut = 1; fallas = 0; end else begin modo = 2; fallas = fallas + 1; end
             end else m_warn = (modo == 1) && (t - 1 >= plazo - plazo / 4);
@@ -65,6 +65,9 @@ module tb_wdt;
         tsel = 0; esperar_alta(j); avisar; ciclos(64); avisar; cortes = 0;
         for (i = 0; i < 4; i = i + 1) begin esperar_baja(j); exigir(pwr_cut == (i == 3), "escalada"); esperar_alta(j); end
         exigir(j == 64 * 32 && cortes == 1, "duracion del corte");
+        // Bajar en a mitad del corte no lo suelta
+        avisar; ciclos(64); avisar; for (i = 0; i < 3; i = i + 1) begin esperar_baja(j); esperar_alta(j); end
+        esperar_baja(j); exigir(pwr_cut, "corte"); ciclos(100); en = 0; esperar_alta(j); exigir(j == 64 * 32 - 100, "en solto el corte"); en = 1; ciclos(8);
         // Un aviso trabado en 1 no sirve de aviso
         tsel = 0; avisar; ciclos(64); kick = 1; esperar_baja(j); exigir(j < 16 * 32 + 12, "aviso trabado en 1"); kick = 0;
         // Un chispazo de una muestra en cualquier pin no hace nada (el modelo lo exige ciclo a ciclo)
