@@ -1,0 +1,187 @@
+{
+ "top": "wdt_top",
+ "cells": 921,
+ "registers": 147,
+ "covered_percent": 97.9,
+ "shared": {
+  "clock tree": 5,
+  "output vote and buffers": 8,
+  "input buffers": 6
+ },
+ "lanes": [
+  {
+   "lane": "a",
+   "cells_in_lane": 304,
+   "registers": 147,
+   "agree_after_reset": 147,
+   "free_signals": 304,
+   "outputs_unchanged": [
+    "pwr_cut",
+    "sys_rst_n",
+    "warn"
+   ],
+   "outputs_that_differ": [
+    "seu"
+   ],
+   "registers_that_differ": [
+    "gen_tmr.u_lane_b._804_",
+    "gen_tmr.u_lane_c._804_"
+   ],
+   "invariants": 243,
+   "rounds": 3,
+   "heals_after_cycles": {
+    "1": 42,
+    "2": 7
+   },
+   "registers_in_lane": 49,
+   "never_heal_alone": [],
+   "verdict": "PASS",
+   "seconds": 2.7
+  },
+  {
+   "lane": "b",
+   "cells_in_lane": 298,
+   "registers": 147,
+   "agree_after_reset": 147,
+   "free_signals": 298,
+   "outputs_unchanged": [
+    "pwr_cut",
+    "sys_rst_n",
+    "warn"
+   ],
+   "outputs_that_differ": [
+    "seu"
+   ],
+   "registers_that_differ": [
+    "gen_tmr.u_lane_c._804_",
+    "u_lane_a._804_"
+   ],
+   "invariants": 243,
+   "rounds": 3,
+   "heals_after_cycles": {
+    "1": 42,
+    "2": 7
+   },
+   "registers_in_lane": 49,
+   "never_heal_alone": [],
+   "verdict": "PASS",
+   "seconds": 2.6
+  },
+  {
+   "lane": "c",
+   "cells_in_lane": 300,
+   "registers": 147,
+   "agree_after_reset": 147,
+   "free_signals": 300,
+   "outputs_unchanged": [
+    "pwr_cut",
+    "sys_rst_n",
+    "warn"
+   ],
+   "outputs_that_differ": [
+    "seu"
+   ],
+   "registers_that_differ": [
+    "gen_tmr.u_lane_b._804_",
+    "u_lane_a._804_"
+   ],
+   "invariants": 243,
+   "rounds": 3,
+   "heals_after_cycles": {
+    "1": 42,
+    "2": 7
+   },
+   "registers_in_lane": 49,
+   "never_heal_alone": [],
+   "verdict": "PASS",
+   "seconds": 2.5
+  }
+ ],
+ "single_points": {
+  "input3": {
+   "cell": "sky130_fd_sc_hd__buf_2",
+   "role": "input buffers",
+   "outputs": [
+    "state"
+   ]
+  },
+  "output10": {
+   "cell": "sky130_fd_sc_hd__clkbuf_4",
+   "role": "output vote and buffers",
+   "outputs": [
+    "warn"
+   ]
+  },
+  "gen_tmr.u_pad_vote.gen_bit[2].u_maj": {
+   "cell": "sky130_fd_sc_hd__maj3_1",
+   "role": "output vote and buffers",
+   "outputs": [
+    "pwr_cut"
+   ]
+  },
+  "input5": {
+   "cell": "sky130_fd_sc_hd__buf_2",
+   "role": "input buffers",
+   "outputs": [
+    "state"
+   ]
+  },
+  "input1": {
+   "cell": "sky130_fd_sc_hd__clkbuf_2",
+   "role": "input buffers",
+   "outputs": [
+    "state"
+   ]
+  },
+  "input2": {
+   "cell": "sky130_fd_sc_hd__buf_2",
+   "role": "input buffers",
+   "outputs": [
+    "state"
+   ]
+  },
+  "output9": {
+   "cell": "sky130_fd_sc_hd__clkbuf_4",
+   "role": "output vote and buffers",
+   "outputs": [
+    "sys_rst_n"
+   ]
+  },
+  "input6": {
+   "cell": "sky130_fd_sc_hd__buf_2",
+   "role": "input buffers",
+   "outputs": [
+    "state"
+   ]
+  },
+  "gen_tmr.u_pad_vote.gen_bit[1].u_maj": {
+   "cell": "sky130_fd_sc_hd__maj3_1",
+   "role": "output vote and buffers",
+   "outputs": [
+    "warn"
+   ]
+  },
+  "input4": {
+   "cell": "sky130_fd_sc_hd__buf_2",
+   "role": "input buffers",
+   "outputs": [
+    "state"
+   ]
+  },
+  "output7": {
+   "cell": "sky130_fd_sc_hd__clkbuf_4",
+   "role": "output vote and buffers",
+   "outputs": [
+    "pwr_cut"
+   ]
+  },
+  "gen_tmr.u_pad_vote.gen_bit[3].u_maj": {
+   "cell": "sky130_fd_sc_hd__maj3_1",
+   "role": "output vote and buffers",
+   "outputs": [
+    "sys_rst_n"
+   ]
+  }
+ },
+ "verdict": "PASS"
+}
