@@ -10,6 +10,8 @@ set dbu [expr {double([$block getDbUnitsPerMicron])}]
 lassign $::env(LANE_COLUMNS) L(a) R(a) L(b) R(b) L(c) R(c)
 
 proc lane_by_name {n} { foreach l {a b c} { if {[string match "*u_lane_$l*" $n]} { return $l } }; return "" }
+# Cargas de adorno del reloj (clkload): no manejan nada, asi que no deciden de que rama es quien las maneja
+proc sin_salida {i} { foreach t [$i getITerms] { if {[$t isOutputSignal] && [$t getNet] ne "NULL" && [llength [[$t getNet] getITerms]] > 1} { return 0 } }; return 1 }
 array set lane {}; set loose {}
 foreach i [$block getInsts] {
     set n [$i getName]
@@ -26,7 +28,7 @@ while {$again} {
             if {$net eq "NULL" || [$net getSigType] in {POWER GROUND}} continue
             if {[$t isOutputSignal]} {
                 if {[llength [$net getBTerms]]} { lappend dst "" }
-                foreach u [$net getITerms] { if {![$u isOutputSignal] && ![string match *diode* [[[$u getInst] getMaster] getName]]} { set m [[$u getInst] getName]; lappend dst [expr {[info exists lane($m)] ? $lane($m) : ""}] } }
+                foreach u [$net getITerms] { if {![$u isOutputSignal] && ![string match *diode* [[[$u getInst] getMaster] getName]] && !([string match *clk* [[[$u getInst] getMaster] getName]] && [sin_salida [$u getInst]])} { set m [[$u getInst] getName]; lappend dst [expr {[info exists lane($m)] ? $lane($m) : ""}] } }
             } else {
                 if {[llength [$net getBTerms]]} { lappend src "" }
                 foreach u [$net getITerms] { if {[$u isOutputSignal]} { set m [[$u getInst] getName]; lappend src [expr {[info exists lane($m)] ? $lane($m) : ""}] } }
