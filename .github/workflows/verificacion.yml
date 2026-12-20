@@ -6,6 +6,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}       # sin esto, GitHub a veces corta la descarga por cupo
       - name: Simulacion, un golpe por flip-flop, entradas asincronicas y receptor
         run: python3 sim/run_v52.py
       - name: lanecheck, con sus trampas
