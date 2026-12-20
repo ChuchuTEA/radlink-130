@@ -31,9 +31,22 @@ Los GDS que arman Magic y KLayout coinciden en las 41 capas comparadas (`pnr/loc
 
 Cuesta 60 % más de área y 2,10 veces el cable de la v5.1.
 
-**Separación.** La fila mide solo las celdas con nombre de rama, en todas las versiones. Contando también los amplificadores que agrega el flujo, la v5.2 tiene 29,4 µm (`tools/lanecheck.py --def`). En la v5.1 no se había medido.
+**Separación.** La fila mide solo las celdas con nombre de rama, en todas las versiones. Contando también los amplificadores que agrega el flujo (`tools/lanecheck.py --def`), la v5.2 tiene 29,4 µm y la v5.1 queda en 0, con 526 celdas a menos de 20 µm de otra rama.
 
 `v5.2.nl.v.gz` es el circuito de compuertas ruteado y `v5.2_rama.json`, la demostración de que se puede perder cada rama.
+
+## Fallas simuladas
+
+`faults/` tiene la campaña completa sobre el circuito ruteado (`gen/fault_campaign.py`): una línea por sitio, con las fallas aplicadas, las tramas alteradas y las avisadas por el chip.
+
+| |v5.1|v5.2|
+|---|---|---|
+| Pulso en una compuerta |5608 de 979600 (0,57 %)|1204 de 1621600 (0,07 %)|
+| Golpe en un flip-flop |0 de 176600 (0,00 %)|0 de 1025000 (0,00 %)|
+| Flanco de reloj de más |48 de 27600 (0,17 %)|862 de 164000 (0,53 %)|
+| Flanco de reloj de menos |51 de 27600 (0,18 %)|954 de 164000 (0,58 %)|
+
+Un golpe en el reloj daña unas siete veces más que en una compuerta promedio, y es el punto débil más grande que todavía se puede sacar: el voto final de cada pin tiene que ser uno solo. 12 de los 164 amplificadores del reloj de la v5.2 alimentan más de una rama y, en la memoria, uno solo puede alimentar varios bits de la misma palabra.
 
 ## En LibreLane 3.0.19 (Colab)
 

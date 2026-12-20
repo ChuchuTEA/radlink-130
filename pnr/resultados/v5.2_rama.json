@@ -13,6 +13,8 @@
   "block u_pad_vote": 7,
   "output vote and buffers": 18
  },
+ "clock_cells": 164,
+ "clock_cells_feeding_several_lanes": 12,
  "lanes": [
   {
    "lane": "a",
@@ -30,6 +32,9 @@
    "outputs_that_differ": [
     "seu_detected",
     "spi_miso"
+   ],
+   "outputs_seen_wrong": [
+    "seu_detected"
    ],
    "registers_that_differ": [
     "gen_tmr.u_lane_b._5622_",
@@ -70,7 +75,7 @@
     "gen_tmr.u_lane_c._5828_"
    ],
    "invariants": 1523,
-   "rounds": 17,
+   "rounds": 4,
    "heals_after_cycles": {
     "1": 244,
     "2": 6,
@@ -96,7 +101,8 @@
     "u_lane_a._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 72.0
+   "broken": false,
+   "seconds": 1.3
   },
   {
    "lane": "b",
@@ -114,6 +120,9 @@
    "outputs_that_differ": [
     "seu_detected",
     "spi_miso"
+   ],
+   "outputs_seen_wrong": [
+    "seu_detected"
    ],
    "registers_that_differ": [
     "gen_tmr.u_lane_c._5622_",
@@ -154,7 +163,7 @@
     "u_lane_a._5828_"
    ],
    "invariants": 1523,
-   "rounds": 14,
+   "rounds": 4,
    "heals_after_cycles": {
     "1": 244,
     "2": 6,
@@ -180,7 +189,8 @@
     "gen_tmr.u_lane_b._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 67.5
+   "broken": false,
+   "seconds": 1.0
   },
   {
    "lane": "c",
@@ -198,6 +208,9 @@
    "outputs_that_differ": [
     "seu_detected",
     "spi_miso"
+   ],
+   "outputs_seen_wrong": [
+    "seu_detected"
    ],
    "registers_that_differ": [
     "gen_tmr.u_lane_b._5622_",
@@ -238,7 +251,7 @@
     "u_lane_a._5828_"
    ],
    "invariants": 1523,
-   "rounds": 15,
+   "rounds": 4,
    "heals_after_cycles": {
     "1": 244,
     "2": 6,
@@ -264,7 +277,8 @@
     "gen_tmr.u_lane_c._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 64.5
+   "broken": false,
+   "seconds": 1.0
   }
  ],
  "verdict": "PASS"

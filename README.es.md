@@ -31,6 +31,8 @@ Un chip triplicado guarda tres copias de su lógica y vota. Sacar lo repetido es
 | Watchdog | 1017 | cualquiera | 97,8 % | 23,9 µm |
 | RadLink-130 v5.2 | 9297 | cualquiera | 79,5 % | 29,4 µm |
 
+También se corrió sobre [un RISC-V triplicado público](examples/riscv/riscv.py) que no diseñamos (27532 celdas). Encontró una salida que viene de un solo núcleo, sin voto, y que un núcleo que falla no vuelve a coincidir con los otros.
+
 El resto queda listado con nombre: el tronco del árbol de reloj, un amplificador por pin, el voto final de cada salida y, en el RadLink-130, la memoria FIFO, que tiene su propio código corrector.
 
 ## RadLink-130
@@ -45,8 +47,9 @@ Cada rama es un transmisor completo. Lee los registros de las tres, vota por su 
 |---|---|
 | Funcional | 41/41; 26 millones de ciclos comparados con la v5.1 sin diferencias |
 | Golpes en el código | 2050 sobre los 1025 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
-| Golpes en el circuito ruteado | 1025 golpes, uno por flip-flop: 0 salidas mal, 0 mal contados |
-| Pulsos en el circuito ruteado | 8105 pulsos, uno por compuerta: 5 (0,06 %) alteran la trama en curso, los cinco en el voto final de `tx_valid` y sus amplificadores, y los cinco avisados por el chip. En la v5.1: 0,5 %, sin aviso |
+| Golpes en el circuito ruteado | 1025000 golpes sobre los 1025 flip-flops: 0 tramas alteradas |
+| Pulsos en el circuito ruteado | 1621600 pulsos sobre 8108 compuertas: 1204 (0,07 %) alteran una trama, el chip avisa de todos y solo 13 compuertas pueden hacerlo (votos finales y amplificadores de los pines). En la v5.1: 0,57 %, sin aviso |
+| Árbol de reloj, circuito ruteado | 328000 flancos de más o de menos en los 164 amplificadores del reloj: 1816 (0,55 %) alteran una trama. El chip avisó de todos menos 4. v5.1: 0,18 % |
 | Formal, sin límite de ciclos | Una rama perdida, en el código y en el circuito ruteado; reparación en un ciclo; FIFO; cadena de transmisión |
 | Calidad de las pruebas | 23 errores a propósito, 23 detectados |
 | Setup a 50 MHz | +3,69 ns en el peor caso (ss, 100 °C, 1,60 V), +9,92 ns en el nominal |
@@ -59,7 +62,7 @@ Lo que cuesta cada versión y los avisos que quedan están en [pnr/resultados](p
 Con [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) y Python 3.10 o posterior:
 
 ```bash
-python tools/tests/test_lanecheck.py      # la herramienta: 4 circuitos y 15 trampas
+python tools/tests/test_lanecheck.py      # la herramienta: 4 circuitos, 30 trampas y 5 sanos
 python watchdog/run_wdt.py --mutants      # el watchdog: pruebas, demostraciones y 13 errores a propósito
 python sim/run_v52.py --mutantes          # RadLink-130: pruebas y 23 errores a propósito
 python gen/run_formal.py --only v52
@@ -71,7 +74,7 @@ El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, 
 
 | Carpeta | Contenido |
 |---|---|
-| `tools/` | lanecheck y sus pruebas |
+| `tools/`, `examples/` | lanecheck y sus pruebas; lanecheck sobre un chip de otro autor |
 | `watchdog/` | Código, pruebas, demostraciones y layout del watchdog |
 | `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. Los archivos terminados en `_v52` son la versión vigente |
 | `pnr/` | Colocación y ruteo: colocador de ramas, amplificadores a su rama, medidas |
@@ -79,7 +82,7 @@ El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, 
 
 ## Límites
 
-- Quedan puntos únicos: el tronco del reloj, el voto final de cada pin de salida y los amplificadores de los pines. No se estudiaron pulsos en el árbol de reloj.
+- Quedan puntos únicos: el árbol de reloj, el voto final de cada pin de salida y los amplificadores de los pines. El reloj es el más grande que todavía se puede sacar: 12 de sus amplificadores alimentan más de una rama y, en la memoria, uno solo puede alimentar varios bits de la misma palabra. La próxima versión necesita un árbol por rama.
 - Dos golpes en ramas distintas en el mismo ciclo vencen a cualquier voto por mayoría.
 - No se estudiaron latch-up ni dosis total.
 - Triplicar es caro: el watchdog ocupa 5 veces el área de celdas de una sola rama.

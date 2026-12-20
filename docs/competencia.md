@@ -48,7 +48,7 @@ No decir "primero", "rad-hard" ni "sobrevive a una tormenta solar".
 - [x] Una celda para romper una rama a mano y ver qué pasa
 - [x] Comparación con trabajos previos
 - [x] Correrlo desde cero en Colab: unos 20 minutos (20 dic)
-- [ ] Revisar herramientas comerciales, BL-TMR (BYU), IEEE Xplore y patentes
+- [x] Revisar lo publicado sobre herramientas comerciales, IEEE Xplore y patentes (20 dic). No se probó ninguna herramienta comercial
 - [ ] Que lo lea alguien de afuera: un profesor o un compañero
-- [ ] Probar `lanecheck` con un diseño triplicado de otro autor
+- [x] Probar `lanecheck` con un diseño triplicado de otro autor (`examples/riscv`)
 - [ ] Releer las reglas de la edición 2027 cuando salgan

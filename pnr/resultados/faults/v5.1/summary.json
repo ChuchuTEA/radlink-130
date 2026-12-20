@@ -1,0 +1,39 @@
+{
+ "gate": {
+  "cells": 4898,
+  "faults": 979600,
+  "frame_corrupted": 5608,
+  "next_frame_corrupted": 1,
+  "reported": 0,
+  "noticed": 495281,
+  "cells_that_corrupt": 195
+ },
+ "register": {
+  "cells": 883,
+  "faults": 176600,
+  "frame_corrupted": 0,
+  "next_frame_corrupted": 0,
+  "reported": 0,
+  "noticed": 123023,
+  "cells_that_corrupt": 0
+ },
+ "clock_extra": {
+  "cells": 138,
+  "faults": 27600,
+  "frame_corrupted": 48,
+  "next_frame_corrupted": 0,
+  "reported": 0,
+  "noticed": 3894,
+  "cells_that_corrupt": 1
+ },
+ "clock_missing": {
+  "cells": 138,
+  "faults": 27600,
+  "frame_corrupted": 51,
+  "next_frame_corrupted": 0,
+  "reported": 0,
+  "noticed": 4024,
+  "cells_that_corrupt": 5
+ },
+ "cycles_per_frame": 603
+}

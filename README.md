@@ -35,6 +35,8 @@ python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lan
 | Watchdog | 1,017 | any | 97.8% | 23.9 µm |
 | RadLink-130 v5.2 | 9,297 | any | 79.5% | 29.4 µm |
 
+We also ran it on [a public triplicated RISC-V](examples/riscv/riscv.py) that we did not design (27,532 cells). It found an output that comes from one core without a vote, and that a core that fails never agrees with the others again.
+
 The rest is listed by name: the trunk of the clock tree, one buffer per pin, the final vote of each output and, in RadLink-130, the FIFO memory, which has its own error-correcting code.
 
 ## RadLink-130
@@ -49,8 +51,9 @@ Each lane is a complete transmitter. It reads the registers of all three, takes 
 |---|---|
 | Functional | 41/41 checks; 26 million cycles compared with v5.1 without a difference |
 | Fault injection, RTL | 2,050 flips over all 1,025 flip-flops: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
-| Fault injection, routed netlist | 1,025 flips, one per flip-flop: 0 wrong outputs, 0 miscounted |
-| Transient pulses, routed netlist | 8,105 pulses, one per gate: 5 (0.06%) corrupt the current frame, all five in the final vote of `tx_valid` and its buffers, and all flagged by the chip. In v5.1: 0.5%, none flagged |
+| Fault injection, routed netlist | 1,025,000 flips over all 1,025 flip-flops: 0 frames corrupted |
+| Transient pulses, routed netlist | 1,621,600 pulses over 8,108 gates: 1,204 (0.07%) corrupt a frame, all flagged by the chip, and only 13 gates can do it (final votes and pin buffers). In v5.1: 0.57%, none flagged |
+| Clock tree, routed netlist | 328,000 extra or missing edges over 164 clock buffers: 1,816 (0.55%) corrupt a frame. The chip reported all but 4. v5.1: 0.18% |
 | Formal, unbounded | One lane lost, at RTL and on the routed netlist; repair in one cycle; FIFO; TX chain |
 | Test quality | 23 deliberate bugs, 23 caught |
 | Setup at 50 MHz | +3.69 ns in the worst corner (ss, 100 °C, 1.60 V), +9.92 ns nominal |
@@ -63,7 +66,7 @@ What each version costs and the warnings that remain are in [pnr/resultados](pnr
 With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) and Python 3.10 or later:
 
 ```bash
-python tools/tests/test_lanecheck.py      # the tool: 4 netlists and 15 traps
+python tools/tests/test_lanecheck.py      # the tool: 4 netlists, 30 traps, 5 healthy circuits
 python watchdog/run_wdt.py --mutants      # the watchdog: tests, proofs and 13 deliberate bugs
 python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate bugs
 python gen/run_formal.py --only v52
@@ -75,7 +78,7 @@ The notebook runs on its own in Colab, from the RTL to the layout of the watchdo
 
 | Folder | Contents |
 |---|---|
-| `tools/` | lanecheck and its tests |
+| `tools/`, `examples/` | lanecheck and its tests; lanecheck on somebody else's chip |
 | `watchdog/` | RTL, tests, proofs and layout of the watchdog |
 | `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. Files ending in `_v52` are the current version |
 | `pnr/` | Place-and-route: lane placer, buffers back to their lane, metrics |
@@ -83,7 +86,7 @@ The notebook runs on its own in Colab, from the RTL to the layout of the watchdo
 
 ## Limits
 
-- Single points remain: the clock trunk, the final vote of each output pin and the pin buffers. Pulses on the clock tree were not studied.
+- Single points remain: the clock tree, the final vote of each output pin and the pin buffers. The clock is the largest one that can still be removed: 12 of its buffers feed more than one lane, and in the memory one buffer can feed several bits of the same word. The next version needs one tree per lane.
 - Two strikes on different lanes in the same cycle defeat any majority vote.
 - Latch-up and total dose were not studied.
 - Triplication is expensive: the watchdog takes 5 times the cell area of a single lane.

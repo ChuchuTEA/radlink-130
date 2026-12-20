@@ -32,8 +32,14 @@ El layout quedó cerrado: DRC, LVS y antenas en 0, +3,69 ns en el peor caso. Hub
 |---|---|
 | La orden de escritura de la memoria esperaba a saber si la palabra seguía vigente, y cruzaba todo el chip: −0,87 ns en LibreLane | Ya no espera. Si la palabra salió, reescribirla no molesta, porque la próxima la pisa entera. Igual a la v5.1 ciclo a ciclo |
 | Los repetidores y amplificadores que agrega el flujo quedaban metidos en la zona de otra rama: 285 a menos de 20 µm | Paso nuevo, `pnr/local/lane_buffers.tcl`: cada uno vuelve a la zona de su rama |
-| La separación publicada solo medía las celdas con nombre de rama. **Vale también para la v5.1**: sus 20,7 µm no cuentan los amplificadores | `tools/lanecheck.py --def` mide todas |
+| La separación publicada solo medía las celdas con nombre de rama. **Vale también para la v5.1**: sus 20,7 µm no cuentan los amplificadores. Al contarlos queda en 0, con 526 celdas a menos de 20 µm de otra rama | `tools/lanecheck.py --def` mide todas |
 | Cinco antenas después del ruteo; volver a rutear creaba otras | `pnr/local/diodos_finales.py` y `.tcl`: un diodo junto a cada una y un tramo corto de cable, sin mover el resto |
+
+## Fallas en el reloj y un chip ajeno — 20 dic 2026
+- **Campaña de fallas nueva** (`gen/fault_campaign.py`): 512 chips a la vez, en C. En la v5.2, 1 621 600 pulsos sobre las 8108 compuertas: 1204 (0,07 %) alteran una trama, el chip avisa de todos y solo 13 compuertas pueden hacerlo. En la v5.1, 0,57 % sin aviso. Los datos completos están en `pnr/resultados/faults/`. Reemplaza a la campaña de un pulso por compuerta, y da las mismas cinco compuertas con los mismos momentos.
+- **El árbol de reloj, medido por primera vez:** 1816 de 328 000 flancos de más o de menos alteran una trama (0,55 %; en la v5.1, 0,18 %). Es el punto débil más grande que todavía se puede sacar. 12 de los 164 amplificadores alimentan más de una rama y, en la memoria, uno solo puede alimentar varios bits de la misma palabra.
+- **`lanecheck`, motor nuevo:** un segundo por rama en el RadLink, antes 70, con el mismo resultado. Acepta los dos flancos de un reloj, distingue “roto” (visto desde el reset) de “no demostrado” y cuenta los amplificadores de reloj que alimentan más de una rama. Otra revisión independiente encontró nueve formas de que aprobara un circuito malo, entre ellas una rama cuyo amplificador de reloj alimenta a las otras. Están corregidas y quedaron como pruebas. Ninguna cambia los resultados de los dos chips.
+- **`examples/riscv`**: la herramienta sobre un RISC-V triplicado de otro autor. Encontró una salida que viene de un solo núcleo, sin voto, y que un núcleo que falla no vuelve a coincidir con los otros. También mostró un límite de la herramienta: lo que no puede demostrar no siempre está mal.
 
 ## Herramientas y familia — 19 dic 2026
 - **`tools/lanecheck.py`**: demuestra sobre el circuito de compuertas, ya ruteado, que se puede perder una rama entera. Antes esa demostración solo existía para el código. Una revisión independiente encontró 15 formas de que aprobara un circuito malo; están corregidas y quedaron como pruebas (`tools/tests/traps`).

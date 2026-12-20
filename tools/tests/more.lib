@@ -1,0 +1,22 @@
+library (ext) {
+  delay_model : table_lookup;
+  cell (DFFQN) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (QN) { direction : output; function : "IQN"; } }
+  cell (DFF2) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (Q) { direction : output; function : "IQ"; } pin (QN) { direction : output; function : "IQN"; } }
+  cell (DFFS) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; preset : "!SN"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
+  cell (DFFRQN) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (QN) { direction : output; function : "IQN"; } }
+  cell (DFFSR) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; preset : "!SN"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
+  cell (DFFSRH) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; preset : "!SN"; clear_preset_var1 : "H"; clear_preset_var2 : "H"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
+  cell (DFFCE) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "(CKEN&D)|(!CKEN&IQ)"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (CKEN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
+  cell (DFFCP) { area : 6; ff (IQ, IQN) { clocked_on : "CP"; next_state : "D"; }
+    pin (CP) { direction : input; clock : true; } pin (D) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
+  cell (NC) { area : 6; pin (A) { direction : input; } pin (B) { direction : input; } pin (Y) { direction : output; function : "A"; } pin(Z) { direction : output; } }
+  cell (DFFQI) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (QN) { direction : output; function : "!IQ"; } }
+}
