@@ -54,7 +54,7 @@ module fifo_ctrl_v52 (
     } = v_st;
 
     assign count   = v_mem_cnt + {4'd0, v_out_valid};
-    assign full    = (count == 5'd16);
+    assign full    = v_mem_cnt[4] || (v_out_valid && (&v_mem_cnt[3:0]));    // count == 16
     assign empty   = !v_out_valid;
     assign rd_word = v_out_word;
     assign rd_bad  = v_out_bad;
@@ -74,18 +74,21 @@ module fifo_ctrl_v52 (
     wire [3:0] scrub_dist = v_scrub_ptr - v_rd_ptr;
     wire       slot_valid = (v_mem_cnt != 5'd0) && ({1'b0, scrub_dist} < v_mem_cnt);
 
-    // Etapa 2: reescribe, salvo que haya un dato nuevo por escribir o que la palabra este saliendo ahora
-    // (en ese caso la correccion ya la cuenta la salida)
-    wire [3:0] s2_dist  = v_s1_addr - v_rd_ptr;
-    wire       s2_ok    = v_s1_valid && (v_mem_cnt != 5'd0) && ({1'b0, s2_dist} < v_mem_cnt) && !do_wr &&
-                          !(do_mem_pop && (v_rd_ptr == v_s1_addr));
-    wire       do_bist  = s2_ok && v_bist && !v_s1_sec && !v_s1_ded;
-    wire       do_fix   = s2_ok && v_s1_sec;
-    wire       do_s2    = do_fix || do_bist;
-
-    assign mem_we    = do_wr || do_s2;
+    // Etapa 2: reescribe, salvo que haya un dato nuevo por escribir. No hace falta esperar a saber si la palabra
+    // sigue vigente: si ya salio, reescribirla no molesta, porque lo proximo que entre pisa la palabra entera.
+    // Asi la orden de escritura, que cruza todo el chip, queda corta.
+    wire       fix_req  = v_s1_valid && v_s1_sec;
+    wire       bist_req = v_s1_valid && v_bist && !v_s1_sec && !v_s1_ded;
+    assign mem_we    = do_wr || fix_req || bist_req;
     assign mem_waddr = do_wr ? v_wr_ptr : v_s1_addr;
-    assign mem_wdata = do_wr ? wr_code  : (v_s1_code ^ {10'd0, do_bist, 3'd0});
+    assign mem_wdata = do_wr ? wr_code  : (v_s1_code ^ {10'd0, bist_req, 3'd0});
+
+    // La cuenta si mira la vigencia. Si la palabra esta saliendo ahora, la correccion la cuenta la salida
+    wire [3:0] s2_dist  = v_s1_addr - v_rd_ptr;
+    wire       s2_ok    = !do_wr && (v_mem_cnt != 5'd0) && ({1'b0, s2_dist} < v_mem_cnt) &&
+                          !(do_mem_pop && (v_rd_ptr == v_s1_addr));
+    wire       do_bist  = s2_ok && bist_req;
+    wire       do_fix   = s2_ok && fix_req;
 
     always @(posedge clk) begin
         if (!rst_n) begin

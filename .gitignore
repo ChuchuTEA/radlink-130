@@ -32,3 +32,4 @@ sim/set_sites_v52.vh
 sim/set_sites_v52.csv
 sim/gls_sites_v51.vh
 runs*/
+watchdog/formal/fv_*/

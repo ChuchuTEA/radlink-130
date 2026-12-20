@@ -1,8 +1,8 @@
 `default_nettype none
 
-// RadLink-130 v5.1 - Mayoria de 3 bits
-// En SKY130, pnr/maj3_map_v51.v lo reemplaza por la celda maj3 de la libreria: ocupa la mitad que
-// las compuertas sueltas y deja un solo nodo por votador. En simulacion se usa esta descripcion.
+// RadLink-130 v5.1 - Majority of 3 bits
+// On SKY130, pnr/maj3_map_v51.v replaces it with the maj3 cell of the library: half the area of loose gates, and a
+// single node per voter. Simulation uses this description.
 (* keep_hierarchy *)
 module maj3_v51 (
     input  wire a,
@@ -13,8 +13,8 @@ module maj3_v51 (
     assign y = (a & b) | (b & c) | (a & c);
 endmodule
 
-// RadLink-130 v5.1 - Votador mayoritario vectorial
-// Va DENTRO de cada u_lane_a/b/c: cada rama vota por su cuenta y hereda su region fisica.
+// RadLink-130 v5.1 - Majority voter for a vector
+// It goes INSIDE each u_lane_a/b/c: every lane votes on its own, and the voter is placed with its lane.
 module tmr_maj_v51 #(
     parameter integer WIDTH = 1
 ) (
@@ -31,9 +31,8 @@ module tmr_maj_v51 #(
     endgenerate
 endmodule
 
-// RadLink-130 v5.1 - Comparador de las tres ramas (solo diagnostico)
-// En v5.0 habia uno por rama mas uno central: cuatro copias de la misma comparacion.
-// El resultado solo alimenta telemetria, asi que alcanza con una.
+// RadLink-130 v5.1 - Comparator of the three lanes (diagnostics only)
+// v5.0 had one per lane plus a central one. The result only feeds telemetry, so one copy is enough.
 module tmr_cmp_v51 #(
     parameter integer WIDTH = 1
 ) (

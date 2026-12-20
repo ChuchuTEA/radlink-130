@@ -1,6 +1,6 @@
 {
  "herramienta": "LibreLane 3.0.19 en Colab",
- "fecha": "2026-12-19",
+ "fecha": "2026-12-19/20",
  "v5.0": {
   "setup_ss": 1.4512,
   "celdas": 11703,
@@ -42,6 +42,21 @@
   "nota": "sin repartir amplificadores en los cables largos"
  },
  "v5.2": {
+  "setup_ss": 1.584,
+  "setup_tt": 9.074,
+  "hold": 0.149,
+  "celdas": 16981,
+  "area": 421509,
+  "cable": 908545,
+  "slew": 804,
+  "cap": 2,
+  "ant": 0,
+  "magic": 0,
+  "klayout": 0,
+  "lvs": 0,
+  "nota": "con la orden de escritura corta y los amplificadores en la zona de su rama"
+ },
+ "v5.2_intento_2": {
   "setup_ss": -0.872,
   "setup_tt": 8.329,
   "hold": 0.197,
@@ -55,5 +70,15 @@
   "klayout": 0,
   "lvs": 0,
   "nota": "no cierra a 50 MHz en el peor caso; camino de escritura de la memoria"
+ },
+ "watchdog": {
+  "setup_ss": 9.61,
+  "hold": 0.15,
+  "area": 52104,
+  "slew": 0,
+  "ant": 0,
+  "magic": 0,
+  "klayout": 0,
+  "lvs": 0
  }
 }

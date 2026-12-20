@@ -1,81 +1,93 @@
 # RadLink-130
 
-Fault-tolerant CCSDS telemetry transmitter for small satellites, from Verilog to GDS on the open SKY130 process with open-source tools only.
+Fault-tolerant chips for small satellites, from Verilog to GDS on the open SKY130 process, and a tool that proves on the final gates that they can lose one third of their logic.
 
-[Español](README.es.md) · [Datasheet](docs/datasheet.md) · [Changelog](CHANGELOG.md) · [Notebook](notebook/RadLink130.ipynb)
+[Español](README.es.md) · [Contest notebook](notebook/lanecheck.ipynb) · [Datasheet](docs/datasheet.md) · [Changelog](CHANGELOG.md)
 
-![Layout of RadLink-130 v5.1](docs/layouts/v5.1.png)
+![Layout of RadLink-130 v5.2](docs/layouts/v5.2.png)
 
-**Status:** v5.1 is simulated, formally checked and routed clean. v5.2 (below) has finished RTL and proofs; its layout is preliminary. Not fabricated and not tested under radiation.
+| Part | What it is | Status |
+|---|---|---|
+| [RadLink-130 v5.2](docs/datasheet.md) | Telemetry transmitter: SPI in, CCSDS symbols out | Laid out, 0 DRC / 0 LVS |
+| [Watchdog](watchdog/README.md) | Restarts a computer that stops answering | Laid out, every check at 0 |
+| [lanecheck](tools/README.md) | Proves on a netlist that one triplicated lane can be lost | Works on standard-cell netlists with one clock |
 
-## What it does
+Not fabricated and not tested under radiation.
+
+## Is verifying the RTL enough?
+
+A triplicated chip keeps three copies of its logic and votes. Removing redundancy is what synthesis does, so the copies may not survive. This is the same watchdog, synthesised three ways. Every RTL proof passes in the three cases:
+
+| What synthesis was told | Registers | Gates that did harm on their own in simulation |
+|---|---:|---:|
+| Synthesise each lane on its own | 153 | 0 |
+| Keep only the registers | 153 | 105 of 550 |
+| Nothing | 50 | the chip is no longer triplicated |
+
+`lanecheck` asks the question on the gates, after place-and-route: replace every output of one lane with arbitrary values, on every cycle, forever. Can a pin ever change?
+
+```bash
+python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lane_([abc])' --reset rst_n=0 --attack
+```
+
+| After place-and-route | Cells | Lanes that can be lost | Inside the claim | Closest cells of two lanes |
+|---|---:|---|---:|---:|
+| Watchdog | 1,017 | any | 97.8% | 23.9 µm |
+| RadLink-130 v5.2 | 9,297 | any | 79.5% | 29.4 µm |
+
+The rest is listed by name: the trunk of the clock tree, one buffer per pin, the final vote of each output and, in RadLink-130, the FIFO memory, which has its own error-correcting code.
+
+## RadLink-130
 
 A host writes bytes over SPI. The chip builds the frame and outputs symbol pairs for an external modulator:
 
 `SPI → FIFO (ECC) → ASM 1ACFFC1D + CRC-16 → scrambler → convolutional encoder K=7, rate 1/2`
 
-A particle strike can flip a register. Every control and data register is kept in three copies that vote and repair each other on the next cycle. The FIFO stores each word with a SECDED code, and a background scrubber rewrites damaged words.
-
-## Results (v5.1)
-
-| Check | Result |
-|---|---|
-| Functional | 28/28 checks; 200 random frames, 57,592 symbols, 0 wrong |
-| Fault injection, RTL | 1,766 flips over all 883 flip-flops: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
-| Fault injection, routed netlist | 883 flips, one per flip-flop: 0 wrong symbols |
-| Transient pulses, routed netlist | 14,688 pulses over 4,896 gates: 71 (0.5%) corrupt the current frame; the next one is always correct |
-| Formal, unbounded | Lane repair in one cycle, FIFO integrity, telemetry, equivalence of the TX chain |
-| Formal, bounded | Symbol timing, 80 cycles |
-| Test quality | 13 reintroduced bugs, 13 caught |
-| Worst-case setup at 50 MHz (ss, 100 °C, 1.60 V) | +5.09 ns |
-| DRC / LVS / antenna | 0 / 0 / 0 |
-| Distance between copies of a register | at least 20.7 µm, edge to edge |
-
-Timing, area and remaining electrical warnings for every version are in [pnr/resultados](pnr/resultados/README.md).
-
-## v5.2: losing a whole lane
-
-In v5.1 each block had three copies, but its voted result reached the next block on a single wire. In v5.2 each lane is a complete transmitter: it reads the registers of all three, takes its own vote, and computes its next state only from that vote.
-
-**Proved, with no limit on the number of cycles:** replace every output of one lane with arbitrary values, on every cycle, and the chip still transmits exactly what a healthy one does ([`formal/fv_rama_v52.v`](formal/fv_rama_v52.v)). The same holds for one whole column of the FIFO memory ([`formal/fv_fifo_v52.v`](formal/fv_fifo_v52.v)).
+Each lane is a complete transmitter. It reads the registers of all three, takes its own vote, and computes its next state only from that vote.
 
 | Check (v5.2) | Result |
 |---|---|
-| Functional | 41/41 checks; same pins as v5.1, one cycle later |
+| Functional | 41/41 checks; 11 million cycles compared with v5.1 without a difference |
 | Fault injection, RTL | 2,050 flips over all 1,025 flip-flops: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
-| Fault injection, gate-level netlist | 1,025 flips: 0 wrong symbols |
-| Transient pulses, gate-level netlist | 7,986 pulses, one per gate: 5 (0.06%) corrupt the current frame, all five at the output pins and all flagged by the chip. v5.1: 0.5%, none flagged |
+| Fault injection, routed netlist | 1,025 flips, one per flip-flop: 0 wrong outputs, 0 miscounted |
+| Transient pulses, routed netlist | 8,105 pulses, one per gate: 5 (0.06%) corrupt the current frame, all five in the final vote of `tx_valid` and its buffers, and all flagged by the chip. In v5.1: 0.5%, none flagged |
+| Formal, unbounded | One lane lost, at RTL and on the routed netlist; repair in one cycle; FIFO; TX chain |
 | Test quality | 23 deliberate bugs, 23 caught |
-| Layout | Preliminary. Does not meet every rule yet: see [pnr/resultados](pnr/resultados/README.md) |
+| Setup at 50 MHz | +3.69 ns in the worst corner (ss, 100 °C, 1.60 V), +9.92 ns nominal |
+| DRC / LVS / antenna | 0 / 0 / 0 |
+
+What each version costs and the warnings that remain are in [pnr/resultados](pnr/resultados/README.md).
 
 ## Run it
 
 With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) and Python 3.10 or later:
 
 ```bash
-python sim/run_v52.py              # functional tests, a flip in every flip-flop, Python receiver
-python sim/run_v52.py --mutantes   # puts 23 bugs in, one at a time, and checks that the tests catch it
+python tools/tests/test_lanecheck.py      # the tool: 4 netlists and 15 traps
+python watchdog/run_wdt.py --mutants      # the watchdog: tests, proofs and 13 deliberate bugs
+python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate bugs
 python gen/run_formal.py --only v52
 ```
 
-Physical flow on Linux: `bash pnr/local/setup.sh`.
+The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in about 15 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
 
 ## Layout of the repository
 
 | Folder | Contents |
 |---|---|
-| `rtl/` | Verilog-2005. Files ending in `_v52` are the newest version and `_v51` the one with a closed layout; the rest are v1 to v5.0 |
-| `sim/`, `formal/`, `gen/` | Testbenches, SymbiYosys proofs, generators |
-| `pnr/` | Place-and-route configuration, lane placer, metrics |
-| `docs/` | Datasheet, layouts, report |
+| `tools/` | lanecheck and its tests |
+| `watchdog/` | RTL, tests, proofs and layout of the watchdog |
+| `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. Files ending in `_v52` are the current version |
+| `pnr/` | Place-and-route: lane placer, buffers back to their lane, metrics |
+| `notebook/`, `docs/` | Contest notebook; datasheet, layouts, report |
 
 ## Limits
 
-- Single points remain: the clock tree, the final vote of each output pin and the pin buffers in v5.2, plus the block output votes in v5.1. Pulses on the clock tree were not studied.
-- Two strikes on different copies of the same register in the same cycle defeat any majority vote.
+- Single points remain: the clock trunk, the final vote of each output pin and the pin buffers. Pulses on the clock tree were not studied.
+- Two strikes on different lanes in the same cycle defeat any majority vote.
 - Latch-up and total dose were not studied.
-- Fixed-length frames and idle frames are left to the host.
+- Triplication is expensive: the watchdog takes 5 times the cell area of a single lane.
 
 ## Credits
 
-Designed by Tomás Ezequiel Arancibia, [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. AI assistants (Gemini for v1 to v5.0, Claude for the review, v5.1 and v5.2) helped write and check the code. Apache-2.0 licence.
+Designed by Tomás Ezequiel Arancibia, Universidad Nacional de San Luis and [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. AI assistants (Gemini for v1 to v5.0, Claude for the review, v5.1, v5.2, the watchdog and lanecheck) helped write and check the code. Apache-2.0 licence.

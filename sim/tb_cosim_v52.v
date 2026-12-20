@@ -14,29 +14,29 @@ module tb_cosim_v52;
  always @(posedge clk) begin cyc=cyc+1; ad<=a; if(on) begin
    if(b[5]) sym=sym+1;
    if(ad!==b) begin dif=dif+1; if(dif<=10) $display("DIF t=%0t op=%0d cmd=%h v51=%b v52=%b {miso,v,c1,c2,busy,seu,mbu}",$time,ops,c[7:0],ad,b); end end end
- task w(input integer m); begin repeat(m)@(posedge clk); #(1+$unsigned($random)%18); end endtask
+ task w(input integer m); begin repeat(m)@(posedge clk); #(1+$unsigned($random(sd))%18); end endtask
  task by(input [7:0] t); integer j; begin for(j=7;j>=0;j=j-1) begin spi_mosi=t[j]; w(h); spi_sck=1; w(h); spi_sck=0; end end endtask
  initial begin
   if(!$value$plusargs("bist=%d",bist)) bist=0; if(!$value$plusargs("seed=%d",sd)) sd=1; if(!$value$plusargs("n=%d",NOPS)) NOPS=500;
   for(i=0;i<32;i=i+1) hist[i]=0;
   repeat(10)@(posedge clk); #3 rst_n=1; repeat(10)@(posedge clk); on=1;
   for(ops=0;ops<NOPS;ops=ops+1) begin
-   h=5+$unsigned($random)%4;
-   k=$unsigned($random)%100;
-   if(k<8) begin tx_en=~tx_en; w(3+$unsigned($random)%60); end
-   else if(k<9) begin rst_n=0; w(4+$unsigned($random)%5); rst_n=1; w(8); end
-   else if(k<12) begin w($unsigned($random)%3000); end
+   h=5+$unsigned($random(sd))%4;
+   k=$unsigned($random(sd))%100;
+   if(k<8) begin tx_en=~tx_en; w(3+$unsigned($random(sd))%60); end
+   else if(k<9) begin rst_n=0; w(4+$unsigned($random(sd))%5); rst_n=1; w(8); end
+   else if(k<12) begin w($unsigned($random(sd))%3000); end
    else begin
-    case($unsigned($random)%20)
-     0,1,2,3: c=1; 4,5,6: c=2; 7,8,9: c=8'h0A; 10: c=8'h0D; 11: c=8'h05; 12: c=8'h0F; 13: c=bist?8'h0C:8'h03; 14,15,16,17: c=3+$unsigned($random)%14; default: c=$random;
+    case($unsigned($random(sd))%20)
+     0,1,2,3: c=1; 4,5,6: c=2; 7,8,9: c=8'h0A; 10: c=8'h0D; 11: c=8'h05; 12: c=8'h0F; 13: c=bist?8'h0C:8'h03; 14,15,16,17: c=3+$unsigned($random(sd))%14; default: c=$random(sd);
     endcase
     c=c&255; if(c==8'h11) c=3; if(!bist && c==8'h0C) c=8'h04;
     if(c<32) hist[c]=hist[c]+1;
-    if(c==1||c==2) n=$unsigned($random)%22; else if(c==8'h0F) n=1; else n=$unsigned($random)%3;
+    if(c==1||c==2) n=$unsigned($random(sd))%22; else if(c==8'h0F) n=1; else n=$unsigned($random(sd))%3;
     spi_cs_n=0; w(5); by(c);
-    for(i=0;i<n;i=i+1) by((c==15) ?($random&8'h1F):$random);
-    if($unsigned($random)%12==0) begin // corta a mitad de byte
-      for(i=0;i<3;i=i+1) begin spi_mosi=$random; w(h); spi_sck=1; w(h); spi_sck=0; end end
+    for(i=0;i<n;i=i+1) by((c==15) ?($random(sd)&8'h1F):$random(sd));
+    if($unsigned($random(sd))%12==0) begin // corta a mitad de byte
+      for(i=0;i<3;i=i+1) begin spi_mosi=$random(sd); w(h); spi_sck=1; w(h); spi_sck=0; end end
     w(5); spi_cs_n=1; w(6);
    end
   end

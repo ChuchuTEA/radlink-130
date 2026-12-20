@@ -1,0 +1,17 @@
+{
+ "timing__setup__ws__corner:max_ss_100C_1v60": 11.474553,
+ "timing__setup__ws__corner:nom_tt_025C_1v80": 13.591554,
+ "timing__hold__ws": 0.202836,
+ "design__instance__count__stdcell": 2367,
+ "design__die__area": 52196.7,
+ "design__die__bbox": "0.0 0.0 278.375 187.505",
+ "route__wirelength": 48205,
+ "design__max_slew_violation__count": 0,
+ "design__max_cap_violation__count": 0,
+ "route__antenna_violation__count": 0,
+ "route__drc_errors": 0,
+ "magic__drc_error__count": 0,
+ "klayout__drc_error__count": 0,
+ "design__lvs_error__count": 0,
+ "power__total": 0.0010563319083303213
+}
