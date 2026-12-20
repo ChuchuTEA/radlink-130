@@ -103,7 +103,8 @@ def rtl_proof(task="lane", steps=4, solver="z3"):
 
 
 def verilog(nl, name, flip=()):
-    """The netlist as a flat Verilog module with the state on output lc_q. flip: input lc_x[k] inverts the k-th output of those cells."""
+    """The netlist as a flat Verilog module with the state on output lc_q. flip: while lc_x[k] is 1, the k-th output
+    of those cells is wrong: inverted if lc_m is 0, always 0 if it is 2 and always 1 if it is 3."""
     nets = [b for _, con, _ in nl.cells.values() for b in con.values() if isinstance(b, int)] + [
         b for p in nl.ports.values() for b in p["bits"] if isinstance(b, int)
     ]
@@ -116,7 +117,7 @@ def verilog(nl, name, flip=()):
             )
             for j, p in enumerate(con):
                 if p in out:
-                    o.append(f" assign {net(con[p])} = lc_y{i}[{j}] ^ lc_x[{k}];")
+                    o.append(f" assign {net(con[p])} = lc_x[{k}] ? (lc_m[1] ? lc_m[0] : ~lc_y{i}[{j}]) : lc_y{i}[{j}];")
                     raw[con[p]] = f"lc_y{i}[{j}]"
                     k += 1
         else:
@@ -129,16 +130,18 @@ def verilog(nl, name, flip=()):
     q = [nl.q(n) for n in nl.ff]
     io = ", ".join(f"{d['direction']} [{len(d['bits']) - 1}:0] \\{p} " for p, d in nl.ports.items())
     return (
-        f"module {name}({io}, input [{max(k, 1) - 1}:0] lc_x, output [{max(len(q), 1) - 1}:0] lc_q);\n wire [{max(nets)}:0] lc_n;\n"
+        f"module {name}({io}, input [{max(k, 1) - 1}:0] lc_x, input [1:0] lc_m, output [{max(len(q), 1) - 1}:0] lc_q);\n wire [{max(nets)}:0] lc_n;\n"
         + "\n".join(o)
         + f"\n assign lc_q = {{{', '.join(raw.get(b, net(b)) for b in reversed(q)) or chr(49) + chr(39) + 'b0'}}};\nendmodule\n"
     ), k
 
 
-def hit_every_gate(nl, rounds=12, ignore=("seu",), inputs="en:1", vary=("win", "tsel"), reset="rst_n=0", kick="kick"):
+def hit_every_gate(
+    nl, rounds=12, ignore=("seu",), inputs="en:1", vary=("win", "tsel"), reset="rst_n=0", kick="kick", forever=False
+):
     """Fault injection, one cell at a time: its output is wrong during one clock cycle, at `rounds` different moments. A hit counts
     as harmful if an output changes or if, four cycles later, any register still differs from a copy of the chip that was not hit.
-    """
+    forever: the cell is wrong from reset on (inverted, always 0, always 1), and only the outputs count."""
     reset, on = reset.split("=")
     off = 1 - int(on)
     kicks = f"{kick} = (c % 211) < 5;" if kick else ""
@@ -155,18 +158,23 @@ def hit_every_gate(nl, rounds=12, ignore=("seu",), inputs="en:1", vary=("win", "
     clk = next(p for p in ins if "clk" in p)
     con = ", ".join(f".\\{p} ({p})" for p in ins)
     chk = " || ".join(f"g_{p} !== t_{p}" for p in outs if p not in ignore)
-    (d / "tb.v").write_text(
-        "`timescale 1ns/1ps\n" + good + test + f"""module tb; {' '.join(f'reg [{w(p) - 1}:0] {p} = 0;' for p in ins)}
- reg [{k - 1}:0] x = 0; wire [{n - 1}:0] qg, qt; {' '.join(f'wire [{w(p) - 1}:0] g_{p}, t_{p};' for p in outs)}
- good g ({con}, {', '.join(f'.{chr(92)}{p} (g_{p})' for p in outs)}, .lc_x(1'b0), .lc_q(qg)); test t ({con}, {', '.join(f'.{chr(92)}{p} (t_{p})' for p in outs)}, .lc_x(x), .lc_q(qt));
- integer i, r, e, s = 5, c = 0; reg bad; always #5 {clk} = ~{clk};
- always @(negedge {clk}) begin c = c + 1; {kicks} end
- initial begin {' '.join(f'{a} = {b};' for a, b in fixed.items())} {reset} = {on}; repeat (12) @(negedge {clk}); {reset} = {off}; repeat (30) @(negedge {clk});
-  for (r = 0; r < {rounds}; r = r + 1) begin {' '.join(f'{v} = r;' if v == 'tsel' else f'{v} = r >> 2;' for v in vary)} repeat (337 + $unsigned($random(s)) % 200) @(negedge {clk});
+    always = f"""  for (i = 0; i < {k}; i = i + 1) for (r = 0; r < 3; r = r + 1) begin m = r ? r + 1 : 0; x[i] = 1; bad = 0; {reset} = {on}; repeat (9) @(negedge {clk}); {reset} = {off};
+   for (e = 0; e < {25 * rounds}; e = e + 1) begin @(negedge {clk}); #3 if ({chk}) bad = 1; end
+   x[i] = 0; if (bad) $display("BAD %0d", i); end"""
+    cycle = f"""  for (r = 0; r < {rounds}; r = r + 1) begin {' '.join(f'{v} = r;' if v == 'tsel' else f'{v} = r >> 2;' for v in vary)} repeat (337 + $unsigned($random(s)) % 200) @(negedge {clk});
    for (i = 0; i < {k}; i = i + 1) begin repeat (1 + $unsigned($random(s)) % 3) @(negedge {clk}); #1 x[i] = 1; bad = 0;
     for (e = 0; e < 5; e = e + 1) begin #3 if ({chk}) bad = 1; @(negedge {clk}); #1 x[i] = 0; end
     #1 if (qg !== qt) bad = 1; if (bad) $display("BAD %0d", i);
-    if (qg !== qt) begin {reset} = {on}; repeat (9) @(negedge {clk}); {reset} = {off}; repeat (12) @(negedge {clk}); end end end $finish; end
+    if (qg !== qt) begin {reset} = {on}; repeat (9) @(negedge {clk}); {reset} = {off}; repeat (12) @(negedge {clk}); end end end"""
+    (d / "tb.v").write_text(
+        "`timescale 1ns/1ps\n" + good + test + f"""module tb; {' '.join(f'reg [{w(p) - 1}:0] {p} = 0;' for p in ins)}
+ reg [{k - 1}:0] x = 0; reg [1:0] m = 0; wire [{n - 1}:0] qg, qt; {' '.join(f'wire [{w(p) - 1}:0] g_{p}, t_{p};' for p in outs)}
+ good g ({con}, {', '.join(f'.{chr(92)}{p} (g_{p})' for p in outs)}, .lc_x(1'b0), .lc_m(2'd0), .lc_q(qg)); test t ({con}, {', '.join(f'.{chr(92)}{p} (t_{p})' for p in outs)}, .lc_x(x), .lc_m(m), .lc_q(qt));
+ integer i, r, e, s = 5, c = 0; reg bad; always #5 {clk} = ~{clk};
+ always @(negedge {clk}) begin c = c + 1; {kicks} end
+ initial begin {' '.join(f'{a} = {b};' for a, b in fixed.items())} {reset} = {on}; repeat (12) @(negedge {clk}); {reset} = {off}; repeat (30) @(negedge {clk});
+{cycle if not forever else always}
+  $finish; end
 endmodule
 """
     )
@@ -196,7 +204,7 @@ endmodule
         a[1] += i in bad
     return {
         "cells": len(cells),
-        "hits": rounds * k,
+        "hits": 3 * k if forever else rounds * k,
         "harmful_cells": len(bad),
         "by_role": {r: {"cells": a, "harmful": b} for r, (a, b) in sorted(res.items())},
         "names": [cells[i] for i in bad],
@@ -252,7 +260,7 @@ def fig_hits(rows):
     ax.set_xlim(0, 100)
     ax.set_xlabel("% of the cells")
     ax.set_title(
-        "Cells that do harm on their own: one wrong value, one clock cycle (pins and final vote not counted)",
+        "Cells that do harm on their own: one wrong value, one clock cycle\n(pins and final vote not counted)",
         loc="left",
         fontsize=10.5,
     )
@@ -372,7 +380,7 @@ def demo_rtl():
             ("pwr_cut", "pwr_cut", "#dc3c3d"),
         ],
         [(1400, "the computer hangs")],
-        "After each reset the computer kicks once and hangs again. Two good kicks in a row would clear the count",
+        "After each reset the computer kicks once and hangs again.\nTwo good kicks in a row would clear the count",
     )
 
 
@@ -388,7 +396,7 @@ def glitch_demo(nets, cells, T=720):
             inst = (
                 f"wire h = (t == {T}); wire [{len(nl.ff) - 1}:0] q; test dut ("
                 + ", ".join(f".\\{p} ({p})" for p in nl.ports)
-                + ", .lc_x(h), .lc_q(q));"
+                + ", .lc_x(h), .lc_m(2'd0), .lc_q(q));"
             )
             s = _bench(test, [lib], 3600, (inst, "kick = (t % 300) < 8;"), ["kick", "sys_rst_n", "pwr_cut"])
             if s["sys_rst_n"][100:].count(0) > 200 and max(s["pwr_cut"][100:]) == 0:
@@ -487,7 +495,7 @@ def campaign(folder, nl):
 
 def fig_idea():
     """The two ways of sharing the vote that the notebook compares, and what the proof sets free."""
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.7))
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))
     X = (0.6, 4.0, 7.4)
     W = 2.6
 
@@ -518,15 +526,7 @@ def fig_idea():
             else:
                 line(ax, (x + W / 2, 3.4), (x + W / 2, 2.0))
             line(ax, (x + W / 2, 1.0), (x + W / 2, 0.35))
-            ax.text(
-                x + W / 2,
-                0.1,
-                "to the three votes" if own else "to the vote",
-                ha="center",
-                va="center",
-                color=GREY,
-                fontsize=8.5,
-            )
+        box(ax, X[0], -0.45, X[2] + W - X[0], 0.75, "final vote and pins: one copy, outside the proof", COLOR["shared"])
         if not own:
             box(ax, X[0], 3.4, X[2] + W - X[0], 1.0, "one vote + next state", COLOR["shared"])
         ax.text(
@@ -535,7 +535,7 @@ def fig_idea():
         for x in X:
             line(ax, (x + W / 2, 4.85), (x + W / 2, 4.4))
         ax.set_xlim(0.2, 10.4)
-        ax.set_ylim(-0.2, 5.4)
+        ax.set_ylim(-0.55, 5.4)
         ax.axis("off")
         ax.set_title(
             (

@@ -31,7 +31,7 @@ Un chip triplicado guarda tres copias de su lógica y vota. Sacar lo repetido es
 | Watchdog | 1017 | cualquiera | 97,8 % | 23,9 µm |
 | RadLink-130 v5.2 | 9297 | cualquiera | 79,5 % | 29,4 µm |
 
-También se corrió sobre [un RISC-V triplicado público](examples/riscv/riscv.py) que no diseñamos (unas 27 000 celdas). Encontró una salida que viene de un solo núcleo, sin voto, y que un núcleo que falla no vuelve a coincidir con los otros.
+También se corrió sobre [un RISC-V triplicado público](examples/riscv/riscv.py) que no diseñamos (unas 27 000 celdas). Encontró una salida que viene de un solo núcleo, sin voto, y que nada trae de vuelta a un núcleo que falla, porque los núcleos no leen las instrucciones del control de recuperación.
 
 El resto queda listado con nombre: el tronco del árbol de reloj, un amplificador por pin, el voto final de cada salida y, en el RadLink-130, la memoria FIFO, que tiene su propio código corrector.
 
