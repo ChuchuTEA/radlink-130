@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
-// Da vuelta cada uno de los 153 registros, muchas veces y en momentos al azar. Las salidas tienen que seguir
-// iguales ciclo a ciclo a las de un watchdog de una sola rama al que no se le toca nada
+// Flips each of the 153 registers, many times and at random moments. The outputs have to stay equal, cycle by cycle, to
+// those of a watchdog with a single lane that nobody touches
 module tb_seu_wdt;
     reg clk = 0, rst_n = 0, en = 1, win = 0, kick = 0; reg [1:0] tsel = 0; always #5 clk = ~clk;
     wire [3:0] y, z;
@@ -21,7 +21,7 @@ module tb_seu_wdt;
             golpes = golpes + 1;
         end
         repeat (20) @(negedge clk);
-        $display("golpes=%0d errores=%0d avisados=%0d de %0d reinicios=%0d", golpes, errores, contados, golpes / 51 * 38, reinicios);
+        $display("flips=%0d errors=%0d reported=%0d of %0d resets=%0d", golpes, errores, contados, golpes / 51 * 38, reinicios);
         $display("%0s", (errores == 0 && contados == golpes / 51 * 38 && reinicios > 50) ? "PASS" : "FAIL"); $finish;
     end
 endmodule

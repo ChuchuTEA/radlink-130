@@ -17,7 +17,7 @@ Hasta la v5.1 cada bloque estaba triplicado, pero su resultado viajaba al bloque
 
 **Demostrado sin límite de ciclos:** con una rama cualquiera reemplazada por basura, el chip transmite lo mismo que uno sano. Lo mismo con una columna de la memoria perdida.
 
-Una revisión independiente comparó la v5.2 con la v5.1 durante 41 millones de ciclos, sin diferencias fuera del ciclo de atraso. También encontró esto, y ya está corregido:
+La v5.2 se comparó con la v5.1 durante @COS@ millones de ciclos con estímulo al azar, sin diferencias fuera del ciclo de atraso. (Antes decía 41 millones: el banco leía la semilla y no la usaba, así que repetía la misma secuencia. Está corregido.) Una revisión independiente encontró esto, y ya está corregido:
 
 | Defecto del borrador | Arreglo |
 |---|---|

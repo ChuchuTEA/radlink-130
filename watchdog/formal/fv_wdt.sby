@@ -1,18 +1,18 @@
 [tasks]
 func
 func_cover
-rama
-cura
+lane
+heal
 
 [options]
 func: mode prove
 func: depth 4
 func_cover: mode cover
 func_cover: depth 20
-rama: mode prove
-rama: depth 4
-cura: mode prove
-cura: depth 3
+lane: mode prove
+lane: depth 4
+heal: mode prove
+heal: depth 3
 
 [engines]
 smtbmc yices
@@ -21,8 +21,8 @@ smtbmc yices
 read -formal tmr_maj_v51.v wdt_lane.v fv_wdt.v
 func: prep -top fv_wdt_func
 func_cover: prep -top fv_wdt_func
-rama: prep -top fv_wdt_rama
-cura: prep -top fv_wdt_cura
+lane: prep -top fv_wdt_lane
+heal: prep -top fv_wdt_heal
 
 [files]
 ../../rtl/tmr_maj_v51.v

@@ -1,6 +1,6 @@
 {
  "top": "radlink_soc_v52_top",
- "cells": 9295,
+ "cells": 9297,
  "registers": 1025,
  "covered_percent": 79.5,
  "shared": {
@@ -13,10 +13,10 @@
  "lanes": [
   {
    "lane": "a",
-   "cells_in_lane": 2550,
+   "cells_in_lane": 2552,
    "registers": 1025,
    "agree_after_reset": 801,
-   "free_signals": 2550,
+   "free_signals": 2552,
    "outputs_unchanged": [
     "mbu_detected",
     "tx_busy",
@@ -93,7 +93,7 @@
     "u_lane_a._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 106.0
+   "seconds": 66.5
   },
   {
    "lane": "b",
@@ -177,7 +177,7 @@
     "gen_tmr.u_lane_b._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 92.5
+   "seconds": 66.4
   },
   {
    "lane": "c",
@@ -261,7 +261,7 @@
     "gen_tmr.u_lane_c._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 105.2
+   "seconds": 66.3
   }
  ],
  "verdict": "PASS"

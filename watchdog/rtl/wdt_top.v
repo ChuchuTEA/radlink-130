@@ -1,6 +1,6 @@
 `default_nettype none
 
-// Watchdog TMR - Chip completo. TMR=0 deja una sola rama, para medir el costo
+// Triplicated watchdog - whole chip. TMR=0 leaves a single lane, to measure the cost
 module wdt_top #(
     parameter integer TMR   = 1,
     parameter integer PRE_W = 5
@@ -8,13 +8,13 @@ module wdt_top #(
     input  wire       clk,
     input  wire       rst_n,
     input  wire       en,
-    input  wire       win,              // 1: un aviso demasiado temprano tambien es falla
-    input  wire [1:0] tsel,             // plazo: 16, 64, 256 o 1024 tics. Se lee con cada aviso
-    input  wire       kick,             // aviso de la computadora: cuenta el flanco de subida
+    input  wire       win,              // 1: a kick that comes too early is also a fault
+    input  wire [1:0] tsel,             // deadline: 16, 64, 256 or 1024 ticks, read with every kick
+    input  wire       kick,             // from the computer: the rising edge counts
     output wire       sys_rst_n,
     output wire       pwr_cut,
-    output wire       warn,             // paso 3/4 del plazo
-    output wire       seu               // una rama se desvio y fue corregida
+    output wire       warn,             // 3/4 of the deadline have passed
+    output wire       seu               // a lane disagreed and was corrected
 );
     localparam integer W = 33 + PRE_W;
     wire [5:0]   pins = {rst_n, en, win, tsel, kick};

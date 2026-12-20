@@ -44,7 +44,16 @@ def area(nl):
     return sum(a[c[0]] for c in nl.cells.values())
 
 
-def rtl_proof(task="rama", steps=4, solver="z3"):
+def pin_cone(nl):
+    """Cells between the last register and an output pin: the final vote and whatever follows it. An error there is never stored."""
+    out, todo = set(), [b for d in nl.ports.values() if d["direction"] == "output" for b in d["bits"]]
+    while todo:
+        n = nl.drv.get(todo.pop())
+        if n and n not in nl.ffs and n not in out: out.add(n); t, con, o = nl.cells[n]; todo += [b for p, b in con.items() if p not in o]
+    return out - set(nl.lane_of)
+
+
+def rtl_proof(task="lane", steps=4, solver="z3"):
     """watchdog/formal/fv_wdt.v on the RTL: base case and induction."""
     with tempfile.TemporaryDirectory() as d:
         yosys(f"read_verilog -formal -sv {WDT[0]} {WDT[1]} {ROOT}/watchdog/formal/fv_wdt.v; prep -top fv_wdt_{task}; async2sync; dffunmap; formalff -setundef -clk2ff -ff2anyinit; opt_clean; write_smt2 -wires p.smt2".replace("-formal -sv", "-formal"), d)
@@ -77,7 +86,7 @@ endmodule
     used = {c[0] for c in nl.cells.values()}; t = lib.read_text(); lib.write_text("\n".join(m[0] for m in re.finditer(r"^module (\S+?)\s*\(.*?^endmodule", t, re.S | re.M) if m[1].lstrip("\\") in used))
     subprocess.run(["iverilog", "-g2005", "-s", "tb", "-o", "tb", "tb.v", "lib.v"], cwd=d, check=True)
     bad = Counter(owner[int(x)] for x in re.findall(r"BAD (\d+)", subprocess.run(["vvp", "-n", "tb"], cwd=d, capture_output=True, text=True).stdout))
-    role = {n: f"lane {l.upper()}" for n, l in nl.lane_of.items()}; role.update({n: r for r, v in nl.shared().items() for n in v})
+    role = {n: f"lane {l.upper()}" for n, l in nl.lane_of.items()}; role.update({n: r for r, v in nl.shared().items() for n in v}); role.update({n: "output vote and buffers" for n in pin_cone(nl)})
     res = {}
     for i, c in enumerate(cells): a = res.setdefault(role[c], [0, 0]); a[0] += 1; a[1] += i in bad
     return {"cells": len(cells), "hits": rounds * k, "harmful_cells": len(bad), "by_role": {r: {"cells": a, "harmful": b} for r, (a, b) in sorted(res.items())}, "names": [cells[i] for i in bad]}
@@ -105,10 +114,10 @@ def fig_hits(rows):
     for y, (name, r) in enumerate(reversed(rows.items())):
         inner = sum(v["harmful"] for k, v in r["by_role"].items() if not k.startswith(("input", "output"))); tot = r["cells"]
         ax.barh(y, 100 * inner / tot, height=0.5, color="#257de0"); ax.text(100 * inner / tot + 0.8, y, f"{inner} of {tot} cells", va="center", fontsize=9)
-    ax.set_yticks(range(len(rows)), list(reversed(rows))); ax.set_xlim(0, 100); ax.set_xlabel("% of the cells where one wrong value, lasting one cycle, does harm (pins and final vote not counted)"); ax.tick_params(axis="y", length=0); ax.grid(axis="x", color=GRID); plt.show()
+    ax.set_yticks(range(len(rows)), list(reversed(rows))); ax.set_xlim(0, 100); ax.set_xlabel("% of the cells"); ax.set_title("Cells that do harm on their own: one wrong value, one clock cycle (pins and final vote not counted)", loc="left", fontsize=10.5); ax.tick_params(axis="y", length=0); ax.grid(axis="x", color=GRID); plt.show()
 
 
-def fig_layout(def_file, lef_files, nl, title="", ax=None, height=7.5):
+def fig_layout(def_file, lef_files, nl, title="", ax=None, height=7.5, legend=True):
     """Placed cells, read from the DEF that the flow wrote, coloured by the lane that lanecheck gave them."""
     box, die = lc.placement(def_file, lef_files); rect = {k: [] for k in COLOR}
     for n in nl.cells:
@@ -116,8 +125,20 @@ def fig_layout(def_file, lef_files, nl, title="", ax=None, height=7.5):
     W, H = die[2] - die[0], die[3] - die[1]
     if ax is None: fig, ax = plt.subplots(figsize=(height * W / H + 0.6, height))
     for k, v in rect.items(): ax.add_collection(PolyCollection(v, facecolor=COLOR[k], edgecolor="white", linewidth=0.15))
-    ax.add_patch(Rectangle((die[0], die[1]), W, H, fill=False, color="#c2c2c2")); ax.set_xlim(die[0] - 2, die[2] + 2); ax.set_ylim(die[1] - 2, die[3] + 2); ax.set_aspect("equal"); ax.set_xlabel("µm"); ax.set_title(title, loc="left", fontsize=11)
-    ax.legend([Rectangle((0, 0), 1, 1, color=COLOR[k]) for k in COLOR], ["lane A", "lane B", "lane C", "shared"], loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False); return ax
+    ax.add_patch(Rectangle((die[0], die[1]), W, H, fill=False, color="#c2c2c2")); ax.set_xlim(die[0] - 2, die[2] + 2); ax.set_ylim(die[1] - 2, die[3] + 2); ax.set_aspect("equal"); ax.set_xlabel("µm"); ax.set_ylabel("µm"); ax.set_title(title, loc="left", fontsize=11)
+    if legend: ax.legend([Rectangle((0, 0), 1, 1, color=COLOR[k]) for k in COLOR], ["lane A", "lane B", "lane C", "shared"], loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False)
+    return ax
+
+
+def before_and_after(before, after, lefs, limit=20):
+    """Two layouts side by side: (netlist, DEF) each. Cells of one lane closer than `limit` microns to another lane are circled."""
+    fig, axes = plt.subplots(1, 2, figsize=(12, 3.9))
+    for ax, (nl, d), name, last in zip(axes, (before, after), ("Before", "After"), (False, True)):
+        box = lc.placement(d, lefs)[0]; best, _ = lc.separation(nl, box, 40); near = lc.separation(nl, box, limit)[1]; moved = [n for n in near if not nl.tag.search(n)]
+        fig_layout(d, lefs, nl, f"{name}: closest cells of two lanes {best[0]:.1f} µm apart", ax, legend=last)
+        for n in moved: ax.plot((box[n][0] + box[n][2]) / 2, (box[n][1] + box[n][3]) / 2, "o", ms=11, mfc="none", mec="#191919", mew=1.2)
+        print(f"{name}: {len(moved)} buffers added by the tools sit less than {limit} µm from another lane (circled)" if moved else f"{name}: no cell of a lane is closer than {limit} µm to another lane")
+    plt.tight_layout(); plt.show()
 
 
 # ---- Simulation and waveforms ----
@@ -157,8 +178,7 @@ def glitch_demo(nets, cells, T=720):
             if s["sys_rst_n"][100:].count(0) > 200 and max(s["pwr_cut"][100:]) == 0: break
         out[label] = (c, nl.cells[c][0].split("__")[-1], s)
     (a, (ca, ta, sa)), (b, (cb, tb, sb)) = out.items()
-    wave({"kick": sb["kick"], "a": sa["sys_rst_n"], "b": sb["sys_rst_n"]}, [("kick", "kick (the computer is fine)", INK), ("a", f"sys_rst_n, {a}", "#257de0"), ("b", f"sys_rst_n, {b}", "#f47230")], [(T, f"one gate ({tb}) is wrong for one clock cycle")], "Same RTL, same hit")
-    return {k: v[:2] for k, v in out.items()}
+    wave({"kick": sb["kick"], "a": sa["sys_rst_n"], "b": sb["sys_rst_n"]}, [("kick", "kick (the computer is fine)", INK), ("a", f"sys_rst_n, {a}", "#257de0"), ("b", f"sys_rst_n, {b}", "#f47230")], [(T, f"one gate ({tb}) is wrong for one clock cycle")], "Same RTL, one wrong gate in each")
 
 
 def table(rows, head):
@@ -170,7 +190,7 @@ def table(rows, head):
 def report(nl, must, reset="rst_n=0", assume=None, solver="yices"):
     """lanecheck on an open netlist, as one row of a table."""
     sh = nl.shared(); lanes = [lc.check(nl, l, assume, reset, solver, must) for l in nl.lanes]; sp, role, _ = lc.shared_attack(nl, sh, lanes, solver=solver, must=must)
-    inner = [n for n in sp if not role[n].startswith(("input", "output"))]
+    cone = pin_cone(nl); inner = [n for n in sp if not role[n].startswith(("input", "output")) and n not in cone]
     ok = len(nl.lanes) == 3 and all(r["verdict"] == "PASS" for r in lanes)
-    return {"lanes": lanes, "lanes_found": len(nl.lanes), "covered": 100 * sum(1 for n in nl.cells if n in nl.lane_of) / len(nl.cells), "single_gates": inner, "pins_and_vote": [n for n in sp if n not in inner], "outputs": sp,
+    return {"lanes": lanes, "lanes_found": len(nl.lanes), "covered": 100 * sum(1 for n in nl.cells if n in nl.lane_of) / len(nl.cells), "single_gates": inner, "input_buffers": [n for n in sp if role[n].startswith("input") and n not in cone], "final_vote": [n for n in sp if n not in inner and not (role[n].startswith("input") and n not in cone)], "outputs": sp,
             "verdict": "NOT PROVEN" if not ok else f"FAIL: {len(inner)} single gates" if inner else "PASS"}

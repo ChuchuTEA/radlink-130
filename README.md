@@ -64,7 +64,7 @@ With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) and Python 
 
 ```bash
 python tools/tests/test_lanecheck.py      # the tool: 4 netlists and 15 traps
-python watchdog/run_wdt.py --mutantes     # the watchdog: tests, proofs and 13 deliberate bugs
+python watchdog/run_wdt.py --mutants      # the watchdog: tests, proofs and 13 deliberate bugs
 python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate bugs
 python gen/run_formal.py --only v52
 ```
