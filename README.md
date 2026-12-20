@@ -34,6 +34,7 @@ python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lan
 |---|---:|---|---:|---:|
 | Watchdog | 1,017 | any | 97.8% | 23.9 µm |
 | RadLink-130 v5.2 | 9,297 | any | 79.5% | 29.4 µm |
+| RadLink-130 v5.2, second layout (LibreLane) | 11,161 | any | 81.5% | 29.9 µm |
 
 We also ran it on [a public triplicated RISC-V](examples/riscv/riscv.py) that we did not design (about 27,000 cells). It found an output that comes from one core without a vote, and that nothing brings a failed core back, because the cores never read the instructions of the recovery controller.
 
@@ -72,7 +73,7 @@ python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate
 python gen/run_formal.py --only v52
 ```
 
-The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in about 15 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
+The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in 15 to 25 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
 
 ## Layout of the repository
 
