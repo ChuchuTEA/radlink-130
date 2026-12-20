@@ -190,8 +190,9 @@ class Netlist:
         return {**first, **rest}
 
     def assign_lanes(self):
-        """By name. A cell without a tag (buffers added by the tools) joins a lane if only that lane drives it or only that lane reads it,
-        unless its name matches --shared."""
+        """By name. A cell without a tag (buffers added by the tools) joins a lane if only that lane reads it or, failing that,
+        only that lane drives it, unless its name matches --shared. A repeater that takes the value of C to the vote of A is part
+        of A: if it fails, only A sees it."""
         self.lane_of = {n: m[1] for n in self.cells if (m := self.tag.search(n))}
         self.lanes = sorted(set(self.lane_of.values()))
         self.tagged = len(self.lane_of)
@@ -212,21 +213,31 @@ class Netlist:
             )
         self.drv, self.use = {b: n for b, n in drv.items() if n}, use
         ext = {b for p in self.ports.values() for b in p["bits"]}
-        changed = True
-        while changed:
-            changed = False
-            for n, (t, con, out) in self.cells.items():
-                if n in self.lane_of or (self.keep_shared and self.keep_shared.search(n)):
-                    continue
-                src = {self.lane(drv.get(b, "")) for p, b in con.items() if p not in out and isinstance(b, int)}
-                dst = {self.lane(u) for p in out for u in use[con[p]]} | (
-                    {None} if any(con[p] in ext for p in out) else set()
-                )
-                for s in (dst, src):
-                    if len(s) == 1 and None not in s:
-                        self.lane_of[n] = s.pop()
-                        changed = True
-                        break
+        loose = [n for n in self.cells if n not in self.lane_of]
+        if self.keep_shared:
+            loose = [n for n in loose if not self.keep_shared.search(n)]
+        drivers = lambda con, out: {
+            self.lane(drv.get(b, "")) for p, b in con.items() if p not in out and isinstance(b, int)
+        }
+        readers = lambda con, out: {None if con[p] in ext else self.lane(u) for p in out for u in use[con[p]] or [""]}
+        rule = (
+            readers  # who reads it decides. Who drives it is asked only when no other cell can be placed by its readers
+        )
+        while True:
+            found = {}
+            for n in loose:
+                t, con, out = self.cells[n]
+                s = rule(con, out)
+                if len(s) == 1 and None not in s:
+                    found[n] = s.pop()
+            self.lane_of.update(found)
+            loose = [n for n in loose if n not in found]
+            if found:
+                rule = readers
+            elif rule is readers:
+                rule = drivers
+            else:
+                break
 
     def shared(self):
         """Cells of no lane, by role."""

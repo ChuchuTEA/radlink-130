@@ -31,7 +31,7 @@ Un chip triplicado guarda tres copias de su lógica y vota. Sacar lo repetido es
 | Watchdog | 1017 | cualquiera | 97,8 % | 23,9 µm |
 | RadLink-130 v5.2 | 9297 | cualquiera | 79,5 % | 29,4 µm |
 
-También se corrió sobre [un RISC-V triplicado público](examples/riscv/riscv.py) que no diseñamos (27532 celdas). Encontró una salida que viene de un solo núcleo, sin voto, y que un núcleo que falla no vuelve a coincidir con los otros.
+También se corrió sobre [un RISC-V triplicado público](examples/riscv/riscv.py) que no diseñamos (unas 27 000 celdas). Encontró una salida que viene de un solo núcleo, sin voto, y que un núcleo que falla no vuelve a coincidir con los otros.
 
 El resto queda listado con nombre: el tronco del árbol de reloj, un amplificador por pin, el voto final de cada salida y, en el RadLink-130, la memoria FIFO, que tiene su propio código corrector.
 
@@ -68,7 +68,7 @@ python sim/run_v52.py --mutantes          # RadLink-130: pruebas y 23 errores a 
 python gen/run_formal.py --only v52
 ```
 
-El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en unos 20 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
+El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en unos 15 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
 
 ## Carpetas
 

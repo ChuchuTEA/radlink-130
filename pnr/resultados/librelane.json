@@ -42,19 +42,20 @@
   "nota": "sin repartir amplificadores en los cables largos"
  },
  "v5.2": {
-  "setup_ss": 1.584,
-  "setup_tt": 9.074,
-  "hold": 0.149,
-  "celdas": 16981,
+  "setup_ss": 1.276,
+  "setup_tt": 9.334,
+  "hold": 0.136,
+  "celdas": 16984,
   "area": 421509,
-  "cable": 908545,
-  "slew": 804,
-  "cap": 2,
+  "cable": 909662,
+  "slew": 806,
+  "cap": 3,
   "ant": 0,
   "magic": 0,
   "klayout": 0,
   "lvs": 0,
-  "nota": "con la orden de escritura corta y los amplificadores en la zona de su rama"
+  "sep": 29.9,
+  "nota": "corrida del 20 dic, la que se conserva. Una anterior con los mismos archivos dio +1,584 ns: el ruteo usa varios hilos y no se repite igual"
  },
  "v5.2_intento_2": {
   "setup_ss": -0.872,

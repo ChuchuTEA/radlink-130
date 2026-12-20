@@ -52,14 +52,14 @@ Un golpe en el reloj daña unas siete veces más que en una compuerta promedio, 
 
 | |v5.0|v5.1|v5.2|
 |---|---|---|---|
-| Setup, peor caso (ns) |1,45|1,89|1,58|
-| Setup, nominal (ns) |–|10,79|9,07|
-| Hold (ns) |–|0,18|0,15|
-| Celdas |11703|9318|16981|
+| Setup, peor caso (ns) |1,45|1,89|1,28|
+| Setup, nominal (ns) |–|10,79|9,33|
+| Hold (ns) |–|0,18|0,14|
+| Celdas |11703|9318|16984|
 | Área (µm²) |246067|242592|421509|
-| Cableado (µm) |564084|334734|908545|
-| Avisos de transición |3322|1446|804|
-| Avisos de capacitancia |18|10|2|
+| Cableado (µm) |564084|334734|909662|
+| Avisos de transición |3322|1446|806|
+| Avisos de capacitancia |18|10|3|
 | DRC, LVS y antenas |0|0|0|
 
-La v5.2 había empezado en −1,19 ns. La cerraron tres cambios: repartir amplificadores en los cables del voto, acortar la orden de escritura de la memoria y devolver cada amplificador a la zona de su rama.
+La v5.2 había empezado en −1,19 ns. La cerraron tres cambios: repartir amplificadores en los cables del voto, acortar la orden de escritura de la memoria y devolver cada amplificador a la zona de su rama. La corrida que se conserva es la del 20 de diciembre; otra igual dio +1,58 ns, porque el ruteo usa varios hilos y no se repite igual. Su circuito final está en `v5.2_librelane.nl.v.gz`, y la pérdida de una rama también se demostró ahí (`v5.2_librelane_rama.json`): las ramas quedan a 29,9 µm o más, contando los amplificadores.

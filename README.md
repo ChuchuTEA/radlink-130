@@ -35,7 +35,7 @@ python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lan
 | Watchdog | 1,017 | any | 97.8% | 23.9 µm |
 | RadLink-130 v5.2 | 9,297 | any | 79.5% | 29.4 µm |
 
-We also ran it on [a public triplicated RISC-V](examples/riscv/riscv.py) that we did not design (27,532 cells). It found an output that comes from one core without a vote, and that a core that fails never agrees with the others again.
+We also ran it on [a public triplicated RISC-V](examples/riscv/riscv.py) that we did not design (about 27,000 cells). It found an output that comes from one core without a vote, and that a core that fails never agrees with the others again.
 
 The rest is listed by name: the trunk of the clock tree, one buffer per pin, the final vote of each output and, in RadLink-130, the FIFO memory, which has its own error-correcting code.
 
@@ -72,7 +72,7 @@ python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate
 python gen/run_formal.py --only v52
 ```
 
-The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in about 20 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
+The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in about 15 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
 
 ## Layout of the repository
 

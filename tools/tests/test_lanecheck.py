@@ -133,5 +133,15 @@ d, near = lanecheck.separation(Two, {"x": (0, 17.0, 1, 19.72), "y": (0, 37.2, 1,
 ok = abs(d[0] - 17.48) < 1e-6 and near == {"x", "y"}
 bad += not ok
 print("PASS" if ok else "FAIL", "distance between two lanes ->", round(d[0], 2))
+# Two repeaters take a register of lane C to the vote of lane A. Both are part of A, whatever the order of the netlist
+text = """module t(input clk, input d, output o); wire qa, qb, qc, m1, m2, n;
+ BUF r1(.A(qc), .Y(m1)); BUF r2(.A(m1), .Y(m2)); MAJ3 u_lane_a_v(.A(qa), .B(qb), .C(m2), .Y(n)); DFF u_lane_a_r(.CK(clk), .D(n), .Q(qa));
+ DFF u_lane_b_r(.CK(clk), .D(d), .Q(qb)); DFF u_lane_c_r(.CK(clk), .D(d), .Q(qc)); MAJ3 v(.A(qa), .B(qb), .C(qc), .Y(o)); endmodule"""
+with tempfile.TemporaryDirectory() as tmp:
+    (Path(tmp) / "t.v").write_text(text)
+    nl = lanecheck.Netlist([Path(tmp) / "t.v"], [LIB], "t", r"u_lane_([abc])", tmp)
+ok = nl.lane("r1") == nl.lane("r2") == "a"
+bad += not ok
+print("PASS" if ok else "FAIL", "repeaters from lane C to lane A ->", nl.lane("r1"), nl.lane("r2"))
 print(f"{len(CASES)} netlists, {len(TRAPS)} traps, {len(HEALTHY)} healthy circuits")
 sys.exit(bool(bad))
