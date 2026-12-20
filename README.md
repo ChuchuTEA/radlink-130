@@ -10,21 +10,21 @@ Fault-tolerant chips for small satellites, from Verilog to GDS on the open SKY13
 |---|---|---|
 | [RadLink-130 v5.2](docs/datasheet.md) | Telemetry transmitter: SPI in, CCSDS symbols out | Laid out, 0 DRC / 0 LVS |
 | [Watchdog](watchdog/README.md) | Restarts a computer that stops answering | Laid out, every check at 0 |
-| [lanecheck](tools/README.md) | Proves on a netlist that one triplicated lane can be lost | Works on any single-clock design |
+| [lanecheck](tools/README.md) | Proves on a netlist that one triplicated lane can be lost | Works on standard-cell netlists with one clock |
 
 Not fabricated and not tested under radiation.
 
 ## Is verifying the RTL enough?
 
-A triplicated chip keeps three copies of its logic and votes. Synthesis is paid to remove redundancy, so the copies may not survive. This is the same watchdog, synthesised three ways. Every RTL proof passes in the three cases:
+A triplicated chip keeps three copies of its logic and votes. Removing redundancy is what synthesis does, so the copies may not survive. This is the same watchdog, synthesised three ways. Every RTL proof passes in the three cases:
 
-| What synthesis was told | Registers | Gates that can do harm on their own |
+| What synthesis was told | Registers | Gates that did harm on their own in simulation |
 |---|---:|---:|
 | Synthesise each lane on its own | 153 | 0 |
-| Keep the registers (the usual advice) | 153 | about 100 |
+| Keep only the registers | 153 | 105 of 550 |
 | Nothing | 50 | the chip is no longer triplicated |
 
-`lanecheck` asks the question on the netlist that goes to the fab: replace every output of one lane with arbitrary values, on every cycle, forever. Can a pin ever change?
+`lanecheck` asks the question on the gates, after place-and-route: replace every output of one lane with arbitrary values, on every cycle, forever. Can a pin ever change?
 
 ```bash
 python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lane_([abc])' --reset rst_n=0 --attack
@@ -33,7 +33,7 @@ python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lan
 | After place-and-route | Cells | Lanes that can be lost | Inside the claim | Closest cells of two lanes |
 |---|---:|---|---:|---:|
 | Watchdog | 1,017 | any | 97.8% | 23.9 µm |
-| RadLink-130 v5.2 | @CELDAS@ | any | @CUBIERTO@% | @DIST@ µm |
+| RadLink-130 v5.2 | 9,297 | any | 79.5% | 29.4 µm |
 
 The rest is listed by name: the trunk of the clock tree, one buffer per pin, the final vote of each output and, in RadLink-130, the FIFO memory, which has its own error-correcting code.
 
@@ -47,14 +47,14 @@ Each lane is a complete transmitter. It reads the registers of all three, takes 
 
 | Check (v5.2) | Result |
 |---|---|
-| Functional | 41/41 checks; 41 million cycles compared with v5.1 without a difference |
+| Functional | 41/41 checks; 28 million cycles compared with v5.1 without a difference |
 | Fault injection, RTL | 2,050 flips over all 1,025 flip-flops: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
-| Fault injection, routed netlist | @SEU@ |
-| Transient pulses, routed netlist | @SET@ |
+| Fault injection, routed netlist | 1,025 flips, one per flip-flop: 0 wrong outputs, 0 miscounted |
+| Transient pulses, routed netlist | 8,105 pulses, one per gate: 5 (0.06%) corrupt the current frame, all five in the final vote of `tx_valid` and its buffers, and all flagged by the chip. In v5.1: 0.5%, none flagged |
 | Formal, unbounded | One lane lost, at RTL and on the routed netlist; repair in one cycle; FIFO; TX chain |
 | Test quality | 23 deliberate bugs, 23 caught |
-| Setup at 50 MHz | @SS@ ns in the worst corner (ss, 100 °C, 1.60 V), @TT@ ns nominal |
-| DRC / LVS / antenna | @SIGN@ |
+| Setup at 50 MHz | +3.69 ns in the worst corner (ss, 100 °C, 1.60 V), +9.92 ns nominal |
+| DRC / LVS / antenna | 0 / 0 / 0 |
 
 What each version costs and the warnings that remain are in [pnr/resultados](pnr/resultados/README.md).
 

@@ -1,6 +1,6 @@
 # Cambios
 
-## v5.2 — 19 dic 2026
+## v5.2 — 20 dic 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
 
 Hasta la v5.1 cada bloque estaba triplicado, pero su resultado viajaba al bloque siguiente por un solo cable: un pulso ahí engañaba a las tres ramas. En la v5.2 cada rama es el transmisor entero. Vota por su cuenta todos los registros de las tres y calcula su próximo estado solo a partir de ese voto. Mismos pines y mismos comandos.
@@ -26,13 +26,14 @@ La v5.2 se comparó con la v5.1 durante @COS@ millones de ciclos con estímulo a
 | BIST_ECC con la FIFO vacía quedaba pendiente y contaba un golpe más tarde | Sin datos no hace nada, como en la v5.1 |
 | Dos pruebas no distinguían una trama dañada de varias | Casos nuevos, con tres errores a propósito que tienen que detectar |
 
-Para cerrar el layout hubo que cambiar tres cosas:
+El layout quedó cerrado: DRC, LVS y antenas en 0, +3,69 ns en el peor caso. Hubo que cambiar cuatro cosas:
 
 | Problema | Arreglo |
 |---|---|
 | La orden de escritura de la memoria esperaba a saber si la palabra seguía vigente, y cruzaba todo el chip: −0,87 ns en LibreLane | Ya no espera. Si la palabra salió, reescribirla no molesta, porque la próxima la pisa entera. Igual a la v5.1 ciclo a ciclo |
 | Los repetidores y amplificadores que agrega el flujo quedaban metidos en la zona de otra rama: 285 a menos de 20 µm | Paso nuevo, `pnr/local/lane_buffers.tcl`: cada uno vuelve a la zona de su rama |
 | La separación publicada solo medía las celdas con nombre de rama. **Vale también para la v5.1**: sus 20,7 µm no cuentan los amplificadores | `tools/lanecheck.py --def` mide todas |
+| Cinco antenas después del ruteo; volver a rutear creaba otras | `pnr/local/diodos_finales.py` y `.tcl`: un diodo junto a cada una y un tramo corto de cable, sin mover el resto |
 
 ## Herramientas y familia — 19 dic 2026
 - **`tools/lanecheck.py`**: demuestra sobre el circuito de compuertas, ya ruteado, que se puede perder una rama entera. Antes esa demostración solo existía para el código. Una revisión independiente encontró 15 formas de que aprobara un circuito malo; están corregidas y quedaron como pruebas (`tools/tests/traps`).

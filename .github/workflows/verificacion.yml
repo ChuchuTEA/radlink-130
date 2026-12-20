@@ -11,6 +11,6 @@ jobs:
       - name: lanecheck, con sus trampas
         run: python3 tools/tests/test_lanecheck.py
       - name: Watchdog, con sus errores a proposito
-        run: python3 watchdog/run_wdt.py --mutantes
+        run: python3 watchdog/run_wdt.py --mutants
       - name: Verificacion formal
         run: python3 gen/run_formal.py --only v52

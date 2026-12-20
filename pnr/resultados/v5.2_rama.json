@@ -1,5 +1,8 @@
 {
  "top": "radlink_soc_v52_top",
+ "netlist_sha256": [
+  "7586aee2b820d70317091531e17e174e08ba74f92a93324d5eb6f9eba43f508a"
+ ],
  "cells": 9297,
  "registers": 1025,
  "covered_percent": 79.5,
@@ -93,7 +96,7 @@
     "u_lane_a._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 66.5
+   "seconds": 72.0
   },
   {
    "lane": "b",
@@ -177,7 +180,7 @@
     "gen_tmr.u_lane_b._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 66.4
+   "seconds": 67.5
   },
   {
    "lane": "c",
@@ -261,7 +264,7 @@
     "gen_tmr.u_lane_c._5828_"
    ],
    "verdict": "PASS",
-   "seconds": 66.3
+   "seconds": 64.5
   }
  ],
  "verdict": "PASS"

@@ -18,7 +18,7 @@ Needs yosys and one of yices-smt2 / bitwuzla / z3. It refuses netlists it cannot
 clock gating, latches, inout or tri-state pins, floating nets. Limits: clock edges are ideal, all lanes sample the same
 input values, and no timing is modelled.
 """
-import argparse, json, re, shutil, subprocess, sys, tempfile, time
+import argparse, hashlib, json, re, shutil, subprocess, sys, tempfile, time
 from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
@@ -398,7 +398,7 @@ def main(argv=None):
         if a.def_file:
             best, near = separation(nl, placement(a.def_file, a.lef)[0], a.distance); moved = [n for n in near if not nl.tag.search(n)]
             print(f"  distance between lanes: " + (f"{best[0]:.1f} um at the closest point ({best[1]} - {best[2]}); {len(near)} cells closer than {a.distance:g} um, {len(moved)} of them buffers added by the tools" if best[1] else f"more than {a.distance:g} um"))
-        out = {"top": a.top, "cells": total, "registers": len(nl.ff), "covered_percent": round(100 * inlane / total, 1), "shared": {k: len(v) for k, v in sh.items()}, "lanes": []}
+        out = {"top": a.top, "netlist_sha256": [hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in a.netlist], "cells": total, "registers": len(nl.ff), "covered_percent": round(100 * inlane / total, 1), "shared": {k: len(v) for k, v in sh.items()}, "lanes": []}
         for l in ([a.only] if a.only else nl.lanes):
             r = check(nl, l, a.assume, a.reset, a.solver, a.must.split(",") if a.must else None); out["lanes"].append(r)
             print(f"\nlane {l} lost: {r['verdict']}   ({r['free_signals']} signals free, {r['invariants']} invariants, {r['rounds']} rounds, {r['seconds']} s)")

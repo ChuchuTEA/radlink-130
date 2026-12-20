@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import Rectangle
 
 ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT / "tools"))
 import lanecheck as lc
@@ -40,7 +40,7 @@ def netlist(path, top="wdt_top", lane=r"u_lane_([abc])", lib=None):
 
 def area(nl):
     """Sum of the cell areas in the Liberty file, in square microns."""
-    t = Path(nl.liberty[0]).read_text(); a = {m[1]: float(m[2]) for m in re.finditer(r'\n\s*cell \("?(\w+)"?\) \{.*?\n\s*area : ([\d.]+);', t, re.S)}
+    t = Path(nl.liberty[0]).read_text(); a = {m[1]: float(m[2]) for m in re.finditer(r'\n\s*cell \("?(\w+)"?\) \{.*?\n\s*area :\s*([\d.]+);', t, re.S)}
     return sum(a[c[0]] for c in nl.cells.values())
 
 
@@ -56,7 +56,7 @@ def pin_cone(nl):
 def rtl_proof(task="lane", steps=4, solver="z3"):
     """watchdog/formal/fv_wdt.v on the RTL: base case and induction."""
     with tempfile.TemporaryDirectory() as d:
-        yosys(f"read_verilog -formal -sv {WDT[0]} {WDT[1]} {ROOT}/watchdog/formal/fv_wdt.v; prep -top fv_wdt_{task}; async2sync; dffunmap; formalff -setundef -clk2ff -ff2anyinit; opt_clean; write_smt2 -wires p.smt2".replace("-formal -sv", "-formal"), d)
+        yosys(f"read_verilog -formal {WDT[0]} {WDT[1]} {ROOT}/watchdog/formal/fv_wdt.v; prep -top fv_wdt_{task}; async2sync; dffunmap; formalff -setundef -clk2ff -ff2anyinit; opt_clean; write_smt2 -wires p.smt2", d)
         ok = all("Status: PASSED" in subprocess.run(["yosys-smtbmc", "-s", solver, "--presat", *m, "-t", str(steps), "p.smt2"], cwd=d, capture_output=True, text=True).stdout for m in ((), ("-i",)))
     return "PASS" if ok else "FAIL"
 
@@ -108,11 +108,17 @@ def fig_cells(rows, title="Where the cells of each netlist are"):
     fig.legend([Rectangle((0, 0), 1, 1, color=COLOR[k]) for k in keys], ["lane A", "lane B", "lane C", "shared by the three"], loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False); ax.set_title(title, loc="left", fontsize=11, pad=8); plt.show()
 
 
+def harmful_in_logic(r):
+    """(cells that did harm, cells hit) in a result of hit_every_gate, without the input buffers and the final vote."""
+    logic = [v for k, v in r["by_role"].items() if not k.startswith(("input", "output"))]
+    return sum(v["harmful"] for v in logic), sum(v["cells"] for v in logic)
+
+
 def fig_hits(rows):
-    """rows: {label: result of hit_every_gate}. Cells that can do harm, out of all of them."""
+    """rows: {label: result of hit_every_gate}. Cells that did harm, out of all of them."""
     fig, ax = plt.subplots(figsize=(8, 0.55 * len(rows) + 1.1))
     for y, (name, r) in enumerate(reversed(rows.items())):
-        inner = sum(v["harmful"] for k, v in r["by_role"].items() if not k.startswith(("input", "output"))); tot = r["cells"]
+        inner, tot = harmful_in_logic(r)
         ax.barh(y, 100 * inner / tot, height=0.5, color="#257de0"); ax.text(100 * inner / tot + 0.8, y, f"{inner} of {tot} cells", va="center", fontsize=9)
     ax.set_yticks(range(len(rows)), list(reversed(rows))); ax.set_xlim(0, 100); ax.set_xlabel("% of the cells"); ax.set_title("Cells that do harm on their own: one wrong value, one clock cycle (pins and final vote not counted)", loc="left", fontsize=10.5); ax.tick_params(axis="y", length=0); ax.grid(axis="x", color=GRID); plt.show()
 
@@ -131,13 +137,15 @@ def fig_layout(def_file, lef_files, nl, title="", ax=None, height=7.5, legend=Tr
 
 
 def before_and_after(before, after, lefs, limit=20):
-    """Two layouts side by side: (netlist, DEF) each. Cells of one lane closer than `limit` microns to another lane are circled."""
+    """Two layouts side by side: (netlist, DEF) each. Added buffers closer than `limit` microns to another lane are circled."""
     fig, axes = plt.subplots(1, 2, figsize=(12, 3.9))
     for ax, (nl, d), name, last in zip(axes, (before, after), ("Before", "After"), (False, True)):
-        box = lc.placement(d, lefs)[0]; best, _ = lc.separation(nl, box, 40); near = lc.separation(nl, box, limit)[1]; moved = [n for n in near if not nl.tag.search(n)]
+        box = lc.placement(d, lefs)[0]; best, _ = lc.separation(nl, box, 40); near = lc.separation(nl, box, limit)[1]
+        added = [n for n in near if not nl.tag.search(n)]         # buffers: their names do not carry the lane
         fig_layout(d, lefs, nl, f"{name}: closest cells of two lanes {best[0]:.1f} µm apart", ax, legend=last)
-        for n in moved: ax.plot((box[n][0] + box[n][2]) / 2, (box[n][1] + box[n][3]) / 2, "o", ms=11, mfc="none", mec="#191919", mew=1.2)
-        print(f"{name}: {len(moved)} buffers added by the tools sit less than {limit} µm from another lane (circled)" if moved else f"{name}: no cell of a lane is closer than {limit} µm to another lane")
+        for n in added: ax.plot((box[n][0] + box[n][2]) / 2, (box[n][1] + box[n][3]) / 2, "o", ms=11, mfc="none", mec="#191919", mew=1.2)
+        if added: print(f"{name}: {len(added)} buffers added by the tools sit less than {limit} µm from another lane (circled)")
+        else: print(f"{name}: {len(near) or 'no'} cells of a lane are closer than {limit} µm to another lane")
     plt.tight_layout(); plt.show()
 
 

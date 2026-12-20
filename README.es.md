@@ -1,72 +1,89 @@
 # RadLink-130
 
-Transmisor de telemetría CCSDS tolerante a fallas para satélites pequeños, de Verilog a GDS en el proceso abierto SKY130 y solo con herramientas libres.
+Chips tolerantes a fallas para satélites pequeños, desde el Verilog hasta el GDS en el proceso abierto SKY130, y una herramienta que demuestra sobre las compuertas finales que pueden perder un tercio de su lógica.
 
-[English](README.md) · [Hoja de datos](docs/datasheet.md) · [Cambios](CHANGELOG.md) · [Cuaderno](notebook/RadLink130.ipynb) · [Informe](docs/Informe_RadLink-130.pdf)
+[English](README.md) · [Cuaderno del concurso](notebook/lanecheck.ipynb) · [Hoja de datos](docs/datasheet.md) · [Cambios](CHANGELOG.md) · [Informe técnico](docs/Informe_RadLink-130.pdf)
 
-![Layout de RadLink-130 v5.1](docs/layouts/v5.1.png)
+![Layout del RadLink-130 v5.2](docs/layouts/v5.2.png)
 
-**Estado:** la v5.1 está simulada, verificada y ruteada sin errores. La v5.2 (más abajo) tiene terminados el código y las demostraciones; su layout es preliminar. No está fabricado ni ensayado bajo radiación.
+| Parte | Qué es | Estado |
+|---|---|---|
+| [RadLink-130 v5.2](docs/datasheet.md) | Transmisor de telemetría: entra SPI, salen símbolos CCSDS | Con layout, 0 DRC / 0 LVS |
+| [Watchdog](watchdog/README.md) | Reinicia una computadora que dejó de responder | Con layout, todos los controles en 0 |
+| [lanecheck](tools/README.md) | Demuestra sobre el circuito de compuertas que se puede perder una rama triplicada | Sirve para circuitos de celdas estándar con un solo reloj |
 
-## Qué hace
+No está fabricado ni ensayado bajo radiación.
 
-Un host escribe bytes por SPI. El chip arma la trama y entrega pares de símbolos a un modulador externo:
+## ¿Alcanza con verificar el código?
 
-`SPI → FIFO (ECC) → ASM 1ACFFC1D + CRC-16 → aleatorizador → convolucional K=7, tasa 1/2`
+Un chip triplicado guarda tres copias de su lógica y vota. Sacar lo repetido es justamente el trabajo del sintetizador, así que las copias pueden no llegar al final. Este es el mismo watchdog, sintetizado de tres maneras. Las pruebas del código dan bien en los tres casos:
 
-Una partícula puede invertir un registro. Cada registro de control y de datos tiene tres copias que votan y se reparan en el ciclo siguiente. La FIFO guarda cada palabra con un código que corrige un bit y detecta dos, y un proceso de fondo reescribe las palabras dañadas.
+| Qué se le pidió al sintetizador | Registros | Compuertas que solas hicieron daño en la simulación |
+|---|---:|---:|
+| Sintetizar cada rama por separado | 153 | 0 |
+| Conservar solo los registros | 153 | 105 de 550 |
+| Nada | 50 | el chip dejó de estar triplicado |
 
-## Resultados (v5.1)
+`lanecheck` hace la pregunta sobre las compuertas, después del ruteo: se reemplazan todas las salidas de una rama por valores cualesquiera, en todos los ciclos, para siempre. ¿Puede cambiar algún pin?
 
-| Control | Resultado |
-|---|---|
-| Funcional | 28/28; 200 tramas al azar, 57 592 símbolos, 0 errados |
-| Golpes en el código | 1766 en los 883 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
-| Golpes en el circuito ruteado | 883 golpes, uno por flip-flop: 0 símbolos errados |
-| Pulsos en la lógica del circuito ruteado | 14 688 pulsos en 4896 compuertas: 71 (0,5 %) alteran la trama en curso; la siguiente siempre sale bien |
-| Formal, sin límite de ciclos | Reparación en un ciclo, integridad de la FIFO, telemetría, equivalencia de la cadena de salida |
-| Formal, acotada | Ritmo de los símbolos, 80 ciclos |
-| Calidad de las pruebas | 13 errores reintroducidos, 13 detectados |
-| Setup en el peor caso a 50 MHz (ss, 100 °C, 1,60 V) | +5,09 ns |
-| DRC / LVS / antenas | 0 / 0 / 0 |
-| Distancia entre copias de un registro | al menos 20,7 µm, de borde a borde |
+| Después del ruteo | Celdas | Ramas que se pueden perder | Dentro de la demostración | Celdas más cercanas de dos ramas |
+|---|---:|---|---:|---:|
+| Watchdog | 1017 | cualquiera | 97,8 % | 23,9 µm |
+| RadLink-130 v5.2 | 9297 | cualquiera | 79,5 % | 29,4 µm |
 
-Los tiempos, áreas y avisos eléctricos de cada versión están en [pnr/resultados](pnr/resultados/README.md).
+El resto queda listado con nombre: el tronco del árbol de reloj, un amplificador por pin, el voto final de cada salida y, en el RadLink-130, la memoria FIFO, que tiene su propio código corrector.
 
-## v5.2: perder una rama entera
+## RadLink-130
 
-En la v5.1 cada bloque tenía tres copias, pero el resultado de su voto llegaba al bloque siguiente por un solo cable. En la v5.2 cada rama es un transmisor completo: lee los registros de las tres, vota por su cuenta y calcula su próximo estado solo a partir de ese voto.
+El host escribe bytes por SPI. El chip arma la trama y entrega pares de símbolos para un modulador externo:
 
-**Demostrado, sin límite de ciclos:** si se reemplazan todas las salidas de una rama por valores arbitrarios, en todos los ciclos, el chip transmite lo mismo que uno sano ([`formal/fv_rama_v52.v`](formal/fv_rama_v52.v)). Lo mismo vale para una columna entera de la memoria ([`formal/fv_fifo_v52.v`](formal/fv_fifo_v52.v)).
+`SPI → FIFO (ECC) → ASM 1ACFFC1D + CRC-16 → aleatorizador → codificador convolucional K=7, tasa 1/2`
+
+Cada rama es un transmisor completo. Lee los registros de las tres, vota por su cuenta y calcula su próximo estado solo a partir de ese voto.
 
 | Control (v5.2) | Resultado |
 |---|---|
-| Funcional | 41/41; mismos pines que la v5.1, un ciclo más tarde |
-| Golpes en el código | 2050 en los 1025 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
-| Golpes en el circuito de compuertas | 1025 golpes: 0 símbolos errados |
-| Pulsos en la lógica | 7986 pulsos, uno por compuerta: 5 (0,06 %) alteran la trama en curso, los cinco en los pines de salida y los cinco avisados por el chip. v5.1: 0,5 %, sin aviso |
+| Funcional | 41/41; 28 millones de ciclos comparados con la v5.1 sin diferencias |
+| Golpes en el código | 2050 sobre los 1025 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
+| Golpes en el circuito ruteado | 1025 golpes, uno por flip-flop: 0 salidas mal, 0 mal contados |
+| Pulsos en el circuito ruteado | 8105 pulsos, uno por compuerta: 5 (0,06 %) alteran la trama en curso, los cinco en el voto final de `tx_valid` y sus amplificadores, y los cinco avisados por el chip. En la v5.1: 0,5 %, sin aviso |
+| Formal, sin límite de ciclos | Una rama perdida, en el código y en el circuito ruteado; reparación en un ciclo; FIFO; cadena de transmisión |
 | Calidad de las pruebas | 23 errores a propósito, 23 detectados |
-| Layout | Preliminar. Todavía no cumple todas las reglas: ver [pnr/resultados](pnr/resultados/README.md) |
+| Setup a 50 MHz | +3,69 ns en el peor caso (ss, 100 °C, 1,60 V), +9,92 ns en el nominal |
+| DRC / LVS / antenas | 0 / 0 / 0 |
+
+Lo que cuesta cada versión y los avisos que quedan están en [pnr/resultados](pnr/resultados/README.md).
 
 ## Cómo correrlo
 
 Con [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) y Python 3.10 o posterior:
 
 ```bash
-python sim/run_v52.py              # pruebas, un golpe en cada flip-flop y receptor en Python
-python sim/run_v52.py --mutantes   # mete 23 errores, uno por vez, y comprueba que se detecten
+python tools/tests/test_lanecheck.py      # la herramienta: 4 circuitos y 15 trampas
+python watchdog/run_wdt.py --mutants      # el watchdog: pruebas, demostraciones y 13 errores a propósito
+python sim/run_v52.py --mutantes          # RadLink-130: pruebas y 23 errores a propósito
 python gen/run_formal.py --only v52
 ```
 
-Flujo físico en Linux: `bash pnr/local/setup.sh`.
+El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en unos 15 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
+
+## Carpetas
+
+| Carpeta | Contenido |
+|---|---|
+| `tools/` | lanecheck y sus pruebas |
+| `watchdog/` | Código, pruebas, demostraciones y layout del watchdog |
+| `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. Los archivos terminados en `_v52` son la versión vigente |
+| `pnr/` | Colocación y ruteo: colocador de ramas, amplificadores a su rama, medidas |
+| `notebook/`, `docs/` | Cuaderno del concurso; hoja de datos, layouts, informe |
 
 ## Límites
 
-- Quedan puntos únicos: el árbol de reloj, el voto final de cada pin de salida y los buffers de los pines en la v5.2, y además los votos de salida de cada bloque en la v5.1. Los pulsos en el reloj no se estudiaron.
-- Dos golpes en copias distintas del mismo registro y en el mismo ciclo vencen a cualquier voto por mayoría.
-- No se estudiaron el latch-up ni la dosis total.
-- Las tramas de largo fijo y de relleno quedan a cargo del host.
+- Quedan puntos únicos: el tronco del reloj, el voto final de cada pin de salida y los amplificadores de los pines. No se estudiaron pulsos en el árbol de reloj.
+- Dos golpes en ramas distintas en el mismo ciclo vencen a cualquier voto por mayoría.
+- No se estudiaron latch-up ni dosis total.
+- Triplicar es caro: el watchdog ocupa 5 veces el área de celdas de una sola rama.
 
 ## Créditos
 
-Diseño de Tomás Ezequiel Arancibia, [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. El código se escribió y revisó con ayuda de asistentes de IA (Gemini en las versiones 1 a 5.0; Claude en la revisión, la 5.1 y la 5.2). Licencia Apache-2.0.
+Diseño de Tomás Ezequiel Arancibia, Universidad Nacional de San Luis y [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. Asistentes de IA (Gemini en v1 a v5.0; Claude en la revisión, la v5.1, la v5.2, el watchdog y lanecheck) ayudaron a escribir y revisar el código. Licencia Apache-2.0.
