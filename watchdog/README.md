@@ -27,4 +27,4 @@ python watchdog/run_wdt.py --mutants     # tests, fault injection, proofs and 13
 python watchdog/pnr/run_wdt.py            # RTL to GDS in LibreLane
 ```
 
-`results/` holds the layout made with `pnr/local` (1,017 cells, +11.47 ns of setup slack at 50 MHz in the slowest corner): GDS, DEF, netlist and metrics. The notebook makes it again with LibreLane 3.0.19 and gets 1,034 cells and +9.61 ns. `results/before` is the first layout, whose buffers sat inside other lanes.
+`results/` holds the layout made with `pnr/local` (1,017 cells, +11.47 ns of setup slack at 50 MHz in the slowest corner): GDS, DEF, netlist and metrics. The notebook makes it again with LibreLane 3.0.19 and gets 1,075 cells and +9.91 ns. `results/before` is the first layout, whose buffers sat inside other lanes.

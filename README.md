@@ -21,7 +21,7 @@ A triplicated chip keeps three copies of its logic and votes. Removing redundanc
 | What synthesis was told | Registers | Gates that did harm on their own in simulation |
 |---|---:|---:|
 | Synthesise each lane on its own | 153 | 0 |
-| Keep only the registers | 153 | 105 of 550 |
+| Keep only the registers | 153 | 100 of 572 |
 | Nothing | 50 | the chip is no longer triplicated |
 
 `lanecheck` asks the question on the gates, after place-and-route: replace every output of one lane with arbitrary values, on every cycle, forever. Can a pin ever change?
@@ -47,7 +47,7 @@ Each lane is a complete transmitter. It reads the registers of all three, takes 
 
 | Check (v5.2) | Result |
 |---|---|
-| Functional | 41/41 checks; 11 million cycles compared with v5.1 without a difference |
+| Functional | 41/41 checks; 26 million cycles compared with v5.1 without a difference |
 | Fault injection, RTL | 2,050 flips over all 1,025 flip-flops: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
 | Fault injection, routed netlist | 1,025 flips, one per flip-flop: 0 wrong outputs, 0 miscounted |
 | Transient pulses, routed netlist | 8,105 pulses, one per gate: 5 (0.06%) corrupt the current frame, all five in the final vote of `tx_valid` and its buffers, and all flagged by the chip. In v5.1: 0.5%, none flagged |
@@ -69,7 +69,7 @@ python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate
 python gen/run_formal.py --only v52
 ```
 
-The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in about 15 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
+The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in about 20 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
 
 ## Layout of the repository
 

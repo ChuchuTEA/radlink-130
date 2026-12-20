@@ -72,13 +72,14 @@
   "nota": "no cierra a 50 MHz en el peor caso; camino de escritura de la memoria"
  },
  "watchdog": {
-  "setup_ss": 9.61,
-  "hold": 0.15,
-  "area": 52104,
+  "setup_ss": 9.91,
+  "hold": 0.2,
+  "area": 52086,
   "slew": 0,
   "ant": 0,
   "magic": 0,
   "klayout": 0,
-  "lvs": 0
+  "lvs": 0,
+  "celdas": 1075
  }
 }

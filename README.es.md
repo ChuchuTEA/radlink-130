@@ -21,7 +21,7 @@ Un chip triplicado guarda tres copias de su lógica y vota. Sacar lo repetido es
 | Qué se le pidió al sintetizador | Registros | Compuertas que solas hicieron daño en la simulación |
 |---|---:|---:|
 | Sintetizar cada rama por separado | 153 | 0 |
-| Conservar solo los registros | 153 | 105 de 550 |
+| Conservar solo los registros | 153 | 100 de 572 |
 | Nada | 50 | el chip dejó de estar triplicado |
 
 `lanecheck` hace la pregunta sobre las compuertas, después del ruteo: se reemplazan todas las salidas de una rama por valores cualesquiera, en todos los ciclos, para siempre. ¿Puede cambiar algún pin?
@@ -43,7 +43,7 @@ Cada rama es un transmisor completo. Lee los registros de las tres, vota por su 
 
 | Control (v5.2) | Resultado |
 |---|---|
-| Funcional | 41/41; 11 millones de ciclos comparados con la v5.1 sin diferencias |
+| Funcional | 41/41; 26 millones de ciclos comparados con la v5.1 sin diferencias |
 | Golpes en el código | 2050 sobre los 1025 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
 | Golpes en el circuito ruteado | 1025 golpes, uno por flip-flop: 0 salidas mal, 0 mal contados |
 | Pulsos en el circuito ruteado | 8105 pulsos, uno por compuerta: 5 (0,06 %) alteran la trama en curso, los cinco en el voto final de `tx_valid` y sus amplificadores, y los cinco avisados por el chip. En la v5.1: 0,5 %, sin aviso |
@@ -65,7 +65,7 @@ python sim/run_v52.py --mutantes          # RadLink-130: pruebas y 23 errores a 
 python gen/run_formal.py --only v52
 ```
 
-El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en unos 15 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
+El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en unos 20 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
 
 ## Carpetas
 

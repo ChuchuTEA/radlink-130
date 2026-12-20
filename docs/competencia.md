@@ -47,7 +47,7 @@ No decir "primero", "rad-hard" ni "sobrevive a una tormenta solar".
 - [x] Que acepte el Verilog de otra persona
 - [x] Una celda para romper una rama a mano y ver qué pasa
 - [x] Comparación con trabajos previos
-- [x] Correrlo desde cero en Colab en menos de 20 minutos
+- [x] Correrlo desde cero en Colab: unos 20 minutos (20 dic)
 - [ ] Revisar herramientas comerciales, BL-TMR (BYU), IEEE Xplore y patentes
 - [ ] Que lo lea alguien de afuera: un profesor o un compañero
 - [ ] Probar `lanecheck` con un diseño triplicado de otro autor
