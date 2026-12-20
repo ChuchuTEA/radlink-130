@@ -73,7 +73,7 @@ python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate
 python gen/run_formal.py --only v52
 ```
 
-The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in 15 to 25 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
+The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in 15 to 30 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
 
 ## Layout of the repository
 

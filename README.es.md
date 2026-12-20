@@ -69,7 +69,7 @@ python sim/run_v52.py --mutantes          # RadLink-130: pruebas y 23 errores a 
 python gen/run_formal.py --only v52
 ```
 
-El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en 15 a 25 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
+El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en 15 a 30 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
 
 ## Carpetas
 
