@@ -45,7 +45,7 @@ def pasos():
         if s.id == "OpenROAD.GlobalPlacement":
             yield RegionesV52
         yield s
-        if s.id == "OpenROAD.ResizerTimingPostCTS":
+        if s.id in ("OpenROAD.RepairDesignPostGPL", "OpenROAD.ResizerTimingPostCTS"):
             yield Amplificadores
         if s.id == "OpenROAD.RepairDesignPostGRT":         # agrega repetidores: se acomodan y se vuelve a planear el ruteo
             yield from (Amplificadores, ruteo)

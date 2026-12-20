@@ -38,7 +38,10 @@ while {$again} {
     }
     set loose $rest
 }
-set moved 0; set shared 0; set far 0.0
+# Con LibreLane las ramas son regiones y el colocador saca de ellas a toda celda ajena: cada amplificador entra al grupo de su rama
+foreach g [$block getGroups] { foreach l {a b c} { if {[string match "*lane_${l}_grp" [$g getName]]} { set grupo($l) $g } } }
+if {[info exists grupo(a)]} { foreach m $mine { $grupo([lindex $m 1]) addInst [lindex $m 0] } }
+set moved 0; set far 0.0
 set top [expr {int($y0 + $h * $::env(LANE_TOP))}]
 foreach m $mine {
     lassign $m i l

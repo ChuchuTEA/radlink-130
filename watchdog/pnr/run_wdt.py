@@ -25,7 +25,7 @@ class LaneBuffers(LaneRegions):
 
 
 class LaneFlow(Classic):
-    Steps = [p for s in Classic.Steps for p in ([LaneRegions, s] if s.id == "OpenROAD.GlobalPlacement" else [s, LaneBuffers] if s.id == "OpenROAD.ResizerTimingPostCTS" else [s])]
+    Steps = [p for s in Classic.Steps for p in ([LaneRegions, s] if s.id == "OpenROAD.GlobalPlacement" else [s, LaneBuffers] if s.id in ("OpenROAD.RepairDesignPostGPL", "OpenROAD.ResizerTimingPostCTS") else [s])]
 
 
 def config():
