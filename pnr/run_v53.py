@@ -17,7 +17,8 @@ from parts_flow import run
 HERE = Path(__file__).resolve().parent
 # The wires come out slower than the estimate from which the repair steps work, so they are asked for some margin
 SETTINGS = dict(PL_RESIZER_SETUP_SLACK_MARGIN=3, PL_RESIZER_HOLD_SLACK_MARGIN=0.25, DESIGN_REPAIR_MAX_SLEW_PCT=60, DESIGN_REPAIR_MAX_CAP_PCT=60,
-                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=50, GRT_DESIGN_REPAIR_MAX_CAP_PCT=50, DRT_ANTENNA_REPAIR_ITERS=10)
+                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=50, GRT_DESIGN_REPAIR_MAX_CAP_PCT=50, DRT_ANTENNA_REPAIR_ITERS=10,
+                GRT_ALLOW_CONGESTION=True)               # the detailed router solves what little is left
 
 
 def v53(work="run_v53", settings="{}", pdk_root=None, to=None):
