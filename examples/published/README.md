@@ -1,6 +1,6 @@
 # Five published chips whose copies are gone
 
-Other people designed these chips, triplicated part of them, and published the Verilog and the final gates. That is why this check was possible, and it takes some courage. The Verilog of the five is right. Synthesis removes what is repeated, and in the five it removed copies without a warning.
+Other people designed these chips, triplicated part of them, and published the Verilog and the final gates. That is why this check was possible, and it takes some courage. In the Verilog of the five the copies are there, and they do their work. Synthesis removes what is repeated, and in the five it removed copies without a warning.
 
 | Chip | Triplicated in the Verilog | In the published gates | One wrong bit in the Verilog | The same bit in the gates |
 |---|---|---|---|---|

@@ -50,7 +50,8 @@ A *part* is a lane of a triplicated chip (`--lane`) or any other piece that is m
 
 On the final netlist of the [watchdog](../watchdog) you can check it without trusting it. Icarus Verilog makes each of the 1,044 cells wrong for one cycle, clock buffers too, at eight moments. Six do harm, and they are the six that `lanecheck` had listed.
 
-- [`examples/published`](../examples/published): five triplicated chips that others published, and that lost copies in synthesis.
+- [`examples/published`](../examples/published): five triplicated chips that others published and that lost copies in synthesis, and two that kept them.
+- [`examples/voters`](../examples/voters/voters.py): what a `GLITCH` is, with transistors. Two healthy lanes agree, and a published voter still lets the lost one through.
 - [`examples/riscv`](../examples/riscv/riscv.py): a public RISC-V with three cores, 27,000 cells and both clock edges.
 
 ## Limits
