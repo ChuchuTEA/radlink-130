@@ -15,15 +15,18 @@ The watchdog, not RadLink. It has the same three lanes, three samplers and separ
 | `tt/test`, cocotb, the four tests that would be repeated on the bench | pass. With any lane broken, by noise or by a stopped clock, the triplicated one is never wrong and resets the computer in the same cycle. The ordinary one is low for 3 033 cycles when it should be high |
 | Synthesis with the cells of IHP sg13cmos5l | 2 124 cells, 31 049 µm². A 1x2 tile has 62 620 |
 | `lanecheck` on that netlist | any one of the parts can be lost, clock included |
-| Layout in a 1x2 tile of SKY130, with the pins and the settings of Tiny Tapeout and an unmodified OpenLane 2 | 0 DRC and 0 LVS errors, +3.70 ns of setup at 50 MHz in the slowest corner (the board uses 32 kHz), 4 nets with antenna warnings |
-| `lanecheck` on that layout | the same result, 1 672 cells |
+| Layout in SKY130, same size of tile, with an unmodified OpenLane 2 | 0 DRC and 0 LVS errors, +3.70 ns of setup at 50 MHz in the slowest corner (the board uses 32 kHz), 4 nets with antenna warnings |
+| Layout in IHP sg13cmos5l, with the public action of Tiny Tapeout for the 27a run, unchanged ([`tt.yml`](../.github/workflows/tt.yml)) | It fits: 71 % full. 0 DRC, LVS and antenna errors, +4.44 ns of setup at 50 MHz in the slowest corner. Their precheck passes, and so do the four tests on the final gates |
+| `lanecheck` on the two layouts | any one of the parts can be lost, with any value at any time. In SKY130, clock included. In IHP, 8 of the 108 clock cells are shared |
 
-In the tile the three lanes are mixed: the standard flow does not keep them apart. That makes no difference on the bench, where the faults come from switches. Under a beam it would, so a chip for that test needs the regions of [`watchdog/pnr`](../watchdog/pnr).
+<img src="ihp/tile.png" width="620">
 
-The layout in IHP has not been made here. Tiny Tapeout makes it in a GitHub action when the project gets its own repository. Its clock tree has to go through `lanecheck` again before sending anything:
+**The 8 cells in red are the news.** The standard flow puts a common trunk before the trees of the parts, and one wrong edge there may reach them all. On the bench it makes no difference: the switches stop the clock of a lane after that trunk. Under a beam it would, and the lanes are also closer to each other than 20 µm, so a chip for that test needs the boxes and the trees of [`watchdog/pnr`](../watchdog/pnr).
+
+[`ihp/`](ihp) has the netlist, the metrics and the output of `lanecheck`. To repeat it on any other layout of the tile:
 
 ```
-python tools/lanecheck.py <netlist of the action> --liberty sg13cmos5l_stdcell_typ_1p20V_25C.lib --top tt_um_chuchutea_lost_lane \
+python tools/lanecheck.py <netlist> --liberty sg13cmos5l_stdcell_typ_1p20V_25C.lib --top tt_um_chuchutea_lost_lane \
     --reset rst_n=0 --part 'u_(smp_[abc])\b' --part 'u_(single|smp_single)\b' --tie 'ui_in[5]=0' --tie 'ui_in[6]=0' --tie 'ui_in[7]=0' \
     --must 'uo_out[0],uo_out[1],uo_out[2]' --attack
 ```
@@ -53,7 +56,7 @@ None of these chips would arrive before the VLSI Symposium of June 2027.
 
 1. Decide if it is worth the money. A student team or the university may share a board.
 2. Ask Tiny Tapeout by mail if the IHP chips can be sent to Argentina. The [loan terms of April 2025](https://tinytapeout.com/ihp-loan-terms) limited those of the first runs to the European Union and Switzerland.
-3. Create a repository from their [IHP template](https://github.com/TinyTapeout/ttihp-verilog-template), copy `tt/` over it, and wait for the three actions to be green.
+3. Create a repository from their [IHP template](https://github.com/TinyTapeout/ttihp-verilog-template), copy `tt/` over it, and wait for the actions to be green, as they are here.
 4. Register, accept the terms and pay. The reservations of IHP 27a expire on 1 March 2027.
 
 ## On the bench

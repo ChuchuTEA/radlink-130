@@ -26,7 +26,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Can it lose any of its parts?
         run: |
-          LIB=$(find -L "$PDK_ROOT" /home/runner/pdk -name "sg13cmos5l_stdcell_typ_1p20V_25C.lib" 2>/dev/null | head -1); echo "$LIB"
+          set -o pipefail; LIB=$(find -L ~/.ciel -name sg13cmos5l_stdcell_typ_1p20V_25C.lib -print -quit)
           python3 /tmp/lanecheck.py runs/wokwi/final/nl/*.nl.v --liberty "$LIB" --top tt_um_chuchutea_lost_lane \
             --reset rst_n=0 --part 'u_(smp_[abc])\b' --part 'u_(single|smp_single)\b' --tie 'ui_in[5]=0' --tie 'ui_in[6]=0' --tie 'ui_in[7]=0' \
             --must 'uo_out[0],uo_out[1],uo_out[2]' --attack --json lanecheck.json | tee lanecheck.txt
@@ -58,7 +58,7 @@ jobs:
           path: all
       - name: Results, to a branch of their own
         run: |
-          mkdir r && cp -r all/tt_submission all/precheck_reports all/lanecheck all/gatelevel_test_results r/ 2>/dev/null || true
+          mkdir r && cp -r all/gds_render all/tt_submission all/precheck_reports all/lanecheck all/gatelevel_test_results r/ 2>/dev/null || true
           (cd all/GDS_logs/runs/wokwi && mkdir -p ../../../../r/final && cp final/metrics.* ../../../../r/final/ && for f in final/nl/*.v final/def/*.def; do gzip -9 -c $f > ../../../../r/final/$(basename $f).gz; done
            tar -czf ../../../../r/reports.tar.gz $(find . \( -name "*.log" -o -name "*.rpt" \) -size -3M)) || true
           find r -size +20M -delete; du -sh r
