@@ -82,7 +82,7 @@ def hits(netlist, rounds=8):
     if (bad) $display("BAD %0d", i); end end
   $finish; end
 endmodule""")
-    names, count = list(cells), defaultdict(int)
+    names, count = [c.lstrip("\\") for c in cells], defaultdict(int)
     for i in re.findall(r"BAD (\d+)", out):
         count[names[int(i)]] += 1
     return dict(count), n

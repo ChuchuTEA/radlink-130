@@ -1,9 +1,9 @@
 {
  "top": "wdt_top",
  "netlist_sha256": [
-  "4f9673972e3b82dd6abcbc79c18a0aaa172ab53e1fa6d2a8491b784bc6fa8e4e"
+  "3eb169e4979956df52f85ca877bf06066ac98ef9e8fa63f416c63f22d2c732f7"
  ],
- "cells": 1044,
+ "cells": 1031,
  "registers": 156,
  "covered_percent": 99.2,
  "shared": {
@@ -16,15 +16,15 @@
  ],
  "lanes_merged": [],
  "registers_without_copies": [],
- "clock_cells": 30,
+ "clock_cells": 42,
  "clock_cells_in_no_part": 0,
  "clock_cells_that_feed_other_parts": {},
  "parts": [
   {
    "part": "a",
-   "cells": 328,
+   "cells": 325,
    "registers": 45,
-   "free_signals": 328,
+   "free_signals": 325,
    "rounds": 3,
    "moving": {
     "never_change": [
@@ -47,8 +47,8 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_b._893_",
-    "gen_tmr.u_lane_c._893_",
+    "gen_tmr.u_lane_b._431_",
+    "gen_tmr.u_lane_c._431_",
     "u_smp_a._0_"
    ],
    "invariants": 215,
@@ -62,13 +62,13 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "part": "b",
-   "cells": 330,
+   "cells": 325,
    "registers": 45,
-   "free_signals": 330,
+   "free_signals": 325,
    "rounds": 3,
    "moving": {
     "never_change": [
@@ -91,9 +91,9 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_c._893_",
+    "gen_tmr.u_lane_c._431_",
     "gen_tmr.u_smp_b._0_",
-    "u_lane_a._893_"
+    "u_lane_a._431_"
    ],
    "invariants": 215,
    "heals_after_cycles": {
@@ -106,13 +106,13 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "part": "c",
-   "cells": 331,
+   "cells": 326,
    "registers": 45,
-   "free_signals": 331,
+   "free_signals": 326,
    "rounds": 3,
    "moving": {
     "never_change": [
@@ -135,9 +135,9 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_b._893_",
+    "gen_tmr.u_lane_b._431_",
     "gen_tmr.u_smp_c._0_",
-    "u_lane_a._893_"
+    "u_lane_a._431_"
    ],
    "invariants": 215,
    "heals_after_cycles": {
@@ -150,13 +150,13 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.2
+   "seconds": 0.1
   },
   {
    "part": "smp_a",
-   "cells": 17,
+   "cells": 14,
    "registers": 7,
-   "free_signals": 17,
+   "free_signals": 14,
    "rounds": 2,
    "moving": {
     "never_change": [
@@ -179,9 +179,9 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_b._893_",
-    "gen_tmr.u_lane_c._893_",
-    "u_lane_a._893_"
+    "gen_tmr.u_lane_b._431_",
+    "gen_tmr.u_lane_c._431_",
+    "u_lane_a._431_"
    ],
    "invariants": 253,
    "dead_since_power_on": true,
@@ -192,9 +192,9 @@
   },
   {
    "part": "smp_b",
-   "cells": 17,
+   "cells": 18,
    "registers": 7,
-   "free_signals": 17,
+   "free_signals": 18,
    "rounds": 2,
    "moving": {
     "never_change": [
@@ -217,9 +217,9 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_b._893_",
-    "gen_tmr.u_lane_c._893_",
-    "u_lane_a._893_"
+    "gen_tmr.u_lane_b._431_",
+    "gen_tmr.u_lane_c._431_",
+    "u_lane_a._431_"
    ],
    "invariants": 253,
    "dead_since_power_on": true,
@@ -230,9 +230,9 @@
   },
   {
    "part": "smp_c",
-   "cells": 13,
+   "cells": 15,
    "registers": 7,
-   "free_signals": 13,
+   "free_signals": 15,
    "rounds": 2,
    "moving": {
     "never_change": [
@@ -255,9 +255,9 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_b._893_",
-    "gen_tmr.u_lane_c._893_",
-    "u_lane_a._893_"
+    "gen_tmr.u_lane_b._431_",
+    "gen_tmr.u_lane_c._431_",
+    "u_lane_a._431_"
    ],
    "invariants": 253,
    "dead_since_power_on": true,
@@ -280,7 +280,7 @@
    "lasts": false
   },
   "gen_tmr.u_pad_vote.gen_bit[2].u_maj": {
-   "cell": "sky130_fd_sc_hd__maj3_1",
+   "cell": "sky130_fd_sc_hd__maj3_2",
    "role": "output vote and buffers",
    "outputs": [
     "pwr_cut"
@@ -288,7 +288,7 @@
    "lasts": false
   },
   "gen_tmr.u_pad_vote.gen_bit[3].u_maj": {
-   "cell": "sky130_fd_sc_hd__maj3_1",
+   "cell": "sky130_fd_sc_hd__maj3_2",
    "role": "output vote and buffers",
    "outputs": [
     "sys_rst_n"
@@ -296,7 +296,7 @@
    "lasts": false
   },
   "output1": {
-   "cell": "sky130_fd_sc_hd__clkbuf_4",
+   "cell": "sky130_fd_sc_hd__clkbuf_2",
    "role": "output vote and buffers",
    "outputs": [
     "pwr_cut"
@@ -304,7 +304,7 @@
    "lasts": false
   },
   "output3": {
-   "cell": "sky130_fd_sc_hd__clkbuf_4",
+   "cell": "sky130_fd_sc_hd__clkbuf_2",
    "role": "output vote and buffers",
    "outputs": [
     "sys_rst_n"
@@ -312,7 +312,7 @@
    "lasts": false
   },
   "output4": {
-   "cell": "sky130_fd_sc_hd__clkbuf_4",
+   "cell": "sky130_fd_sc_hd__clkbuf_2",
    "role": "output vote and buffers",
    "outputs": [
     "warn"
@@ -321,5 +321,6 @@
   }
  },
  "clock_single_points": {},
- "verdict": "PASS"
+ "verdict": "PASS",
+ "says": "any single part can be lost, with any value at any time, clock included, even if it was dead when the power came on. Outside the parts, a pulse in one of 6 cells (output vote and buffers) changes a pin while it lasts, and nothing else"
 }

@@ -1,45 +1,45 @@
-wdt_top: 1044 cells, 156 registers
-  lanes a, b, c: 328-331 cells each, 45 registers, 6 clock cells
-  3 x smp_*: 13-17 cells each, 7 registers, 4 clock cells
+wdt_top: 1031 cells, 156 registers
+  lanes a, b, c: 325-326 cells each, 45 registers, 10 clock cells
+  3 x smp_*: 14-18 cells each, 7 registers, 4 clock cells
   covered by the claim: 99.2 % of the cells. In no part: output vote and buffers 8
-  clock tree: 30 cells, each of them inside the only part that it feeds
-  distance between parts: 24.8 um at the closest point (hold20 - u_lane_a.u_pin_vote.gen_bit[2].u_maj); 0 cells closer than 20 um, 0 of them buffers added by the tools
-  healthy states: 156 registers, and 107 relations between them that always hold; 135 of 135 pairs of copies agree (0.3 s)
+  clock tree: 42 cells, each of them inside the only part that it feeds
+  distance between parts: 22.0 um at the closest point (gen_tmr.u_smp_c.u_ck - hold53); 0 cells closer than 20 um, 0 of them buffers added by the tools
+  healthy states: 156 registers, and 107 relations between them that always hold; 135 of 135 pairs of copies agree (0.2 s)
 
-lane a lost: PASS, any value at any time   (328 signals, 3 rounds, 0.2 s)
+lane a lost: PASS, any value at any time   (325 signals, 3 rounds, 0.1 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
-  registers outside that can differ: gen_tmr.u_lane_b._893_, gen_tmr.u_lane_c._893_, u_smp_a._0_
+  registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_smp_a._0_
   recovery: 44 registers after 1 cycle(s), 1 registers after 3 cycle(s)
 
-lane b lost: PASS, any value at any time   (330 signals, 3 rounds, 0.2 s)
+lane b lost: PASS, any value at any time   (325 signals, 3 rounds, 0.1 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
-  registers outside that can differ: gen_tmr.u_lane_c._893_, gen_tmr.u_smp_b._0_, u_lane_a._893_
+  registers outside that can differ: gen_tmr.u_lane_c._431_, gen_tmr.u_smp_b._0_, u_lane_a._431_
   recovery: 44 registers after 1 cycle(s), 1 registers after 3 cycle(s)
 
-lane c lost: PASS, any value at any time   (331 signals, 3 rounds, 0.2 s)
+lane c lost: PASS, any value at any time   (326 signals, 3 rounds, 0.1 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
-  registers outside that can differ: gen_tmr.u_lane_b._893_, gen_tmr.u_smp_c._0_, u_lane_a._893_
+  registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_smp_c._0_, u_lane_a._431_
   recovery: 44 registers after 1 cycle(s), 1 registers after 3 cycle(s)
 
-part smp_a lost: PASS, any value at any time   (17 signals, 2 rounds, 0.1 s)
+part smp_a lost: PASS, any value at any time   (14 signals, 2 rounds, 0.1 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
-  registers outside that can differ: gen_tmr.u_lane_b._893_, gen_tmr.u_lane_c._893_, u_lane_a._893_
+  registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_lane_a._431_
 
-part smp_b lost: PASS, any value at any time   (17 signals, 2 rounds, 0.1 s)
+part smp_b lost: PASS, any value at any time   (18 signals, 2 rounds, 0.1 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
-  registers outside that can differ: gen_tmr.u_lane_b._893_, gen_tmr.u_lane_c._893_, u_lane_a._893_
+  registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_lane_a._431_
 
-part smp_c lost: PASS, any value at any time   (13 signals, 2 rounds, 0.1 s)
+part smp_c lost: PASS, any value at any time   (15 signals, 2 rounds, 0.1 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
-  registers outside that can differ: gen_tmr.u_lane_b._893_, gen_tmr.u_lane_c._893_, u_lane_a._893_
+  registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_lane_a._431_
 
 cells in no part: a pulse, at any time of one cycle, is harmless in 2 of the 8 gates. In 6 it changes a pin while it lasts, and in 0 it may do harm that lasts
-  output vote and buffers: 6   e.g. gen_tmr.u_pad_vote.gen_bit[1].u_maj (maj3_2) -> warn; gen_tmr.u_pad_vote.gen_bit[2].u_maj (maj3_1) -> pwr_cut; gen_tmr.u_pad_vote.gen_bit[3].u_maj (maj3_1) -> sys_rst_n
+  output vote and buffers: 6   e.g. gen_tmr.u_pad_vote.gen_bit[1].u_maj (maj3_2) -> warn; gen_tmr.u_pad_vote.gen_bit[2].u_maj (maj3_2) -> pwr_cut; gen_tmr.u_pad_vote.gen_bit[3].u_maj (maj3_2) -> sys_rst_n
 
 VERDICT: any single part can be lost, with any value at any time, clock included, even if it was dead when the power came on. Outside the parts, a pulse in one of 6 cells (output vote and buffers) changes a pin while it lasts, and nothing else

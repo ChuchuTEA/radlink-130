@@ -1,0 +1,26 @@
+{
+ "setup_ss_ns": 1.6326540581594788,
+ "setup_tt_ns": 8.962915108237311,
+ "hold_peor_ns": 0.18153012939982785,
+ "celdas": 15818,
+ "area_chip_um2": 398040,
+ "potencia_w": 0.0076685030944645405,
+ "cable_um": 899690,
+ "transicion": 1854,
+ "capacitancia": 18,
+ "fanout": 66,
+ "drc_ruteador": 0,
+ "antenas": 0,
+ "drc_magic": 0,
+ "drc_klayout": 0,
+ "lvs": 0,
+ "transicion_peor_ns": 1.993634,
+ "transicion_mas_1v5": 53,
+ "separacion_um": 22.1,
+ "reloj_diferencia_ns": {
+  "max_ss_100C_1v60": 0.772,
+  "nom_tt_025C_1v80": 0.406,
+  "max_ff_n40C_1v95": 0.284
+ },
+ "flujo": "LibreLane 3.0.19 (pnr/run_v53.py)"
+}

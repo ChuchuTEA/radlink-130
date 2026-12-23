@@ -19,7 +19,7 @@ python examples/published/published.py fault_detector
 
 ## Two that kept them
 
-[Space Brain](https://github.com/llt3055/tt-space-brain) (Tiny Tapeout SKY 26e) and [TinyTMR](https://github.com/jeffadickson/TinyTMR-Tapeout) (SKY 26d) have every copy in their gates. `lanecheck` proves that either of them can lose any of its three lanes, with any value at any time. What the lanes still share is the clock: 15 and 17 buffers of their trees feed more than one lane, because that is how the usual flow builds a clock tree. In [`pnr/parts_flow.py`](../../pnr/parts_flow.py) each lane has its own.
+[Space Brain](https://github.com/llt3055/tt-space-brain) (Tiny Tapeout SKY 26e) and [TinyTMR](https://github.com/jeffadickson/TinyTMR-Tapeout) (SKY 26d) have every copy in their gates. `lanecheck` proves that either of them can lose any of its three lanes, with any value at any time. In Space Brain that is about the two pins that are voted: the others come from one lane, as its authors explain, or report a disagreement. In TinyTMR it is with the commands that inject faults off. What the lanes still share are the voters and other gates outside them (43 and 217 where a pulse may do harm that lasts), and the clock: 15 and 17 buffers of their trees feed more than one lane, because that is how the usual flow builds a clock tree. In [`pnr/parts_flow.py`](../../pnr/parts_flow.py) each lane has its own.
 
 ## Why nobody noticed
 
@@ -31,6 +31,17 @@ What does protect them, in the chips that we saw: `keep_hierarchy` on each copy 
 
 ## How they were found
 
-We searched the published netlists of Tiny Tapeout, Open MPW, the SSCS Chipathon and some courses for designs that say they are triplicated, and looked at 13. In these five, and in a sixth one that only published its layout, copies were missing. In the other seven they are there. It is not a sample of anything: somebody who triplicates and publishes is already careful.
+We searched the published netlists of Tiny Tapeout, Open MPW, the SSCS Chipathon and some courses for designs that say they are triplicated, and looked at 13. Besides the seven above:
+
+| Chip | Run | Copies in the gates |
+|---|---|---|
+| [Fault-tolerant ALU](https://github.com/itshahid/Fault-Tolerant_ALU), Uzair Ahmad | Open MPW-4, SKY130 | One ALU out of three. It only published its layout, so we took the gates out of the GDS, and they answer like its Verilog |
+| [Simple TMR](https://github.com/pkuligowski/tt04-simple-tmr), Piotr Kuligowski | Tiny Tapeout 4, SKY130 | 3 flip-flops out of 3 |
+| [Triple Watchdog](https://github.com/ignaciosim/tt06-triple-watchdog), Ignacio Chechile | Tiny Tapeout 6, SKY130 | 129 out of 129. Each copy has its own pin, and the vote is outside the chip |
+| [c061618g2tr](https://github.com/circuitli/tt_um_c061618g2tr), circuitli | Tiny Tapeout IHP 26b, SG13G2 | Three finished macros |
+| [GPSDO](https://github.com/kfilipekk/tt-gpsdo), Krystian Filipek | Tiny Tapeout GF 26c, GF180MCU | 57 out of 57 |
+| [Space Shuttle](https://github.com/jaquerinte/caravel_radiation_harden), I. Rodriguez-Ferrandez et al. | Open MPW-2, SKY130 | 1 248 out of 1 248 |
+
+So copies were missing in six, and four of those six went to a fabrication run: the two ALUs, the SPI voter and the Space Controller. In the other seven every copy is there. It is not a sample of anything: somebody who triplicates and publishes is already careful.
 
 The designs are the property of their authors. Each folder holds the files as they were published, with their licence, and `published.py` has the address and the commit. `lib/` has the functions of the cells, taken from the Liberty files of the open PDKs.

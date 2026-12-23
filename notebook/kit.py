@@ -328,6 +328,31 @@ def clock_tree(nl, box):
     return out, {n: c(n) for n in reach if n in box}
 
 
+def fig_gds(gds, width=900, stored=None):
+    """The GDS, layer by layer, drawn by KLayout. stored: a picture to show if its Python module is not here."""
+    from IPython.display import Image, display
+
+    try:
+        import klayout.lay as lay
+    except ImportError:
+        return display(Image(str(stored), width=width))
+    view = lay.LayoutView()
+    for k, v in {"background-color": "#0b0e13", "grid-visible": "false", "text-visible": "false"}.items():
+        view.set_config(k, v)
+    view.load_layout(str(gds), False)
+    view.clear_layers()  # polysilicon and diffusion, local interconnect, and five metals. Hollow patterns in the last two
+    for n, color, pattern in ((64, 0x1C2430, 0), (65, 0x2F6B4F, 0), (66, 0xB5483A, 0), (67, 0x5B6B8C, 0), (68, 0x3F7FD0, 0), (69, 0xD9A23B, 0), (70, 0x58B6A6, 0), (71, 0xC46FB0, 4), (72, 0xE9EDF2, 5)):
+        p = lay.LayerProperties()
+        p.source, p.fill_color, p.frame_color, p.dither_pattern, p.width, p.transparent = f"{n}/20", color, color, pattern, 1, False
+        view.insert_layer(view.end_layers(), p)
+    view.max_hier()
+    box = view.active_cellview().cell.dbbox()
+    view.zoom_box(box.enlarged(box.width() / 100, box.width() / 100))
+    out = Path(tempfile.mkdtemp()) / "gds.png"
+    view.save_image(str(out), 2 * width, round(2 * width * box.height() / box.width()))
+    display(Image(str(out), width=width))
+
+
 def fig_layout(def_file, lef_files, nl, title="", ax=None, height=7.5, legend=True, clock=False):
     """Placed cells, read from the DEF that the flow wrote, coloured by the part that lanecheck gave them. clock: also the buffers of the clock tree."""
     box, die = lc.placement(def_file, lef_files)
