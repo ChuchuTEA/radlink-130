@@ -17,6 +17,10 @@ python examples/published/published.py                  # about 10 minutes, almo
 python examples/published/published.py fault_detector
 ```
 
+## Two that kept them
+
+[Space Brain](https://github.com/llt3055/tt-space-brain) (Tiny Tapeout SKY 26e) and [TinyTMR](https://github.com/jeffadickson/TinyTMR-Tapeout) (SKY 26d) have every copy in their gates. `lanecheck` proves that either of them can lose any of its three lanes, with any value at any time. What the lanes still share is the clock: 15 and 17 buffers of their trees feed more than one lane, because that is how the usual flow builds a clock tree. In [`pnr/parts_flow.py`](../../pnr/parts_flow.py) each lane has its own.
+
 ## Why nobody noticed
 
 Counting names is not enough. In three of the five the Verilog marks the copies with `(* keep *)`. In Yosys that keeps the *name* of a register, not its flip-flop: what is left is a buffer called `state_b` that repeats `state_a`. The authors of the fault detector knew the risk and looked for the three copies in the final netlist. The names were all there.

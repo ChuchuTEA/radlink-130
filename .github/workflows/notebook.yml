@@ -1,0 +1,42 @@
+name: notebook
+# The contest notebook from zero, on a machine set up like the one of Google Colab: root, /content, the module google.colab, and nothing of ours installed
+on:
+  workflow_dispatch:
+  push:
+    branches: ["v[0-9]*"]
+    paths: [.github/workflows/notebook.yml, notebook/lanecheck.ipynb]
+permissions: { contents: write }
+jobs:
+  colab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run every cell
+        run: |
+          sudo apt-get install -y -q python3-tk python3-venv > /dev/null
+          sudo python3 -m venv /opt/nb && sudo /opt/nb/bin/pip install -q nbconvert ipykernel matplotlib pyyaml
+          P=$(/opt/nb/bin/python -c "import site; print(site.getsitepackages()[0])")
+          sudo mkdir -p /content /tmp/out /root/.ipython/profile_default/startup "$P/google/colab" && sudo touch "$P/google/colab/__init__.py"
+          echo "import google.colab" | sudo tee /root/.ipython/profile_default/startup/0.py
+          sed "s/-b main /-b ${{ github.ref_name }} /" notebook/lanecheck.ipynb > /tmp/lanecheck.ipynb
+          sudo env -i HOME=/root LANG=C.UTF-8 PATH=/opt/nb/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            jupyter nbconvert --to notebook --execute --allow-errors --ExecutePreprocessor.timeout=9000 --output-dir /tmp/out /tmp/lanecheck.ipynb
+      - name: No cell may fail
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, sys
+          bad = [(i, o["ename"], o["evalue"][:1500]) for i, c in enumerate(json.load(open("/tmp/out/lanecheck.ipynb"))["cells"]) for o in c.get("outputs", []) if o["output_type"] == "error"]
+          print(bad or "every cell ran"); sys.exit(bool(bad))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: notebook, path: /tmp/out }
+      - name: Results, to a branch of their own
+        if: always()
+        run: |
+          mkdir -p /tmp/r && cp /tmp/out/lanecheck.ipynb /tmp/r/ ; sudo cp /content/wdt.log /tmp/r/ || true; sudo cp -r /content/wdt/runs/wdt/final/metrics.json /tmp/r/ || true
+          sudo chown -R "$USER" /tmp/r; cd /tmp/r && git init -q -b notebook-${{ github.run_number }} && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Notebook at ${{ github.sha }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

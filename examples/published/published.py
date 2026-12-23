@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Five chips that other people designed, triplicated and published, checked on the gates that they published.
+"""Seven chips that other people designed, triplicated and published, checked on the gates that they published.
 
-    python examples/published/published.py                 the five: what lanecheck says, and one wrong bit in the Verilog and in the gates
+    python examples/published/published.py                 all of them: what lanecheck says, and one wrong bit in the Verilog and in the gates
     python examples/published/published.py fault_detector  a single one
 
-In the five, synthesis merged copies that the Verilog has. It needs yosys, yices and iverilog. No PDK: the functions of the cells are in lib/."""
+In CHIPS, synthesis merged copies that the Verilog has. In INTACT the copies are there. It needs yosys, yices and iverilog. No PDK: the functions of
+the cells are in lib/."""
 import contextlib
 import gzip
 import io
@@ -49,6 +50,18 @@ CHIPS = {
         netlist="https://github.com/hm-aemy/My-First-Chip-DYC26/blob/c657070d4b0a4bac6eb63d7c5628f8c9ee54f1fa/chips/08-radiation-hardening/design_data_chip/ip/final/nl/top.nl.v",
         lib="sg13g2", top="top", lane=r"u_calc([012])", options=["--reset", "rst_n_PAD=0"], copies="the calculator", registers=r"omega(?:Psi|Theta)\[", expected=96),
 }
+INTACT = {
+    "space_brain": dict(
+        name="Space Brain", who="Space Brain contributors", run="Tiny Tapeout SKY 26e", repo="https://github.com/llt3055/tt-space-brain", commit="a7baf27a",
+        netlist="https://github.com/TinyTapeout/tinytapeout-sky-26e/blob/1816fd0156413e1be7092f6015c6816a485aa2a0/projects/tt_um_space_brain/tt_um_space_brain.v",
+        lib="sky130", top="tt_um_space_brain", lane=r"u_(?:core|capture)_([abc])",
+        options=["--reset", "rst_n=0", "--tie", "uio_in[7]=0", "--must", "uo_out[0],uo_out[3]", "--attack"]),
+    "tinytmr": dict(
+        name="TinyTMR", who="Jeff Dickson", run="Tiny Tapeout SKY 26d", repo="https://github.com/jeffadickson/TinyTMR-Tapeout", commit="69d27501",
+        netlist="https://github.com/TinyTapeout/tinytapeout-sky-26d/blob/57973ffa6a7f8994a59ea16d51649592c32da5b1/projects/tt_um_jeffadickson_tinytmr/tt_um_jeffadickson_tinytmr.v",
+        lib="sky130", top="tt_um_jeffadickson_tinytmr", lane=r"(?:replica_|u_control_)([abc])",  # its switches that inject faults, off
+        options=["--reset", "rst_n=0", "--attack", *(x for i, v in enumerate("11000", 2) for x in ("--tie", f"uio_in[{i}]={v}"))]),
+}
 POWER = r"\.(?:VPWR|VGND|VPB|VNB|VDD|VSS|VNW|VPW)\s*\([^()]*\)\s*,?\s*"
 
 
@@ -69,7 +82,7 @@ def registers(chip):
 
 def check(chip, quiet=True):
     """What lanecheck says of the published gates. Returns its JSON."""
-    c = CHIPS[chip]
+    c = {**CHIPS, **INTACT}[chip]
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / "n.v").write_text(published(chip))
         with contextlib.redirect_stdout(io.StringIO()) as text:
@@ -111,9 +124,13 @@ def one_wrong_bit(chip, gates):
 
 def main(names):
     bad = 0
-    for chip in names or CHIPS:
-        c = CHIPS[chip]
+    for chip in names or [*CHIPS, *INTACT]:
+        c = {**CHIPS, **INTACT}[chip]
         print(f"\n== {c['name']}. {c['who']}. {c['run']}\n{c['repo']}")
+        if chip in INTACT:
+            r = check(chip, quiet=False)
+            bad += not all(p["verdict"] == "PASS" for p in r["parts"])
+            continue
         if n := registers(chip):
             print(f"triplicated registers: {n[0]} in the Verilog, {n[1]} in the gates")
         try:

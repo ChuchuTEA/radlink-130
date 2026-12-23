@@ -101,7 +101,28 @@ def flip_flops(verilog, top, how):
     return len(re.findall(r"sky130_fd_sc_hd__e?df\w+ ", t)), sorted(set(re.findall(r"\br_[abc]\b", t)))
 
 
-# ---- 2. The chip ----
+# ---- 2. Why at any time ----
+def fig_voters():
+    """Transistor level: two voters, and a healthy register behind each one, when the lost lane moves just before the clock edge. Stored waveforms."""
+    rows = list(csv.DictReader(open(ROOT / "examples/voters/waves.csv")))
+    t = [float(r["ns"]) for r in rows]
+    v = lambda k: [float(r[k]) for r in rows]
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 2.9), sharey=True)
+    for ax, k, title in zip(axes, ("mux", "maj"), ("an XOR and a multiplexer: the register stores a 0", "a majority cell: the register stores a 1")):
+        ax.plot(t, v("ck"), color="#c2c2c2", lw=1.2, label="clock")
+        ax.plot(t, v("b"), color=RED, lw=1.2, ls=(0, (3, 2)), label="lane B, lost")
+        ax.plot(t, v(f"y_{k}"), color=COLOR["a"], lw=2, label="vote (A and C hold a 1)")
+        ax.plot(t, v(f"q_{k}"), color=INK, lw=2, label="healthy register")
+        ax.set_title(title, loc="left", fontsize=10.5)
+        ax.set_xlim(t[0], t[-1])
+        ax.set_xlabel("ns after lane B moves")
+    axes[0].set_ylabel("V")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.5, 0.98), ncol=4, frameon=False)
+    plt.tight_layout()
+    plt.show()
+
+
+# ---- 3. The chip ----
 def fig_parts():
     """The six parts of the watchdog. Hatched: one of them is lost, with its clock."""
     fig, ax = plt.subplots(figsize=(10.5, 4.2))
