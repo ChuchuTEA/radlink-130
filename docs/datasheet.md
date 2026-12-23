@@ -8,16 +8,16 @@ Transmisor de telemetría CCSDS para SKY130. Recibe bytes por SPI, arma la trama
 
 | Pin | Dir. | Función |
 |---|---|---|
-| `clk` | E | Reloj, 50 MHz |
-| `rst_n` | E | Reset activo en bajo. Mantenerlo al menos 8 ciclos. Puede cambiar en cualquier momento. Un pulso de una sola muestra se ignora |
+| `clk` | E | Reloj, 50 MHz. El pin alimenta directamente los 20 árboles: son 0,45 pF. La fuente tiene que ser fuerte, al menos como una celda `clkbuf_16`; el análisis de tiempos la supone así |
+| `rst_n` | E | Reset activo en bajo. Mantenerlo al menos 8 ciclos, con `spi_cs_n` en alto antes de soltarlo: si queda en bajo, los bits que siguen se toman como un comando nuevo. Puede cambiar en cualquier momento. Un pulso de una sola muestra se ignora |
 | `tx_en` | E | Habilita la salida. Puede cambiar en cualquier momento; actúa entre bytes |
-| `spi_cs_n`, `spi_sck`, `spi_mosi` | E | SPI Modo 0, MSB primero. `f_sck` hasta `f_clk`/10 para escribir y `f_clk`/12 para leer; `spi_cs_n` en alto al menos 2 ciclos de `clk` entre transacciones |
+| `spi_cs_n`, `spi_sck`, `spi_mosi` | E | SPI Modo 0, MSB primero. `f_sck` hasta `f_clk`/10 para escribir y `f_clk`/12 para leer; `spi_cs_n` en alto al menos 3 ciclos de `clk` entre transacciones |
 | `spi_miso` | S | Dato de lectura. No tiene tercer estado: no compartir el bus sin un buffer externo |
 | `tx_valid` | S | Pulso de un ciclo: hay un par de símbolos nuevo |
 | `tx_c1`, `tx_c2` | S | Símbolos G1 y G2 (G2 invertido). Quedan estables hasta el `tx_valid` siguiente |
-| `tx_busy` | S | En alto hasta el último símbolo inclusive. No mira la FIFO con `tx_en` en bajo |
-| `seu_detected` | S | Pulso cuando se detecta un golpe. Dos golpes en el mismo ciclo dan un solo pulso |
-| `mbu_detected` | S | Error doble en la FIFO. Queda en alto hasta `CLEAR`; si la palabra dañada sigue en la FIFO, vuelve a subir |
+| `tx_busy` | S | En alto mientras quede algo por transmitir, hasta el último símbolo inclusive. Con `tx_en` en bajo y datos en la FIFO también queda en alto |
+| `seu_detected` | S | Pulso cuando se detecta un golpe. Dos golpes en el mismo ciclo dan un solo pulso. Un error en la memoria se detecta cuando el scrubber pasa por esa palabra, hasta 48 ciclos después |
+| `mbu_detected` | S | Error doble en la FIFO. Queda en alto hasta `CLEAR`. Si la palabra dañada sigue en la memoria, vuelve a subir; si ya es la próxima en salir, no, y la delata `READ_FRAMES` al transmitirla |
 
 ## Comandos SPI
 
@@ -28,14 +28,14 @@ Cada transacción empieza bajando `spi_cs_n`. El primer byte es el comando; los 
 | `0x01` | TX_START | Empieza una trama. Siguen los bytes de datos |
 | `0x02` | TX_CONT | Más bytes de la trama abierta. Sin un TX_START previo, los bytes salen sin ASM |
 | `0x03` | READ_STATUS | `{llena, vacía, hubo_SEU, ocupación[4:0]}` |
-| `0x04` | READ_SEU | Golpes detectados (satura en 255) |
+| `0x04` | READ_SEU | Golpes detectados (satura en 255). No cuenta los que no tienen efecto: memoria sin usar y la primera muestra de los pines |
 | `0x05` | CLEAR | Pone en cero contadores y avisos (los de `0x0E` también) |
 | `0x06` | WHO_AM_I | `0x53` |
-| `0x07` | READ_MBU | Palabras de la FIFO con error doble que salieron hacia TX |
+| `0x07` | READ_MBU | Palabras con error doble que salieron de la memoria. La cuenta sube cuando la palabra queda lista para transmitir, aunque `tx_en` esté en bajo |
 | `0x08`, `0x09` | READ_CRC | CRC-16 calculado, byte alto y bajo |
 | `0x0A` | TX_END_CRC | Agrega los 2 bytes de CRC y cierra la trama |
-| `0x0B` | READ_SCRUB | Palabras reparadas por el scrubber |
-| `0x0C` | BIST_ECC | Autoprueba: invierte 1 bit en la FIFO. Necesita al menos 2 bytes cargados |
+| `0x0B` | READ_SCRUB | Palabras reparadas por el scrubber, que da una vuelta completa cada 48 ciclos |
+| `0x0C` | BIST_ECC | Autoprueba: invierte 1 bit en la FIFO. Necesita al menos 2 bytes cargados. READ_SCRUB sube entre 52 y 99 ciclos después: esperar 100 antes de leerlo |
 | `0x0D` | BIST_TMR | Autoprueba: invierte 1 bit en una rama |
 | `0x0E` | READ_FLAGS | **v5.1.** `{desborde, corte, abortada, crc_pendiente, perdidos[3:0]}` |
 | `0x0F` | WRITE_DIV | **v5.1.** Divisor de velocidad N: un bit cada N+1 ciclos. Arranca en 0 |
@@ -45,14 +45,14 @@ Cada transacción empieza bajando `spi_cs_n`. El primer byte es el comando; los 
 Avisos de `READ_FLAGS`:
 
 - **desborde:** llegó un byte que no se pudo guardar. Si la FIFO estaba llena, el byte entra igual al CRC y el receptor rechaza la trama. Si la trama fue rechazada o todavía se escribe el CRC anterior, no entra a nada.
-- **corte:** la salida se detuvo a mitad de una trama, porque no había datos o porque bajó `tx_en`.
+- **corte:** la salida se detuvo a mitad de una trama, porque no había datos o porque bajó `tx_en`. El aviso sube cuando la trama se reanuda.
 - **abortada:** llegó TX_START antes de que terminara de escribirse el CRC de la trama anterior. La trama nueva se descarta entera; la anterior sale bien. Conviene leer `0x0E` y esperar `crc_pendiente` = 0.
 
 Qué cuenta `READ_FRAMES` como trama dañada, una sola vez por trama:
 
 - salió una palabra que el código no pudo corregir;
-- la trama se cortó por falta de datos;
-- un pulso cambió `tx_valid`, `tx_c1` o `tx_c2` en el instante en que se lee el símbolo.
+- la trama se cortó, por falta de datos o porque bajó `tx_en`;
+- un pulso cambió `tx_valid`, `tx_c1` o `tx_c2` en el flanco de reloj en que se lee el símbolo. En la v5.3 no hay ninguna celda entre lo que el chip lee y el pin.
 
 No cuenta los bytes perdidos por desborde, que se avisan en `0x0E`, ni las tramas cerradas sin TX_END_CRC. Si un error doble cae justo en la marca de comienzo de una trama, el número de enviadas deja de ser exacto: con `READ_MBU` distinto de cero, tomarlo como aproximado.
 
@@ -69,12 +69,16 @@ No cuenta los bytes perdidos por desborde, que se avisan en `0x0E`, ni las trama
 | 49 | 1 Mbit/s |
 | 255 | 195 kbit/s |
 
+## Diferencias con la v5.2
+
+Con el chip sano y sin errores en la memoria, la salida es la misma ciclo por ciclo; el contador de golpes cambia dos ciclos más tarde. El scrubber tarda 3 ciclos por palabra en vez de 1, así que los avisos de errores en la memoria llegan hasta 48 ciclos más tarde. `0x06` responde `0x53`.
+
 ## Límites conocidos
 
 - Las tramas son de largo libre. Un enlace CCSDS real usa largo fijo y tramas de relleno: hoy eso queda a cargo del host.
 - El aleatorizador es el de 255 bits. CCSDS 131.0-B-5 (2023) suma uno de 131071 bits para enlaces rápidos, todavía no incluido.
 - El codificador convolucional no vuelve a cero entre tramas, como pide un enlace continuo.
-- Se puede perder cualquiera de sus 20 partes (una rama, un muestreador de los pines o una columna de la memoria), con su árbol de reloj, sin que cambie lo que se transmite. Está demostrado sin límite de ciclos sobre el circuito ruteado, una parte a la vez.
-- Todas las partes comparten el pin de reloj y su cable, la alimentación, el voto final de cada pin de salida y los amplificadores de los pines. Un pulso en esos dos últimos puede cambiar un símbolo mientras dura; el chip lo ve y lo cuenta en `READ_FRAMES`.
-- No usar BIST_TMR si una rama ya está dañada de forma permanente: separa otra.
+- Se puede perder cualquiera de sus 20 partes (una rama, un muestreador de los pines o una columna de la memoria), con su árbol de reloj, sin que cambie lo que se transmite. Está demostrado sin límite de ciclos sobre el circuito ruteado, una parte a la vez y sin usar las autopruebas.
+- **Las autopruebas gastan la protección a propósito.** `0x0C` deja una palabra con un bit cambiado durante 48 ciclos, y `0x0D` separa una rama. Si en ese rato hay otra falla, o si ya había una parte dañada, la trama puede salir mal. Usarlas sin una trama en curso, y no usarlas si el chip viene dando avisos.
+- Todas las partes comparten el pin de reloj y su cable, la alimentación y el voto final de cada pin de salida. Un pulso en ese voto puede cambiar un símbolo mientras dura; el chip lo ve y lo cuenta en `READ_FRAMES`.
 - Dos partes golpeadas en el mismo momento pueden vencer al voto. No se estudiaron latch-up ni dosis total.

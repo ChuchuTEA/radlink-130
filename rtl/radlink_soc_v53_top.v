@@ -4,7 +4,8 @@
 //
 // Each part has its own clock tree, which starts at the clk pin. Any one of them can fail completely, clock included,
 // and the transmitted data does not change. Outside the parts there is only the final vote of the seven output pins.
-// Same pins and SPI commands as v5.2, and the same behaviour cycle by cycle, except for the SEU counter, which counts two cycles later.
+// Same pins and SPI commands as v5.2, and the same output cycle by cycle. The SEU counter counts two cycles later, and an error in the
+// memory is reported up to 48 cycles later, because the scrubber is slower.
 module radlink_soc_v53_top #(
     parameter integer TMR     = 1,
     parameter [7:0]   CHIP_ID = 8'h53

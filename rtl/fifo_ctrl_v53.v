@@ -2,7 +2,8 @@
 
 // RadLink-130 v5.3 - FIFO control, read-ahead and scrubber (one block per lane)
 //
-// Same behaviour as v5.2 at the pins, cycle by cycle. What changes is where the code is corrected.
+// Same data as v5.2, cycle by cycle. What changes is where the code is corrected, and that the scrubber takes three cycles
+// per word instead of one: what it finds in the memory is reported up to 48 cycles later.
 // v5.2 corrected the word on its way out of the memory, before any register. If one column changes its bit in the middle
 // of a cycle, the correction flickers for a moment and a lane may store any of the nine data bits wrong.
 // Here the word is stored first, exactly as it comes, and corrected from the register. A column that misbehaves

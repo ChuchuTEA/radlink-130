@@ -132,10 +132,11 @@ module radlink_lane_v53 #(
     );
 
     // ---- Watching the output ----
-    // The last vote, the one that drives each pin, is a single one: together with the output buffers, it is the only
-    // logic of the chip that belongs to no part. The pin is read back here and compared with what had to come out: a
-    // pulse in that vote cannot be avoided, but if it covers the clock edge it is reported.
-    // It covers tx_valid, c1 and c2. What is read is the net, not the physical pad. c1 and c2 matter only with a symbol.
+    // The last vote, the one that drives each pin, is a single one: it is the only logic of the chip that belongs to no
+    // part. The pin is read back here and compared with what had to come out: a pulse in that vote cannot be avoided, but
+    // if it covers the clock edge it is reported.
+    // It covers tx_valid, c1 and c2. The layout must not put a buffer after that vote (RSZ_DONT_TOUCH_RX in
+    // pnr/local/config_v53.json): the chip would read what comes before it. c1 and c2 matter only with a symbol.
     reg  [2:0] seen, want;
     reg  [3:0] new_d, bad_d;            // delay of the frame until its first symbol at the pin
     reg        marked;                  // the frame in progress has already been counted as damaged
