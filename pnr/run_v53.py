@@ -2,7 +2,7 @@
 
     python pnr/run_v53.py [work folder] ['{"SETTING": value}']
 
-Second opinion on the published layout, which was made with pnr/local. Both read local/config_v53.json. Two of its lines need a word:
+This makes the published layout, gds/radlink_v53.gds.gz, in a bit more than an hour. Two lines of local/config_v53.json need a word:
 * The clock pin feeds the 20 trees through 3 mm of wire, 0.45 pF. The analysis takes a source as strong as clkbuf_16. The default one, inv_2,
   needs 2.3 ns to move that in the slowest corner, and then one path misses by 1 to 2 ns: the one from the FIFO to tx_busy.
 * tx_valid, tx_c1 and tx_c2 get no buffer after the last vote. The chip reads them back, and this way it reads the pin itself.
@@ -15,9 +15,10 @@ from pathlib import Path
 from parts_flow import run
 
 HERE = Path(__file__).resolve().parent
-# The wires come out slower than the estimate from which the repair steps work, so they are asked for some margin
-SETTINGS = dict(PL_RESIZER_SETUP_SLACK_MARGIN=3, PL_RESIZER_HOLD_SLACK_MARGIN=0.25, DESIGN_REPAIR_MAX_SLEW_PCT=60, DESIGN_REPAIR_MAX_CAP_PCT=60,
-                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=50, GRT_DESIGN_REPAIR_MAX_CAP_PCT=50, DRT_ANTENNA_REPAIR_ITERS=10,
+# The wires come out slower than the estimate from which the repair steps work, so they are asked for some margin. More margin (3, 0.25, 60, 60, 50, 50)
+# halves the pins with a slow transition and leaves the slowest corner with +1.06 ns instead of +1.63
+SETTINGS = dict(PL_RESIZER_SETUP_SLACK_MARGIN=1.5, PL_RESIZER_HOLD_SLACK_MARGIN=0.2, DESIGN_REPAIR_MAX_SLEW_PCT=50, DESIGN_REPAIR_MAX_CAP_PCT=50,
+                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=40, GRT_DESIGN_REPAIR_MAX_CAP_PCT=40, DRT_ANTENNA_REPAIR_ITERS=10,
                 GRT_ALLOW_CONGESTION=True)               # the detailed router solves what little is left
 
 

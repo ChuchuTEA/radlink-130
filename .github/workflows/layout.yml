@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { chip: v53, script: pnr/run_v53.py, settings: '{}' }
-          - { chip: v53b, script: pnr/run_v53.py, settings: '{"PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.2, "DESIGN_REPAIR_MAX_SLEW_PCT": 50, "DESIGN_REPAIR_MAX_CAP_PCT": 50, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 40, "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 40}' }
+          - { chip: wdt, script: watchdog/pnr/run_wdt.py }
+          - { chip: v53, script: pnr/run_v53.py }
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -33,7 +33,7 @@ jobs:
           ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/librelane/librelane/pdk_hashes.yaml)"
           which openroad yosys klayout magic netgen verilator yices-smt2
       - name: Verilog to GDS
-        run: ~/venv/bin/python ${{ matrix.script }} out '${{ matrix.settings }}' > layout.log 2>&1 || (tail -150 layout.log; exit 1)
+        run: ~/venv/bin/python ${{ matrix.script }} out > layout.log 2>&1 || (tail -150 layout.log; exit 1)
       - name: Metrics
         run: |
           python3 - <<'PY'
@@ -48,6 +48,7 @@ jobs:
         run: |
           mkdir -p /tmp/r && cp layout.log /tmp/r/ && (cd out/runs/* && tar -czf /tmp/r/reports.tar.gz $(find . -name "*.log" -size -3M -o -name "*.rpt" -size -3M) || true)
           (cd out/runs/*/final && cp metrics.json /tmp/r/ && for f in nl/*.v def/*.def gds/*.gds; do gzip -9 -c "$f" > /tmp/r/$(basename "$f").gz; done) || true
+          cp out/runs/*/*klayout-render/*.png /tmp/r/ || true
           cd /tmp/r && git init -q -b layout-${{ matrix.chip }}-${{ github.run_number }} && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Layout of ${{ matrix.chip }} at ${{ github.sha }}"
           git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD
