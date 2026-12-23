@@ -40,11 +40,15 @@ while {$again} {
     }
     set loose $rest
 }
+# PART_MARGIN: how far from the side walls of the box. When many buffers want the same edge, detailed_placement pushes them along the row, and some went out
+set margin [expr {[info exists ::env(PART_MARGIN)] ? $::env(PART_MARGIN) : 0}]
 set moved 0; set far 0.0
 foreach m $mine {
     lassign $m i l
     lassign $box($l) x0 y0 x1 y1
     set b [$i getBBox]; set x [$b xMin]; set y [$b yMin]; set M [$i getMaster]
+    if {$x >= $x0*$dbu && $x + [$M getWidth] <= $x1*$dbu && $y >= $y0*$dbu && $y + [$M getHeight] <= $y1*$dbu} continue
+    set x0 [expr {$x0 + $margin}]; set x1 [expr {$x1 - $margin}]
     set nx [expr {min(max($x, int($x0*$dbu)), int($x1*$dbu) - [$M getWidth])}]; set ny [expr {min(max($y, int($y0*$dbu)), int($y1*$dbu) - [$M getHeight])}]
     if {$nx != $x || $ny != $y} { incr moved; set far [expr {max($far, (abs($nx - $x) + abs($ny - $y)) / $dbu)}]; $i setPlacementStatus PLACED; $i setLocation $nx $ny }
 }

@@ -23,7 +23,7 @@ def parts_flow(parts, placer):
 
             def run(self, state_in, **kw):
                 kw, env = self.extract_env(kw)
-                env["PARTS"], env["PLACE_PARTS_BIN"] = " ".join(str(x) for p in parts for x in p), str(placer)
+                env["PARTS"], env["PLACE_PARTS_BIN"], env["PART_MARGIN"] = " ".join(str(x) for p in parts for x in p), str(placer), "8"
                 return super().run(state_in, env=env, **kw)
 
         return Step
