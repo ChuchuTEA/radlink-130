@@ -1,0 +1,67 @@
+name: tt
+# The watchdog with switches (fab/tt) in the process where it would be made: the public action of Tiny Tapeout, unchanged, on IHP sg13cmos5l.
+# Layout, their precheck, their test on the final gates, and lanecheck. It only runs their tools: nothing is submitted or reserved.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["v[0-9]*"]
+    paths: [.github/workflows/tt.yml, "fab/tt/**"]
+permissions: { contents: read }
+jobs:
+  gds:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - &alone
+        name: Only the project, as it would be in its own repository
+        run: |
+          mkdir /tmp/tt && cp -r fab/tt/. /tmp/tt/ && cp tools/lanecheck.py /tmp/
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} + && cp -r /tmp/tt/. .
+      - name: Build GDS
+        uses: TinyTapeout/tt-gds-action@ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Can it lose any of its parts?
+        run: |
+          LIB=$(find -L "$PDK_ROOT" /home/runner/pdk -name "sg13cmos5l_stdcell_typ_1p20V_25C.lib" 2>/dev/null | head -1); echo "$LIB"
+          python3 /tmp/lanecheck.py runs/wokwi/final/nl/*.nl.v --liberty "$LIB" --top tt_um_chuchutea_lost_lane \
+            --reset rst_n=0 --part 'u_(smp_[abc])\b' --part 'u_(single|smp_single)\b' --tie 'ui_in[5]=0' --tie 'ui_in[6]=0' --tie 'ui_in[7]=0' \
+            --must 'uo_out[0],uo_out[1],uo_out[2]' --attack --json lanecheck.json | tee lanecheck.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lanecheck
+          path: lanecheck.*
+  precheck:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - *alone
+      - uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+  results:
+    needs: [gds, precheck, gl_test]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: all
+      - name: Results, to a branch of their own
+        run: |
+          mkdir r && cp -r all/tt_submission all/precheck_reports all/lanecheck all/gatelevel_test_results r/ 2>/dev/null || true
+          (cd all/GDS_logs/runs/wokwi && mkdir -p ../../../../r/final && cp final/metrics.* ../../../../r/final/ && for f in final/nl/*.v final/def/*.def; do gzip -9 -c $f > ../../../../r/final/$(basename $f).gz; done
+           tar -czf ../../../../r/reports.tar.gz $(find . \( -name "*.log" -o -name "*.rpt" \) -size -3M)) || true
+          find r -size +20M -delete; du -sh r
+          cd r && git init -q -b layout-tt-${{ github.run_number }} && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "fab/tt in IHP at ${{ github.sha }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD
