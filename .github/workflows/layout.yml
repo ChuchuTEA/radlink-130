@@ -27,6 +27,7 @@ jobs:
         run: |
           git clone -q --depth 1 -b 3.0.19 https://github.com/librelane/librelane ~/librelane
           (cd ~/librelane && nix profile install .#colab-env && nix profile install nixpkgs#yices)
+          sudo apt-get install -y -q python3-tk python3-venv > /dev/null
           python3 -m venv ~/venv && ~/venv/bin/pip install -q ~/librelane
           ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/librelane/librelane/pdk_hashes.yaml)"
           which openroad yosys klayout magic netgen verilator yices-smt2
