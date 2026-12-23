@@ -6,6 +6,7 @@ on:
   push:
     branches: ["v[0-9]*"]
     paths: [.github/workflows/layout.yml, pnr/parts_flow.py, "pnr/part_*.tcl", pnr/run_v53.py, pnr/local/config_v53.json, pnr/local/part_buffers.tcl, "watchdog/pnr/**"]
+permissions: { contents: write }
 jobs:
   layout:
     runs-on: ubuntu-latest
@@ -42,15 +43,11 @@ jobs:
                     "route__wirelength", "route__antenna_violation__count", "design__max_slew_violation__count", "design__max_cap_violation__count",
                     "magic__drc_error__count", "klayout__drc_error__count", "design__lvs_error__count"): print(f"{m.get(k)!s:>14}  {k}")
           PY
-      - uses: actions/upload-artifact@v4
+      - name: Results, to a branch of their own
         if: always()
-        with:
-          name: layout-${{ matrix.chip }}
-          path: |
-            layout.log
-            out/runs/*/final/metrics.json
-            out/runs/*/final/nl
-            out/runs/*/final/def
-            out/runs/*/final/gds
-            out/runs/*/*/*.log
-            out/runs/*/*/*.rpt
+        run: |
+          mkdir -p /tmp/r && cp layout.log /tmp/r/ && (cd out/runs/* && tar -czf /tmp/r/reports.tar.gz $(find . -name "*.log" -size -3M -o -name "*.rpt" -size -3M) || true)
+          (cd out/runs/*/final && cp metrics.json /tmp/r/ && for f in nl/*.v def/*.def gds/*.gds; do gzip -9 -c "$f" > /tmp/r/$(basename "$f").gz; done) || true
+          cd /tmp/r && git init -q -b layout-${{ matrix.chip }}-${{ github.run_number }} && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Layout of ${{ matrix.chip }} at ${{ github.sha }}"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD

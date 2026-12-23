@@ -1,25 +1,40 @@
 {
  "top": "wdt_top",
  "netlist_sha256": [
-  "986bd898678b3f1656f1a67dd68b8e39893b71466b05a7c6c1d284ad706ec11d"
+  "4f9673972e3b82dd6abcbc79c18a0aaa172ab53e1fa6d2a8491b784bc6fa8e4e"
  ],
- "cells": 1017,
- "registers": 153,
- "covered_percent": 97.8,
+ "cells": 1044,
+ "registers": 156,
+ "covered_percent": 99.2,
  "shared": {
-  "clock tree": 8,
-  "output vote and buffers": 8,
-  "input buffers": 6
+  "output vote and buffers": 8
  },
- "clock_cells": 17,
- "clock_cells_feeding_several_lanes": 8,
  "lanes": [
+  "a",
+  "b",
+  "c"
+ ],
+ "lanes_merged": [],
+ "registers_without_copies": [],
+ "clock_cells": 30,
+ "clock_cells_in_no_part": 0,
+ "clock_cells_that_feed_other_parts": {},
+ "parts": [
   {
-   "lane": "a",
-   "cells_in_lane": 330,
-   "registers": 153,
-   "agree_after_reset": 153,
-   "free_signals": 330,
+   "part": "a",
+   "cells": 328,
+   "registers": 45,
+   "free_signals": 328,
+   "rounds": 3,
+   "moving": {
+    "never_change": [
+     "pwr_cut",
+     "sys_rst_n",
+     "warn"
+    ]
+   },
+   "fault": "any value at any time",
+   "may_flicker": [],
    "outputs_unchanged": [
     "pwr_cut",
     "sys_rst_n",
@@ -32,27 +47,164 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_b._881_",
-    "gen_tmr.u_lane_c._881_"
+    "gen_tmr.u_lane_b._893_",
+    "gen_tmr.u_lane_c._893_",
+    "u_smp_a._0_"
    ],
-   "invariants": 253,
-   "rounds": 2,
+   "invariants": 215,
    "heals_after_cycles": {
     "1": 44,
-    "2": 7
+    "2": 0,
+    "3": 1
    },
-   "registers_in_lane": 51,
    "never_heal_alone": [],
+   "dead_since_power_on": true,
+   "proved": "any value at any time",
+   "verdict": "PASS",
+   "broken": false,
+   "seconds": 0.2
+  },
+  {
+   "part": "b",
+   "cells": 330,
+   "registers": 45,
+   "free_signals": 330,
+   "rounds": 3,
+   "moving": {
+    "never_change": [
+     "pwr_cut",
+     "sys_rst_n",
+     "warn"
+    ]
+   },
+   "fault": "any value at any time",
+   "may_flicker": [],
+   "outputs_unchanged": [
+    "pwr_cut",
+    "sys_rst_n",
+    "warn"
+   ],
+   "outputs_that_differ": [
+    "seu"
+   ],
+   "outputs_seen_wrong": [
+    "seu"
+   ],
+   "registers_that_differ": [
+    "gen_tmr.u_lane_c._893_",
+    "gen_tmr.u_smp_b._0_",
+    "u_lane_a._893_"
+   ],
+   "invariants": 215,
+   "heals_after_cycles": {
+    "1": 44,
+    "2": 0,
+    "3": 1
+   },
+   "never_heal_alone": [],
+   "dead_since_power_on": true,
+   "proved": "any value at any time",
+   "verdict": "PASS",
+   "broken": false,
+   "seconds": 0.2
+  },
+  {
+   "part": "c",
+   "cells": 331,
+   "registers": 45,
+   "free_signals": 331,
+   "rounds": 3,
+   "moving": {
+    "never_change": [
+     "pwr_cut",
+     "sys_rst_n",
+     "warn"
+    ]
+   },
+   "fault": "any value at any time",
+   "may_flicker": [],
+   "outputs_unchanged": [
+    "pwr_cut",
+    "sys_rst_n",
+    "warn"
+   ],
+   "outputs_that_differ": [
+    "seu"
+   ],
+   "outputs_seen_wrong": [
+    "seu"
+   ],
+   "registers_that_differ": [
+    "gen_tmr.u_lane_b._893_",
+    "gen_tmr.u_smp_c._0_",
+    "u_lane_a._893_"
+   ],
+   "invariants": 215,
+   "heals_after_cycles": {
+    "1": 44,
+    "2": 0,
+    "3": 1
+   },
+   "never_heal_alone": [],
+   "dead_since_power_on": true,
+   "proved": "any value at any time",
+   "verdict": "PASS",
+   "broken": false,
+   "seconds": 0.2
+  },
+  {
+   "part": "smp_a",
+   "cells": 17,
+   "registers": 7,
+   "free_signals": 17,
+   "rounds": 2,
+   "moving": {
+    "never_change": [
+     "pwr_cut",
+     "sys_rst_n",
+     "warn"
+    ]
+   },
+   "fault": "any value at any time",
+   "may_flicker": [],
+   "outputs_unchanged": [
+    "pwr_cut",
+    "sys_rst_n",
+    "warn"
+   ],
+   "outputs_that_differ": [
+    "seu"
+   ],
+   "outputs_seen_wrong": [
+    "seu"
+   ],
+   "registers_that_differ": [
+    "gen_tmr.u_lane_b._893_",
+    "gen_tmr.u_lane_c._893_",
+    "u_lane_a._893_"
+   ],
+   "invariants": 253,
+   "dead_since_power_on": true,
+   "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
    "seconds": 0.1
   },
   {
-   "lane": "b",
-   "cells_in_lane": 333,
-   "registers": 153,
-   "agree_after_reset": 153,
-   "free_signals": 333,
+   "part": "smp_b",
+   "cells": 17,
+   "registers": 7,
+   "free_signals": 17,
+   "rounds": 2,
+   "moving": {
+    "never_change": [
+     "pwr_cut",
+     "sys_rst_n",
+     "warn"
+    ]
+   },
+   "fault": "any value at any time",
+   "may_flicker": [],
    "outputs_unchanged": [
     "pwr_cut",
     "sys_rst_n",
@@ -65,27 +217,32 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_c._881_",
-    "u_lane_a._881_"
+    "gen_tmr.u_lane_b._893_",
+    "gen_tmr.u_lane_c._893_",
+    "u_lane_a._893_"
    ],
    "invariants": 253,
-   "rounds": 2,
-   "heals_after_cycles": {
-    "1": 44,
-    "2": 7
-   },
-   "registers_in_lane": 51,
-   "never_heal_alone": [],
+   "dead_since_power_on": true,
+   "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.0
+   "seconds": 0.1
   },
   {
-   "lane": "c",
-   "cells_in_lane": 332,
-   "registers": 153,
-   "agree_after_reset": 153,
-   "free_signals": 332,
+   "part": "smp_c",
+   "cells": 13,
+   "registers": 7,
+   "free_signals": 13,
+   "rounds": 2,
+   "moving": {
+    "never_change": [
+     "pwr_cut",
+     "sys_rst_n",
+     "warn"
+    ]
+   },
+   "fault": "any value at any time",
+   "may_flicker": [],
    "outputs_unchanged": [
     "pwr_cut",
     "sys_rst_n",
@@ -98,109 +255,71 @@
     "seu"
    ],
    "registers_that_differ": [
-    "gen_tmr.u_lane_b._881_",
-    "u_lane_a._881_"
+    "gen_tmr.u_lane_b._893_",
+    "gen_tmr.u_lane_c._893_",
+    "u_lane_a._893_"
    ],
    "invariants": 253,
-   "rounds": 2,
-   "heals_after_cycles": {
-    "1": 44,
-    "2": 7
-   },
-   "registers_in_lane": 51,
-   "never_heal_alone": [],
+   "dead_since_power_on": true,
+   "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.0
+   "seconds": 0.1
   }
  ],
+ "relations": 107,
+ "pairs_of_copies": 135,
+ "pairs_that_agree": 135,
  "single_points": {
   "gen_tmr.u_pad_vote.gen_bit[1].u_maj": {
    "cell": "sky130_fd_sc_hd__maj3_2",
    "role": "output vote and buffers",
    "outputs": [
     "warn"
-   ]
+   ],
+   "lasts": false
   },
   "gen_tmr.u_pad_vote.gen_bit[2].u_maj": {
    "cell": "sky130_fd_sc_hd__maj3_1",
    "role": "output vote and buffers",
    "outputs": [
     "pwr_cut"
-   ]
+   ],
+   "lasts": false
   },
   "gen_tmr.u_pad_vote.gen_bit[3].u_maj": {
    "cell": "sky130_fd_sc_hd__maj3_1",
    "role": "output vote and buffers",
    "outputs": [
     "sys_rst_n"
-   ]
+   ],
+   "lasts": false
   },
-  "input1": {
-   "cell": "sky130_fd_sc_hd__buf_2",
-   "role": "input buffers",
-   "outputs": [
-    "state"
-   ]
-  },
-  "input2": {
-   "cell": "sky130_fd_sc_hd__buf_2",
-   "role": "input buffers",
-   "outputs": [
-    "sys_rst_n",
-    "warn"
-   ]
-  },
-  "input3": {
-   "cell": "sky130_fd_sc_hd__clkbuf_2",
-   "role": "input buffers",
-   "outputs": [
-    "pwr_cut",
-    "sys_rst_n"
-   ]
-  },
-  "input4": {
-   "cell": "sky130_fd_sc_hd__clkbuf_2",
-   "role": "input buffers",
-   "outputs": [
-    "state"
-   ]
-  },
-  "input5": {
-   "cell": "sky130_fd_sc_hd__buf_2",
-   "role": "input buffers",
-   "outputs": [
-    "state"
-   ]
-  },
-  "input6": {
-   "cell": "sky130_fd_sc_hd__buf_2",
-   "role": "input buffers",
-   "outputs": [
-    "state"
-   ]
-  },
-  "output10": {
-   "cell": "sky130_fd_sc_hd__clkbuf_4",
-   "role": "output vote and buffers",
-   "outputs": [
-    "warn"
-   ]
-  },
-  "output7": {
+  "output1": {
    "cell": "sky130_fd_sc_hd__clkbuf_4",
    "role": "output vote and buffers",
    "outputs": [
     "pwr_cut"
-   ]
+   ],
+   "lasts": false
   },
-  "output9": {
+  "output3": {
    "cell": "sky130_fd_sc_hd__clkbuf_4",
    "role": "output vote and buffers",
    "outputs": [
     "sys_rst_n"
-   ]
+   ],
+   "lasts": false
+  },
+  "output4": {
+   "cell": "sky130_fd_sc_hd__clkbuf_4",
+   "role": "output vote and buffers",
+   "outputs": [
+    "warn"
+   ],
+   "lasts": false
   }
  },
+ "clock_single_points": {},
  "verdict": "PASS"
 }

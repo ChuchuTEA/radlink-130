@@ -323,7 +323,7 @@ def fig_layout(def_file, lef_files, nl, title="", ax=None, height=7.5, legend=Tr
         fig, ax = plt.subplots(figsize=(height * W / H + 0.6, height))
     for k, v in rect.items():
         ax.add_collection(PolyCollection(v, facecolor=COLOR[k], edgecolor="white", linewidth=0.15, alpha=0.45 if clock else 1))
-    marks = [Rectangle((0, 0), 1, 1, color=COLOR[k]) for k in COLOR if rect[k]]
+    marks = [Rectangle((0, 0), 1, 1, color=COLOR[k], alpha=0.45 if clock else 1) for k in COLOR if rect[k]]
     names = [NAME[k] for k in COLOR if rect[k]]
     if clock:
         lines, dots = clock_tree(nl, box)

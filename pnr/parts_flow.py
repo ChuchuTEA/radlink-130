@@ -1,6 +1,7 @@
-"""LibreLane for a chip made of parts that have to be able to fail alone. It adds three things to the Classic flow: each part is placed in its own box,
-gets its own clock tree, and takes back the buffers that the flow adds (repeaters, clock, hold), which otherwise end up next to another part."""
+"""LibreLane for a chip made of parts that have to be able to fail alone. It changes three things in the Classic flow: each part is placed in its own
+box, gets its own clock tree, and takes back the buffers that the flow adds (repeaters, clock, hold), which otherwise end up next to another part."""
 import json
+import subprocess
 from pathlib import Path
 
 from librelane.flows import Flow
@@ -11,8 +12,8 @@ Classic = Flow.factory.get("Classic")
 step = {s.id: s for s in Classic.Steps}
 
 
-def parts_flow(parts):
-    """parts: [[name, text that appears in the names of its cells, x0, y0, x1, y1, density], ...], in microns."""
+def parts_flow(parts, placer):
+    """parts: [[name, text that appears in the names of its cells, x0, y0, x1, y1, density], ...], in microns. placer: local/place_parts.c, compiled."""
     def with_parts(base, ident, title, tcl):
         class Step(base):
             id, name = ident, title
@@ -22,20 +23,20 @@ def parts_flow(parts):
 
             def run(self, state_in, **kw):
                 kw, env = self.extract_env(kw)
-                env["PARTS"] = " ".join(str(x) for p in parts for x in p)
+                env["PARTS"], env["PLACE_PARTS_BIN"] = " ".join(str(x) for p in parts for x in p), str(placer)
                 return super().run(state_in, env=env, **kw)
 
         return Step
 
-    regions = with_parts(OpenROADStep, "Custom.PartRegions", "One region for each part", "part_regions.tcl")
-    buffers = with_parts(OpenROADStep, "Custom.PartBuffers", "Buffers back to their part", "local/part_buffers.tcl")
-    cts = with_parts(step["OpenROAD.CTS"], "Custom.PartClocks", "One clock tree for each part", "part_clocks.tcl")
+    # The placer of OpenROAD diverges with regions as small as a sampler, so this one is ours: annealing, 109 lines of C
+    new = {"OpenROAD.GlobalPlacement": with_parts(step["OpenROAD.GlobalPlacement"], "Custom.PlaceParts", "One box for each part", "local/place_parts.tcl"),
+           "OpenROAD.CTS": with_parts(step["OpenROAD.CTS"], "Custom.PartClocks", "One clock tree for each part", "part_clocks.tcl")}
+    back = with_parts(OpenROADStep, "Custom.PartBuffers", "Buffers back to their part", "local/part_buffers.tcl")
     steps = []
     for s in Classic.Steps:
-        steps += [regions] if s.id == "OpenROAD.GlobalPlacement" else []
-        steps.append(cts if s.id == "OpenROAD.CTS" else s)
-        steps += [buffers] if s.id in ("OpenROAD.RepairDesignPostGPL", "OpenROAD.ResizerTimingPostCTS") else []
-        steps += [buffers, step["OpenROAD.GlobalRouting"]] if s.id == "OpenROAD.RepairDesignPostGRT" else []       # moved, so routed again
+        steps.append(new.get(s.id, s))
+        steps += [back] if s.id in ("OpenROAD.RepairDesignPostGPL", "OpenROAD.ResizerTimingPostCTS") else []
+        steps += [back, step["OpenROAD.GlobalRouting"]] if s.id == "OpenROAD.RepairDesignPostGRT" else []       # moved, so routed again
 
     class PartsFlow(Classic):
         Steps = steps
@@ -47,6 +48,8 @@ def parts_flow(parts):
 def run(config_file, work, tag, pdk_root=None, to=None, **extra):
     """config_file: the one of pnr/local/run_pnr.py. The keys that LibreLane needs different go in `extra`. Returns the folder with the results."""
     config_file, work = Path(config_file).resolve(), Path(work).resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["gcc", "-O3", "-ffast-math", "-o", str(work / "place_parts"), str(HERE / "local/place_parts.c"), "-lm"], check=True)
     base = json.loads(config_file.read_text(encoding="utf-8"))
     keep = ("PDK", "CLOCK_PORT", "CLOCK_PERIOD", "SYNTH_PARAMETERS", "DESIGN_NAME", "SYNTH_STRATEGY", "EXTRA_EXCLUDED_CELLS", "FP_SIZING", "DIE_AREA",
             "PL_TARGET_DENSITY_PCT")
@@ -58,6 +61,5 @@ def run(config_file, work, tag, pdk_root=None, to=None, **extra):
                DESIGN_REPAIR_MAX_SLEW_PCT=50, DESIGN_REPAIR_MAX_CAP_PCT=50, RUN_POST_GRT_DESIGN_REPAIR=True,
                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=40, GRT_DESIGN_REPAIR_MAX_CAP_PCT=40)
     cfg.update(extra)
-    work.mkdir(parents=True, exist_ok=True)
-    parts_flow(base["_parts"])(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
+    parts_flow(base["_parts"], work / "place_parts")(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
     return work / "runs" / tag / "final"
