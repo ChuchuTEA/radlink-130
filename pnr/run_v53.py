@@ -6,6 +6,7 @@ Second opinion on the published layout, which was made with pnr/local. Both read
 * The clock pin feeds the 20 trees through 3 mm of wire, 0.45 pF. The analysis takes a source as strong as clkbuf_16. The default one, inv_2,
   needs 2.3 ns to move that in the slowest corner, and then one path misses by 1 to 2 ns: the one from the FIFO to tx_busy.
 * tx_valid, tx_c1 and tx_c2 get no buffer after the last vote. The chip reads them back, and this way it reads the pin itself.
+  The input pins get none either: it would be shared by the three samplers.
 """
 import json
 import sys

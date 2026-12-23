@@ -384,7 +384,17 @@ def before_and_after(before, after, lefs, titles):
     plt.show()
 
 
-# ---- RadLink-130: the stored fault campaigns ----
+# ---- RadLink-130 ----
+def some_parts(options, parts):
+    """lanecheck on a few parts of a big netlist: all that it says of the first one, and one line for each of the others."""
+    for part in parts:
+        text = io.StringIO()
+        with contextlib.redirect_stdout(text):
+            lc.main([*options, "--only", part])
+        print("\n".join(l for l in text.getvalue().splitlines() if part == parts[0] or " lost: " in l))
+    print()
+
+
 def campaign(folder):
     """{kind: rows} of a campaign made by gen/fault_campaign.py."""
     return {k: list(csv.DictReader(gzip.open(Path(folder) / f"{k}.csv.gz", "rt"))) for k in ("gate", "register", "clock_extra", "clock_missing")}
