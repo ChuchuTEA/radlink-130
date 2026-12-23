@@ -17,6 +17,7 @@ jobs:
           - { version: v5.1, top: radlink_soc_v51_top }
           - { version: v5.2, top: radlink_soc_v52_top }
           - { version: v5.2_librelane, top: radlink_soc_v52_top }
+          # v5.3:  parts: "--part 'u_(smp_[abc])\\\\b' --part 'gen_(col\\\\[\\\\d+\\\\])'"
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3
@@ -29,7 +30,7 @@ jobs:
       - name: Pulses in the gates, upsets in the registers, and wrong edges in the clock
         run: |
           LIB=$(find -L ~/.ciel -name sky130_fd_sc_hd__tt_025C_1v80.lib -print -quit)
-          one() { ~/venv/bin/python gen/fault_campaign.py pnr/resultados/${{ matrix.version }}.nl.v.gz "$LIB" ${{ matrix.top }} "out/$1" --kind "$1" --moments "$2" --part 'u_(smp_[abc])\b' --part 'gen_(col\[\d+\])'; }
+          one() { ~/venv/bin/python gen/fault_campaign.py pnr/resultados/${{ matrix.version }}.nl.v.gz "$LIB" ${{ matrix.top }} "out/$1" --kind "$1" --moments "$2" ${{ matrix.parts }}; }
           one gate 200 & P1=$!; one register 1000 & P2=$!; one clock_extra 1000 & P3=$!; one clock_missing 1000 & P4=$!
           wait $P1 && wait $P2 && wait $P3 && wait $P4
           python3 - <<'PY'
