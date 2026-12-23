@@ -27,6 +27,7 @@ Thumbs.db
 # Salidas de las pruebas y del flujo fisico
 sim/simbolos_v51.txt
 sim/simbolos_v52.txt
+sim/simbolos_v53.txt
 sim/gls_sites_v52.vh
 sim/set_sites_v52.vh
 sim/set_sites_v52.csv

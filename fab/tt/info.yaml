@@ -1,0 +1,60 @@
+# Tiny Tapeout project information
+project:
+  title:        "Watchdog that survives a broken third"      # Project title
+  author:       "Tomás Ezequiel Arancibia"      # Your name
+  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  description:  "A triplicated watchdog with switches that break one of its lanes, noise or no clock, next to an ordinary one"      # One line description of what your project does
+  language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     32768       # Clock frequency in Hz (or 0 if not applicable)
+
+  # How many tiles your design occupies? A single tile is about 202x155 uM.
+  tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
+
+  # Your top module name must start with "tt_um_". Make it unique by including your github username:
+  top_module:  "tt_um_chuchutea_lost_lane"
+
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
+  source_files:
+    - "project.v"
+    - "wdt_lane.v"
+    - "io_sync_v53.v"
+    - "clk_root_v53.v"
+    - "tmr_maj_v51.v"
+
+# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+# This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
+pinout:
+  # Inputs
+  ui[0]: "kick"
+  ui[1]: "enable"
+  ui[2]: "window mode"
+  ui[3]: "deadline, bit 0"
+  ui[4]: "deadline, bit 1"
+  ui[5]: "which lane to break, bit 0 (0: none, 1: A, 2: B, 3: C)"
+  ui[6]: "which lane to break, bit 1"
+  ui[7]: "how: 0 noise in all its outputs, 1 its clock stops"
+
+  # Outputs
+  uo[0]: "triplicated: sys_rst_n"
+  uo[1]: "triplicated: power cut"
+  uo[2]: "triplicated: warning"
+  uo[3]: "triplicated: a lane disagrees"
+  uo[4]: "single: sys_rst_n"
+  uo[5]: "single: power cut"
+  uo[6]: "single: warning"
+  uo[7]: "single: beat"
+
+  # Bidirectional pins
+  uio[0]: "lane A disagrees"
+  uio[1]: "lane B disagrees"
+  uio[2]: "lane C disagrees"
+  uio[3]: "sys_rst_n according to lane A"
+  uio[4]: "sys_rst_n according to lane B"
+  uio[5]: "sys_rst_n according to lane C"
+  uio[6]: ""
+  uio[7]: ""
+
+# Do not change!
+yaml_version: 6

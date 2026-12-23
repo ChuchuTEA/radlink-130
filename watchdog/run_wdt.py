@@ -3,8 +3,8 @@
 """
 import re, shutil, subprocess, sys, tempfile
 from pathlib import Path
-W = Path(__file__).resolve().parent; MAJ = W.parent / "rtl/tmr_maj_v51.v"
-MUT = [("a voter reads the same lane twice", ".b(st_b), .c(st_c), .y(v)", ".b(st_a), .c(st_c), .y(v)", "lane"),
+W = Path(__file__).resolve().parent; COMMON = [W.parent / "rtl" / f for f in ("tmr_maj_v51.v", "clk_root_v53.v", "io_sync_v53.v")]   # voter, clock root, sampler
+MUT = [("a voter reads the same lane twice", ".b(st_b), .c(st_c), .y(v)", ".b(st_a), .c(st_c), .y(v)", "part"),
        ("a lane uses its own count, not the voted one", "v_tmr + {9'd0, tick}", "tmr + {9'd0, tick}", "heal"),
        ("bites one tick early", "tick && (v_tmr >= limit)", "tick && (v_tmr >= limit - 10'd1)", "func"),
        ("reset of 7 ticks", "v_tmr >= 10'd7", "v_tmr >= 10'd6", "func"),
@@ -15,17 +15,19 @@ MUT = [("a voter reads the same lane twice", ".b(st_b), .c(st_c), .y(v)", ".b(st
        ("en releases the power cut", "(!en && !v_st[1])", "!en", "tb_wdt"),
        ("window mode ignores early kicks", "wire       early = win", "wire       early = 1'b0 && win", "tb_wdt"),
        ("a kick stuck at 1 counts", "kick && !v_kick", "kick", "tb_wdt"),
-       ("pins without filter", "(v_s2 & v_h1) | (v_h1 & v_h2) | (v_s2 & v_h2)", "v_s2", "tb_wdt"),
+       ("pins without filter", "(v_h1 & v_h2) | (v_h2 & v_h3) | (v_h1 & v_h3)", "v_h1", "tb_wdt"),
+       ("the sample is used before the lanes agree on it", "(v_h1 & v_h2) | (v_h2 & v_h3) | (v_h1 & v_h3)", "(v_s1 & v_h1) | (v_h1 & v_h2) | (v_s1 & v_h2)", "part"),
        ("a flip in the count gets through", ".a(st_a), .b(st_b), .c(st_c), .y(v)", ".a(st_a), .b(st_a), .c(st_a), .y(v)", "tb_seu_wdt")]
 def sim(tb, rtl, *arg, extra=()):
     with tempfile.TemporaryDirectory() as d:
-        subprocess.run(["iverilog", "-g2005", *extra, "-s", tb, "-o", f"{d}/t", *map(str, sorted(rtl.glob("*.v"))), str(MAJ), str(W / f"sim/{tb}.v")], check=True)
+        subprocess.run(["iverilog", "-g2005", *extra, "-s", tb, "-o", f"{d}/t", *map(str, [*sorted(rtl.glob("*.v")), *COMMON]), str(W / f"sim/{tb}.v")], check=True)
         o = subprocess.run(["vvp", "-n", f"{d}/t", *arg], capture_output=True, text=True).stdout
     return "\nPASS" in o, next((l for l in o.splitlines() if "errors=" in l), "")
 def formal(tarea, rtl):
     with tempfile.TemporaryDirectory() as d:
         for a, b in ((rtl, "rtl"), (W / "formal", "formal")): shutil.copytree(a, f"{d}/watchdog/{b}", ignore=shutil.ignore_patterns("fv_wdt_*"))
-        (Path(d) / "rtl").mkdir(); shutil.copy(MAJ, f"{d}/rtl")
+        (Path(d) / "rtl").mkdir()
+        for f in COMMON: shutil.copy(f, f"{d}/rtl")
         r = subprocess.run(["sby", "-f", "fv_wdt.sby", tarea], cwd=f"{d}/watchdog/formal", capture_output=True, text=True)
     return r.returncode == 0, "no cycle limit" if tarea != "func_cover" else "the cases are reached"
 malas = 0
@@ -34,12 +36,12 @@ def ver(n, r):
 rtl = W / "rtl"
 if shutil.which("verilator"):
     for t in (0, 1):
-        r = subprocess.run(["verilator", "--lint-only", "-Wall", "-Wno-DECLFILENAME", f"-GTMR={t}", "--top-module", "wdt_top", *map(str, rtl.glob("*.v")), str(MAJ)], capture_output=True, text=True)
+        r = subprocess.run(["verilator", "--lint-only", "-Wall", "-Wno-DECLFILENAME", f"-GTMR={t}", "--top-module", "wdt_top", *map(str, [*rtl.glob("*.v"), *COMMON])], capture_output=True, text=True)
         ver(f"lint TMR={t}", (r.returncode == 0, ""))
 ver("against the model, TMR=1", sim("tb_wdt", rtl)); ver("against the model, TMR=0", sim("tb_wdt", rtl, "+seed=2", extra=("-DSIMPLE",)))
-ver("a flip in each of the 153 registers", sim("tb_seu_wdt", rtl))
+ver("a flip in each of the 156 registers, and faults in each of the 6 clocks", sim("tb_seu_wdt", rtl))
 if shutil.which("sby"):
-    for t, n in (("func", "what it does"), ("func_cover", "cases can be reached"), ("lane", "one lane lost"), ("heal", "healing")): ver(f"formal: {n}", formal(t, rtl))
+    for t, n in (("func", "what it does"), ("func_cover", "cases can be reached"), ("part", "a lane or a sampler lost"), ("heal", "healing")): ver(f"formal: {n}", formal(t, rtl))
 if "--mutants" in sys.argv or "--mutantes" in sys.argv:
     for n, a, b, quien in MUT:
         with tempfile.TemporaryDirectory() as d:

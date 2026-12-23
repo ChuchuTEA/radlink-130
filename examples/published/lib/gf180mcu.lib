@@ -1,0 +1,1775 @@
+/* Only the functions of the cells that these netlists use. Taken from the Liberty file of the open PDK (Apache-2.0); timing and power were left out. */
+library (gf180mcu_fd_sc_mcu7t5v0__tt_025C_5v00) {
+  delay_model : table_lookup;
+  cell (gf180mcu_fd_sc_mcu7t5v0__and2_1) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1&A2)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__and2_2) {
+    area : 19.756800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1&A2)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__and3_1) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1&A2&A3)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__and3_2) {
+    area : 24.147200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1&A2&A3)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__and4_1) {
+    area : 24.147200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (A4) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1&A2&A3&A4)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__antenna) {
+    area : 4.390400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi21_1) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B))|((!A2)&(!B)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi21_2) {
+    area : 28.537600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B))|((!A2)&(!B)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi21_4) {
+    area : 52.684800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B))|((!A2)&(!B)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi211_1) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (C) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B)&(!C))|((!A2)&(!B)&(!C)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi211_2) {
+    area : 37.318400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (C) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B)&(!C))|((!A2)&(!B)&(!C)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi22_1) {
+    area : 19.756800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B1) {
+      direction : input;
+    }
+    pin (B2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B1))|((!A1)&(!B2))|((!A2)&(!B1))|((!A2)&(!B2)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi22_2) {
+    area : 35.123200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B1) {
+      direction : input;
+    }
+    pin (B2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B1))|((!A1)&(!B2))|((!A2)&(!B1))|((!A2)&(!B2)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__aoi221_1) {
+    area : 24.147200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B1) {
+      direction : input;
+    }
+    pin (B2) {
+      direction : input;
+    }
+    pin (C) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!B1)&(!C))|((!A1)&(!B2)&(!C))|((!A2)&(!B1)&(!C))|((!A2)&(!B2)&(!C)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__buf_12) {
+    area : 83.417600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__buf_1) {
+    area : 13.171200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__buf_2) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__buf_3) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__buf_4) {
+    area : 30.732800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__buf_8) {
+    area : 57.075200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkbuf_16) {
+    area : 109.760000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkbuf_1) {
+    area : 13.171200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkbuf_2) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkbuf_3) {
+    area : 30.732800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkbuf_4) {
+    area : 30.732800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkbuf_8) {
+    area : 57.075200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkinv_1) {
+    area : 8.780800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkinv_2) {
+    area : 13.171200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkinv_3) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkinv_4) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__clkinv_8) {
+    area : 39.513600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__dffq_1) {
+    area : 63.660800;
+    ff (IQ1,IQN1) {
+      clocked_on : "CLK";
+      next_state : "D";
+    }
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (CLK) {
+      clock : true;
+      direction : input;
+    }
+    pin (D) {
+      direction : input;
+    }
+    pin (Q) {
+      direction : output;
+      function : "IQ1";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__dffrnq_1) {
+    area : 74.636800;
+    ff (IQ1,IQN1) {
+      clocked_on : "CLK";
+      next_state : "D";
+      clear : "(!RN)";
+    }
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (CLK) {
+      clock : true;
+      direction : input;
+    }
+    pin (D) {
+      direction : input;
+    }
+    pin (Q) {
+      direction : output;
+      function : "IQ1";
+    }
+    pin (RN) {
+      direction : input;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__dffsnq_1) {
+    area : 79.027200;
+    ff (IQ1,IQN1) {
+      clocked_on : "CLK";
+      next_state : "D";
+      preset : "(!SETN)";
+    }
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (CLK) {
+      clock : true;
+      direction : input;
+    }
+    pin (D) {
+      direction : input;
+    }
+    pin (Q) {
+      direction : output;
+      function : "IQ1";
+    }
+    pin (SETN) {
+      direction : input;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__dlyb_1) {
+    area : 35.123200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__dlyc_1) {
+    area : 54.880000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "I";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__endcap) {
+    area : 4.390400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__fill_1) {
+    area : 2.195200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__fill_2) {
+    area : 4.390400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__fillcap_16) {
+    area : 35.123200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__fillcap_32) {
+    area : 70.246400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__fillcap_4) {
+    area : 8.780800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__fillcap_64) {
+    area : 140.492800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__fillcap_8) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__filltie) {
+    area : 4.390400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__inv_12) {
+    area : 57.075200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__inv_1) {
+    area : 8.780800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__inv_2) {
+    area : 13.171200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__inv_3) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__inv_4) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__inv_8) {
+    area : 39.513600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (I) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!I)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nand2_1) {
+    area : 10.976000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)|(!A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nand2_2) {
+    area : 19.756800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)|(!A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nand2_4) {
+    area : 35.123200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)|(!A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nand3_1) {
+    area : 15.366400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)|(!A2)|(!A3))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nand3_2) {
+    area : 28.537600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)|(!A2)|(!A3))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nand3_4) {
+    area : 57.075200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)|(!A2)|(!A3))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nand4_1) {
+    area : 19.756800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (A4) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)|(!A2)|(!A3)|(!A4))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nor2_1) {
+    area : 13.171200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)&(!A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nor2_2) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)&(!A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nor2_4) {
+    area : 39.513600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)&(!A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nor3_1) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)&(!A2)&(!A3))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nor3_2) {
+    area : 30.732800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)&(!A2)&(!A3))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__nor4_1) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (A4) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "((!A1)&(!A2)&(!A3)&(!A4))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai21_1) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2))|(!B))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai21_2) {
+    area : 32.928000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2))|(!B))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai21_4) {
+    area : 59.270400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2))|(!B))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai211_1) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (C) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2))|(!B)|(!C))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai22_1) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B1) {
+      direction : input;
+    }
+    pin (B2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2))|((!B1)&(!B2)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai22_2) {
+    area : 41.708800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B1) {
+      direction : input;
+    }
+    pin (B2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2))|((!B1)&(!B2)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai221_1) {
+    area : 26.342400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (B1) {
+      direction : input;
+    }
+    pin (B2) {
+      direction : input;
+    }
+    pin (C) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2))|((!B1)&(!B2))|(!C))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai31_1) {
+    area : 24.147200;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (B) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2)&(!A3))|(!B))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__oai32_1) {
+    area : 26.342400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (B1) {
+      direction : input;
+    }
+    pin (B2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(((!A1)&(!A2)&(!A3))|((!B1)&(!B2)))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__or2_1) {
+    area : 17.561600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1|A2)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__or2_2) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1|A2)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__or2_4) {
+    area : 39.513600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1|A2)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__or3_1) {
+    area : 21.952000;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1|A2|A3)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__or4_1) {
+    area : 26.342400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (A4) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1|A2|A3|A4)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__tieh) {
+    area : 8.780800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (Z) {
+      direction : output;
+      function : "1";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__tiel) {
+    area : 8.780800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "0";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__xnor2_1) {
+    area : 28.537600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!(A1^A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__xnor2_2) {
+    area : 37.318400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!(A1^A2))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__xnor3_1) {
+    area : 52.684800;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (ZN) {
+      direction : output;
+      function : "(!(A1^A2^A3))";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__xor2_1) {
+    area : 26.342400;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1^A2)";
+    }
+  }
+  cell (gf180mcu_fd_sc_mcu7t5v0__xor3_1) {
+    area : 50.489600;
+    pg_pin (VDD) {
+      voltage_name : VDD;
+      pg_type : primary_power;
+    }
+    pg_pin (VSS) {
+      voltage_name : VSS;
+      pg_type : primary_ground;
+    }
+    pin (A1) {
+      direction : input;
+    }
+    pin (A2) {
+      direction : input;
+    }
+    pin (A3) {
+      direction : input;
+    }
+    pin (Z) {
+      direction : output;
+      function : "(A1^A2^A3)";
+    }
+  }
+}

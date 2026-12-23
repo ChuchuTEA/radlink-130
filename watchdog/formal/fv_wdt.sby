@@ -1,7 +1,7 @@
 [tasks]
 func
 func_cover
-lane
+part
 heal
 
 [options]
@@ -9,8 +9,8 @@ func: mode prove
 func: depth 4
 func_cover: mode cover
 func_cover: depth 20
-lane: mode prove
-lane: depth 4
+part: mode prove
+part: depth 3
 heal: mode prove
 heal: depth 3
 
@@ -18,13 +18,23 @@ heal: depth 3
 smtbmc yices
 
 [script]
-read -formal tmr_maj_v51.v wdt_lane.v fv_wdt.v
+read -formal tmr_maj_v51.v clk_root_v53.v wdt_lane.v fv_wdt.v
+func: hierarchy -check -top fv_wdt_func
+func_cover: hierarchy -check -top fv_wdt_func
+part: hierarchy -check -top fv_wdt_part
+heal: hierarchy -check -top fv_wdt_heal
+proc
+setattr -unset keep_hierarchy */c:*
+setattr -mod -unset keep_hierarchy *
+flatten
+opt_clean
 func: prep -top fv_wdt_func
 func_cover: prep -top fv_wdt_func
-lane: prep -top fv_wdt_lane
+part: prep -top fv_wdt_part
 heal: prep -top fv_wdt_heal
 
 [files]
 ../../rtl/tmr_maj_v51.v
+../../rtl/clk_root_v53.v
 ../rtl/wdt_lane.v
 fv_wdt.v

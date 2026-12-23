@@ -70,36 +70,86 @@
  "DESIGN_NAME": "wdt_top",
  "VERILOG_FILES": [
   "../../rtl/tmr_maj_v51.v",
+  "../../rtl/clk_root_v53.v",
+  "../../rtl/io_sync_v53.v",
   "../rtl/wdt_lane.v",
   "../rtl/wdt_top.v"
  ],
- "SYNTH_EXTRA_MAPPING_FILE": "../../pnr/maj3_map_v51.v",
- "FP_CORE_UTIL": 22,
+ "SYNTH_EXTRA_MAPPING_FILE": "../../pnr/map_v53.v",
  "PL_TARGET_DENSITY_PCT": 45,
- "_cajas": [
-  0.0,
-  0.0,
-  0.249,
-  0.9,
-  0.3765,
-  0.0,
-  0.6235,
-  0.9,
-  0.751,
-  0.0,
-  1.0,
-  0.9
- ],
  "CTS_SINK_CLUSTERING_SIZE": 10,
  "RUN_KLAYOUT_XOR": false,
  "GRT_ANTENNA_MARGIN": 40,
  "RUN_POST_GRT_DESIGN_REPAIR": true,
  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 25,
  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 25,
- "FP_ASPECT_RATIO": 0.62,
  "_sin_control_grt": 1,
- "_borde": 4,
  "DRT_OPT_ITERS": 64,
- "PL_RESIZER_HOLD_SLACK_MARGIN": 0.2,
- "_amplificadores": 1
+ "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+ "_amplificadores": 1,
+ "FP_SIZING": "absolute",
+ "DIE_AREA": [
+  0,
+  0,
+  266,
+  182
+ ],
+ "_parts": [
+  [
+   "lane_a",
+   "u_lane_a",
+   9,
+   14,
+   69,
+   122,
+   0.5
+  ],
+  [
+   "lane_b",
+   "u_lane_b",
+   103,
+   14,
+   163,
+   122,
+   0.5
+  ],
+  [
+   "lane_c",
+   "u_lane_c",
+   197,
+   14,
+   257,
+   122,
+   0.5
+  ],
+  [
+   "smp_a",
+   "u_smp_a",
+   19,
+   156,
+   59,
+   167,
+   0.6
+  ],
+  [
+   "smp_b",
+   "u_smp_b",
+   113,
+   156,
+   153,
+   167,
+   0.6
+  ],
+  [
+   "smp_c",
+   "u_smp_c",
+   207,
+   156,
+   247,
+   167,
+   0.6
+  ]
+ ],
+ "DESIGN_REPAIR_BUFFER_INPUT_PORTS": false,
+ "DESIGN_REPAIR_MAX_WIRE_LENGTH": 0
 }

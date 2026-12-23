@@ -1,0 +1,32 @@
+# Five published chips whose copies are gone
+
+Other people designed these chips, triplicated part of them, and published the Verilog and the final gates. That is why this check was possible, and it takes some courage. The Verilog of the five is right. Synthesis removes what is repeated, and in the five it removed copies without a warning.
+
+| Chip | Triplicated in the Verilog | In the published gates | One wrong bit in the Verilog | The same bit in the gates |
+|---|---|---|---|---|
+| [TMR + SECDED ALU](https://github.com/RVCE-ECE/ttsky_tmr_secded_alu), Tiny Tapeout SKY 26e (SKY130) | three ALUs | one, and 20 buffers with the names of the other two | 0 + 42 = 42, "an ALU disagreed" | 0 + 42 = 43, no warning |
+| [Mechanical fault detector](https://github.com/Kishor5115/Space-Grade-Mechanical-Fault-Detector), SSCS Chipathon 2026 (GF180MCU) | 381 flip-flops | 127, and 254 buffers with the names of the rest | nothing | the whole chip restarts |
+| [TMR SPI voter](https://github.com/jcdr/trmspi1), Tiny Tapeout IHP 26a (SG13G2) | 24 flip-flops, three copies of the last vote | 8 | corrected | wrong until somebody restarts it |
+| [Sun tracker](https://github.com/hm-aemy/My-First-Chip-DYC26), Hochschule München (SG13G2) | 96 flip-flops | 32 | right angle, "a copy disagreed" | wrong angle, with a valid CRC and no warning |
+| [Space Controller](https://github.com/jaquerinte/space_controller), Open MPW-4 (SKY130) | 1 101 flip-flops | 1 099. The one that reads the serial pin is alone | nothing | the three copies miss the command |
+
+`published.py` repeats the table. For each chip it runs `lanecheck` on the published gates, and then the same fault in the Verilog and in the gates, in Icarus Verilog, with two equal chips side by side (`bench.v`). The faults were chosen: they show that the failure exists, not how often it would happen.
+
+```
+python examples/published/published.py                  # about 10 minutes, almost all of them in the last chip
+python examples/published/published.py fault_detector
+```
+
+## Why nobody noticed
+
+Counting names is not enough. In three of the five the Verilog marks the copies with `(* keep *)`. In Yosys that keeps the *name* of a register, not its flip-flop: what is left is a buffer called `state_b` that repeats `state_a`. The authors of the fault detector knew the risk and looked for the three copies in the final netlist. The names were all there.
+
+The copies are merged even if each one has its own feedback. Synthesis turns "keep the old value" into an enable, the three data inputs become the same signal, and three flip-flops with the same inputs are one.
+
+What does protect them, in the chips that we saw: `keep_hierarchy` on each copy ([Space Brain](https://github.com/llt3055/tt-space-brain)), flip-flops of the PDK instantiated by hand with `keep` ([GPSDO](https://github.com/kfilipekk/tt-gpsdo)), a finished macro for each copy ([c061618g2tr](https://github.com/circuitli/tt_um_c061618g2tr)), or copies that can also be written on their own ([Space Shuttle](https://github.com/jaquerinte/caravel_radiation_harden)).
+
+## How they were found
+
+We searched the published netlists of Tiny Tapeout, Open MPW, the SSCS Chipathon and some courses for designs that say they are triplicated, and looked at 13. In these five, and in a sixth one that only published its layout, copies were missing. In the other seven they are there. It is not a sample of anything: somebody who triplicates and publishes is already careful.
+
+The designs are the property of their authors. Each folder holds the files as they were published, with their licence, and `published.py` has the address and the commit. `lib/` has the functions of the cells, taken from the Liberty files of the open PDKs.

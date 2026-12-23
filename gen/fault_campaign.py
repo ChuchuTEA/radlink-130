@@ -20,6 +20,7 @@ import ctypes
 import gzip
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -45,6 +46,7 @@ parser.add_argument("--moments", type=int, default=100, help="faults per cell")
 parser.add_argument("--kind", default=",".join(KINDS))
 parser.add_argument("--seed", type=int, default=1)
 parser.add_argument("--lane", default=r"u_(?:lane|pipe)_([abc])\b")
+parser.add_argument("--part", action="append", default=[], help="the other parts of the chip, as in lanecheck. For v5.3, samplers and columns")
 args = parser.parse_args()
 
 tmp, out, source = Path(tempfile.mkdtemp()), Path(args.output), Path(args.netlist)
@@ -53,7 +55,7 @@ if source.suffix == ".gz":
     (tmp / "n.v").write_bytes(gzip.decompress(source.read_bytes()))
     source = tmp / "n.v"
 (tmp / "w").mkdir()
-nl = lc.Netlist([source], [args.liberty], args.top, args.lane, tmp / "w")
+nl = lc.Netlist([source], [args.liberty], args.top, args.lane, tmp / "w", parts=args.part)
 rng = np.random.default_rng(args.seed)
 
 # ---- Clock tree: which flip-flops hang from each buffer ----
@@ -242,7 +244,7 @@ class Host:
 
 
 # ---- The campaign ----
-CAN_REPORT = "v52" in args.top  # command 0x11, damaged frames, exists since v5.2
+CAN_REPORT = int(re.search(r"v(\d+)", args.top)[1]) >= 52  # command 0x11, damaged frames, exists since v5.2
 buffers = sorted(clock)
 first = np.array([0, *np.cumsum([len(clock[b]) for b in buffers])], np.int32)
 members = np.array([index[x] for b in buffers for x in clock[b]], np.int32)

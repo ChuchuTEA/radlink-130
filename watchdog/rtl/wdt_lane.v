@@ -3,8 +3,9 @@
 // Triplicated watchdog - one complete lane
 //
 // It watches a computer: if the computer stops kicking in time it is reset, and if three resets in a row do not help
-// its power is cut. Same architecture as RadLink-130 v5.2: each lane is the whole chip, votes the state of the three
-// lanes on its own (names that start with v_ are voted) and computes its next state only from that vote.
+// its power is cut. Same architecture as RadLink-130 v5.3: each lane is the whole chip, votes the state of the three
+// lanes on its own (names that start with v_ are voted), computes its next state only from that vote, and has its own
+// clock tree, which starts at the clk pin. The pins are sampled outside, by three samplers that also have their own.
 //
 //   BOOT  waits for the first kick, always with the longest deadline (1024 ticks)
 //   RUN   every kick restarts the count. In window mode, one before 1/4 of the deadline is also a fault
@@ -18,24 +19,25 @@
 module wdt_lane #(
     parameter integer PRE_W = 5
 ) (
-    input  wire              clk,
-    input  wire [5:0]        pins,      // {rst_n, en, win, tsel[1:0], kick}
-    input  wire [5:0]        s2_a,
-    input  wire [5:0]        s2_b,
-    input  wire [5:0]        s2_c,
-    output wire [5:0]        s2_out,
-    input  wire [32+PRE_W:0] st_a,
-    input  wire [32+PRE_W:0] st_b,
-    input  wire [32+PRE_W:0] st_c,
-    output wire [32+PRE_W:0] st_out,
-    input  wire [2:0]        dis,       // lanes that disagreed with the vote in this cycle
-    output wire              dis_out,
+    input  wire              clk,       // straight from the pin
+    input  wire [5:0]        s1_a,      // the pins {rst_n, en, win, tsel[1:0], kick}, as each sampler saw them
+    input  wire [5:0]        s1_b,
+    input  wire [5:0]        s1_c,
+    input  wire [38+PRE_W:0] st_a,
+    input  wire [38+PRE_W:0] st_b,
+    input  wire [38+PRE_W:0] st_c,
+    output wire [38+PRE_W:0] st_out,
+    output wire              dis_out,   // this lane differs from the vote
+    input  wire [2:0]        dis_q,     // the flags of the three lanes, one cycle later, from the samplers
     output wire [3:0]        pad_out    // {sys_rst_n, pwr_cut, warn, seu}
 );
     localparam [1:0] BOOT = 2'd0, RUN = 2'd1, RESET = 2'd2, CUT = 2'd3;
 
+    wire ck;
+    clk_root_v53 u_ck (.a(clk), .y(ck));
+
     // ---- State of this lane, and the same state after the vote ----
-    reg [5:0]       s1, s2, h1, h2;
+    reg [5:0]       h1, h2, h3;         // the last three samples of each pin
     reg             rst_q, kick_q;
     reg [PRE_W-1:0] pre;
     reg [9:0]       tmr;
@@ -43,33 +45,31 @@ module wdt_lane #(
     reg [2:0]       pads;
     reg [1:0]       ts;                 // deadline in force
 
-    wire [5:0]       v_s2, v_h1, v_h2;
+    wire [5:0]       v_s1, v_h1, v_h2, v_h3;
     wire             v_rst, v_kick;
     wire [PRE_W-1:0] v_pre;
     wire [9:0]       v_tmr;
     wire [1:0]       v_st, v_fails;
     wire [2:0]       v_pads;
     wire [1:0]       v_ts;
-    wire [32+PRE_W:0] v;
+    wire [38+PRE_W:0] v;
 
-    assign s2_out = s2;
-    assign st_out = {h1, h2, rst_q, kick_q, pre, tmr, st, fails, pads, ts};
-    tmr_maj_v51 #(.WIDTH(6))        u_sync_vote  (.a(s2_a), .b(s2_b), .c(s2_c), .y(v_s2));
-    tmr_maj_v51 #(.WIDTH(33+PRE_W)) u_local_vote (.a(st_a), .b(st_b), .c(st_c), .y(v));
-    assign {v_h1, v_h2, v_rst, v_kick, v_pre, v_tmr, v_st, v_fails, v_pads, v_ts} = v;
+    assign st_out = {h1, h2, h3, rst_q, kick_q, pre, tmr, st, fails, pads, ts};
+    tmr_maj_v51 #(.WIDTH(6))        u_pin_vote   (.a(s1_a), .b(s1_b), .c(s1_c), .y(v_s1));
+    tmr_maj_v51 #(.WIDTH(39+PRE_W)) u_local_vote (.a(st_a), .b(st_b), .c(st_c), .y(v));
+    assign {v_h1, v_h2, v_h3, v_rst, v_kick, v_pre, v_tmr, v_st, v_fails, v_pads, v_ts} = v;
     assign dis_out = (st_out != v);
 
-    // ---- Pins: two synchroniser stages, then the majority of the last three samples ----
-    wire [5:0] f = (v_s2 & v_h1) | (v_h1 & v_h2) | (v_s2 & v_h2);
+    // ---- Pins: the sample is stored and voted before it is used, then the majority of the last three ----
+    wire [5:0] f = (v_h1 & v_h2) | (v_h2 & v_h3) | (v_h1 & v_h3);
     wire       en, win, kick;
     wire [1:0] tsel;
     assign {en, win, tsel, kick} = f[4:0];
 
-    always @(posedge clk) begin         // no reset: these registers produce it
-        s1    <= pins;
-        s2    <= s1;
-        h1    <= v_s2;
+    always @(posedge ck) begin          // no reset: these registers produce it
+        h1    <= v_s1;
         h2    <= v_h1;
+        h3    <= v_h2;
         rst_q <= f[5];
     end
 
@@ -85,7 +85,7 @@ module wdt_lane #(
     wire [1:0] nx    = bite ? ((v_fails == 2'd3) ? CUT : RESET) : done ? BOOT : good ? RUN : v_st;
     wire       zero  = bite || done || good;
 
-    always @(posedge clk) begin
+    always @(posedge ck) begin
         if (!v_rst || (!en && !v_st[1])) begin      // v_st[1]: RESET or CUT
             kick_q <= 1'b1;             // a kick pin stuck at 1 is not a kick
             pre    <= {PRE_W{1'b0}};
@@ -107,7 +107,7 @@ module wdt_lane #(
 
     // ---- Outputs ----
     reg seu;
-    always @(posedge clk) seu <= |dis && v_rst;
+    always @(posedge ck) seu <= |dis_q && v_rst;
     assign pad_out = {v_pads, seu};
 endmodule
 

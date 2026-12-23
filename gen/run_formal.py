@@ -53,6 +53,13 @@ SUITE_GROUPS = {
         "fv_tx_equiv_v52.sby",
         "fv_framer_v52.sby",
     ],
+    # The blocks that v5.3 did not change keep their v52 suites. fv_async_v52 is a control: the same question asked to v5.2, and it has to fail
+    "v53": [
+        "fv_parts_v53.sby",
+        "fv_cura_v53.sby",
+        "fv_fifo_v53.sby",
+        "fv_async_v52.sby",
+    ],
 }
 
 DONE_RE = re.compile(r"\[([^\]]+)\]\s+DONE\s+\((\w+),\s*rc=(\d+)\)")
@@ -122,7 +129,7 @@ def run_suite(sby_bin: str, version: str, sby_path: Path) -> dict:
             }
         )
 
-    tasks_passed = sum(1 for t in tasks if t["status"] == "PASS")
+    tasks_passed = sum(1 for t in tasks if t["rc"] == 0)  # rc 0: the result that the suite expects
     ok = (proc.returncode == 0) and (len(tasks) > 0) and (tasks_passed == len(tasks))
 
     return {
@@ -142,7 +149,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="RadLink-130 Formal Verification Runner (v1 - v5+)")
     parser.add_argument(
         "--only",
-        choices=["all", "v1", "v2", "v3", "v4", "v5", "v51", "v52"],
+        choices=["all", "v1", "v2", "v3", "v4", "v5", "v51", "v52", "v53"],
         default="all",
         help="Filtrar suites a ejecutar",
     )
