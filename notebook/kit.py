@@ -304,18 +304,16 @@ def synth_watchdog(six_parts=True):
 
 
 def try_chip(text, top, lane, protect, reset, shared):
-    """(gates of the lanes that do harm on their own in simulation, what lanecheck says) for a small chip written in the notebook."""
+    """(gates that do harm on their own in simulation, what lanecheck says) for a small chip written in the notebook."""
     d = Path(tempfile.mkdtemp())
     (d / "chip.v").write_text(text)
     shared = shared if protect == "hierarchy" else None  # a flat netlist has no name left for the last choice before the pin
     nl = netlist(synth([d / "chip.v"], top, protect), top, lane, parts=(), shared=shared)
     hits = [hit_every_gate(nl, 40, (), vary=(), reset=reset, kick=None, forever=f) for f in (False, True)]
-    last = {n for k, v in nl.shared().items() if k.startswith(("output", "input")) for n in v} | {n for n in nl.cells if shared and re.search(shared, n)}
-    logic = [n for n in nl.cells if n not in last]
-    harm = {n for h in hits for n in h if n not in last}
+    harm = {n for h in hits for n in h}
     with contextlib.redirect_stdout(io.StringIO()) as out:
         lc.main([nl.path_in, "--liberty", os.environ["LIB"], "--top", top, "--lane", lane, "--reset", reset, "--attack", "--brief", *(["--shared", shared] if shared else [])])
-    return f"{len(harm)} of {len(logic)}", out.getvalue().strip().splitlines()[-1].removeprefix("VERDICT: ").split(". Outside")[0]
+    return f"{len(harm)} of {len(nl.cells)}", out.getvalue().strip().splitlines()[-1].removeprefix("VERDICT: ")
 
 
 # ---- Layout ----

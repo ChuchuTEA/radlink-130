@@ -43,17 +43,24 @@ def bit_name(name, wire, i):
     return name if w == 1 else f"{name}[{wire.get('offset', 0) + (w - 1 - i if wire.get('upto') else i)}]"
 
 
+# Old versions of Yosys read a flip-flop with set and reset as if reset always won. This cell tells which kind of Yosys this is.
+PROBE = """library (probe) { cell (lanecheck_probe) { ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "R"; preset : "S"; clear_preset_var1 : "H";
+ clear_preset_var2 : "L"; } pin (CK) { direction : input; } pin (D) { direction : input; } pin (R) { direction : input; } pin (S) { direction : input; }
+ pin (Q) { direction : output; function : "IQ"; } } }"""
+
+
 class Netlist:
     def __init__(self, files, liberty, top, lane, work, shared=None, parts=(), tie=()):
         self.work, self.top, self.liberty = Path(work), top, [str(Path(l).resolve()) for l in liberty]
         self.lib = "".join(f"read_liberty -overwrite -ignore_miss_func -ignore_miss_dir {l}\n" for l in self.liberty)
         flat = f"hierarchy -top {top}\nsetattr -mod -unset keep_hierarchy *\nsetattr -unset keep_hierarchy */c:*\nflatten\nwrite_json top.json\n"
+        (self.work / "probe.lib").write_text(PROBE)
         self.yosys(
             "load",
             self.lib.replace("read_liberty", "read_liberty -lib")
             + "".join(f"read_verilog {Path(f).resolve()}\n" for f in files)
             + flat
-            + f"design -reset\n{self.lib}opt_merge -share_all\nwrite_json lib.json\n",
+            + f"design -reset\n{self.lib}read_liberty probe.lib\nopt_merge -share_all\nwrite_json lib.json\n",
         )
         lib = json.loads((self.work / "lib.json").read_text())["modules"]
         top_m = json.loads((self.work / "top.json").read_text())["modules"][top]
@@ -501,6 +508,7 @@ class Netlist:
             active = []
             if "SR" in ff["type"]:
                 active = [(get(c["R"][0]), k[-1] == "P", 0), (get(c["S"][0]), k[-2] == "P", 1)]
+                self.both_at_once(t)
             elif "R" in c:
                 active = [(get(c["R"][0]), k[-2] == "P", int(k[-1]))]
             r["ff"] = {"async": active}
@@ -514,6 +522,33 @@ class Netlist:
         if ff:
             r["ff"]["d"] = get(ff["connections"]["D"][0])
         return r
+
+    def both_at_once(self, t):
+        """Set and reset active together: does the model of the cell say the same as the Liberty file?"""
+        if t == "lanecheck_probe":
+            return
+        for l in self.liberty:
+            text = Path(l).read_text()
+            if m := re.search(rf'\bcell\s*\(\s*"?{re.escape(t)}"?\s*\)\s*{{', text):
+                end, deep = m.end(), 1
+                while deep:
+                    end += 1
+                    deep += {"{": 1, "}": -1}.get(text[end - 1], 0)
+                says = dict(re.findall(r'\bclear_preset_var([12])\s*:\s*"?(\w)', text[m.end() : end]))
+        value = lambda x: {"H": 1, "1": 1, "L": 0, "0": 0}.get(x)
+        q, qn = value(says.get("1")), value(says.get("2"))
+        if q is None:
+            raise SystemExit(f"cell type {t}: the Liberty file does not say what it holds with set and reset at once")
+        if qn == q and "IQN" in text[m.start() : end].split("ff", 1)[-1].split("}", 1)[-1]:
+            raise SystemExit(f"cell type {t}: with set and reset at once its two outputs are equal: not modelled")
+        if q:
+            g, now = Aig(), {"CK": 0, "D": 0, "R": 1, "S": 1}
+            probe = self.gates("lanecheck_probe")
+            w = []
+            for c in probe["code"]:
+                w.append(now[c[1]] if c[0] == "pin" else 0 if c[0] == "q" else int(c[1]) if c[0] == "const" else self.OPS[c[0]](g, *[w[i] for i in c[1:]]))
+            if self.set_reset(g, probe, w, 0) != 1:
+                raise SystemExit(f"cell type {t}: with set and reset at once it holds a 1, and this version of Yosys reads a 0. Use a newer one")
 
     def cell(self, g, n, val, q=None, edge=False):
         """({output pin: value}, state that the pin shows, scratch list) of one cell. val(net) gives its inputs; q is the state if it is
@@ -903,6 +938,11 @@ class Space:
         self.regs, self.base, self.dirs = list(regs), None, {}
         self.at = {n: i for i, n in enumerate(self.regs)}
 
+    def copy(self):
+        S = Space(self.regs)
+        S.base, S.dirs = self.base, dict(self.dirs)
+        return S
+
     def add(self, x):
         """x: a state, one bit per register."""
         if self.base is None:
@@ -1008,6 +1048,7 @@ def healthy_space(nl, fixed=(), reset=None, solver="yices"):
             false_goals(g, {"x": (g.var(), 0)}, given, solver, seen=seen)
         while not fill(g, st, given):
             pass
+        S.start = S.copy()  # what holds in the first state after the reset
     else:
         S.base = sum(1 << S.at[n] for n, v in fixed if v)
         group = {n: n for n in nl.ff}
@@ -1121,8 +1162,9 @@ def lose(nl, S, cells, keep, outs, fixed, solver, moving):
 
 def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
     """The proof starts after a reset. What if the part was already failing when the power came on? From any state, the chip goes through the reset
-    with that part moving. The registers in `keep` have to end as in some state of the healthy space, and then the rest of the proof
-    holds. Returns the registers that may not."""
+    with that part moving. The registers in `keep` have to end as those of a healthy chip that leaves the reset, and then the rest of the proof
+    holds. Returns the registers that may not. If the reset does not fix every register, this healthy chip may be another one than the
+    twin that powered up with the same values."""
     g = Aig()
     e, clock = Moving(g), Clock(nl, g)
     st = {n: g.var() for n in nl.ff}
@@ -1141,7 +1183,8 @@ def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
             x = (1, 1) if n in cells else nl.data(e, n, v.__getitem__, e.lift(st[n]), tick[nl.edge_of.get(n, 0)])
             new[n] = x[0] if x[0] == x[1] ^ 1 else g.var()
         st = new
-    # the relations of the healthy space between the registers in `keep` alone, by elimination
+    # what holds in a healthy chip after the reset, between the registers in `keep` alone, by elimination
+    S = S.start
     s, row, goals = S.terms(), {}, {}
     for n in S.regs:
         if n in keep:
@@ -1563,6 +1606,7 @@ def main(argv=None):
             }
             say_attack(nl, sh, spof, bad_clock, role, a.limit)
     out["verdict"], text = verdict(a, out, bool(nl.alone))
+    out["says"] = text
     if a.json:
         Path(a.json).write_text(json.dumps(out, indent=1))
     print("\nVERDICT:", text)
@@ -1645,6 +1689,10 @@ def describe(nl, a, copies, ck, sh, fixed):
     }
 
 
+def one_of(n, what, more=False):
+    return f"one {what}" if n == 1 and not more else f"one of {n}{'+' if more else ''} {what}s"
+
+
 def verdict(a, out, unmatched):
     """(PASS, GLITCH or FAIL, and the same in words)."""
     parts, spof, clock = out["parts"], out.get("single_points", {}), out.get("clock_single_points", {})
@@ -1696,23 +1744,23 @@ def verdict(a, out, unmatched):
         )
     if inner:
         rest.append(
-            f"But they share logic: a pulse in one of {len(inner)}{'+' if cut else ''} gates may do harm that lasts"
+            f"But they share logic: a pulse in {one_of(len(inner), 'gate', cut)} may do harm that lasts"
         )
     elif cut:
         rest.append(f"The search for shared logic stopped at --limit {a.limit}: not proven")
     elif only:
         roles = short(sorted({spof[n]["role"] for n in only}))
         rest.append(
-            f"Outside the parts, a pulse in one of {len(only)} cells ({roles}) changes a pin while it lasts"
+            f"Outside the parts, a pulse in {one_of(len(only), 'cell')} ({roles}) changes a pin while it lasts"
             + ", and nothing else" * (not pins and not clock)
         )
     if pins:
         rest.append(
-            f"A pulse in one of {len(pins)} input buffers is like a pulse on the pin: the chip may take it for real"
+            f"A pulse in {one_of(len(pins), 'input buffer')} is like a pulse on the pin: the chip may take it for real"
         )
     if clock:
         rest.append(
-            f"But they share the clock: a wrong edge in one of {len(clock)} cells that feed several parts may do harm"
+            f"But they share the clock: a wrong edge in {one_of(len(clock), 'buffer')} of its tree may do harm"
         )
     if not a.attack:
         rest += [f"{loose} clock cells feed several parts and are not covered"] * bool(loose)

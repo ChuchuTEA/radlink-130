@@ -8,7 +8,7 @@ library (ext) {
     pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
   cell (DFFRQN) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; }
     pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (QN) { direction : output; function : "IQN"; } }
-  cell (DFFSR) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; preset : "!SN"; }
+  cell (DFFSR) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; preset : "!SN"; clear_preset_var1 : "L"; clear_preset_var2 : "H"; }
     pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
   cell (DFFSRH) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; preset : "!SN"; clear_preset_var1 : "H"; clear_preset_var2 : "H"; }
     pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
@@ -21,4 +21,8 @@ library (ext) {
     pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (QN) { direction : output; function : "!IQ"; } }
   cell (EBUF) { area : 3; pin (A) { direction : input; } pin (TE) { direction : input; } pin (Z) { direction : output; function : "A"; three_state : "!TE"; } }
   cell (KEEPER) { area : 3; pin (A) { direction : input; } pin (P) { direction : inout; function : "A"; } }
+  cell (DFFSRU) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; preset : "!SN"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } }
+  cell (DFFSRL) { area : 6; ff (IQ, IQN) { clocked_on : "CK"; next_state : "D"; clear : "!RN"; preset : "!SN"; clear_preset_var1 : "L"; clear_preset_var2 : "L"; }
+    pin (CK) { direction : input; clock : true; } pin (D) { direction : input; } pin (RN) { direction : input; } pin (SN) { direction : input; } pin (Q) { direction : output; function : "IQ"; } pin (QN) { direction : output; function : "IQN"; } }
 }

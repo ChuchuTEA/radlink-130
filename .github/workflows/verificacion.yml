@@ -34,6 +34,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: lanecheck, con sus trampas
         run: python3 tools/tests/test_lanecheck.py
+      - name: Circuitos al azar, distintos en cada corrida, contra fuerza bruta
+        run: |
+          python3 tools/tests/fuzz/fuzz.py $((GITHUB_RUN_NUMBER * 1000)) $((GITHUB_RUN_NUMBER * 1000 + 600))
+          python3 tools/tests/fuzz/fuzz.py 0 180 --seeded
       - name: Cinco chips publicados que perdieron copias
         run: python3 examples/published/published.py
   errores_a_proposito:

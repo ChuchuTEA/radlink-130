@@ -23,7 +23,7 @@ python examples/published/published.py fault_detector
 
 ## Why nobody noticed
 
-Counting names is not enough. In three of the five the Verilog marks the copies with `(* keep *)`. In Yosys that keeps the *name* of a register, not its flip-flop: what is left is a buffer called `state_b` that repeats `state_a`. The authors of the fault detector knew the risk and looked for the three copies in the final netlist. The names were all there.
+Counting names is not enough. In two of the five, the ALU and the fault detector, the Verilog marks the copies with `(* keep *)`. In Yosys that keeps the *name* of a register, not its flip-flop: what is left is a buffer called `state_b` that repeats `state_a`. The authors of the fault detector knew the risk and looked for the three copies in the final netlist. The names were all there.
 
 The copies are merged even if each one has its own feedback. Synthesis turns "keep the old value" into an enable, the three data inputs become the same signal, and three flip-flops with the same inputs are one.
 

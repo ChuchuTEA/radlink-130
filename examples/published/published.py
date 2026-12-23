@@ -80,6 +80,11 @@ def registers(chip):
     return c["expected"], len({x for x in q if re.search(c["registers"], x)})
 
 
+def alone(chip, r):
+    """How many of the registers that the Verilog triplicates have no copy, out of what check() returns. A lane may have others that differ on purpose, such as a seed."""
+    return sum(bool(re.search(CHIPS[chip]["registers"], n)) for n in r["registers_without_copies"])
+
+
 def check(chip, quiet=True):
     """What lanecheck says of the published gates. Returns its JSON."""
     c = {**CHIPS, **INTACT}[chip]

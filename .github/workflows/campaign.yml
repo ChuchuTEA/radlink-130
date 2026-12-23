@@ -14,10 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: v5.1, top: radlink_soc_v51_top }
-          - { version: v5.2, top: radlink_soc_v52_top }
-          - { version: v5.2_librelane, top: radlink_soc_v52_top }
-          # v5.3:  parts: "--part 'u_(smp_[abc])\\\\b' --part 'gen_(col\\\\[\\\\d+\\\\])'"
+          - { version: v5.3, top: radlink_soc_v53_top, parts: "--part 'u_(smp_[abc])\\b' --part 'gen_(col\\[\\d+\\])'" }
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3
