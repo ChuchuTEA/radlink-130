@@ -401,5 +401,6 @@ def campaigns(root, versions):
             n, b = (sum(total(data[v][k], c) for k in kinds) for c in ("faults", "frame_corrupted"))
             row.append(f"{b:,} of {n:,} ({100 * b / n:.2f} %)" if b else f"0 of {n:,}")
         rows.append(row)
+    rows.append(["gates that can corrupt a frame on their own", *(f"{sum(int(x['frame_corrupted']) > 0 for x in data[v]['gate'])} of {len(data[v]['gate']):,}" for v in versions)])
     table(rows, ["frames corrupted, one fault per chip", *versions])
     return data

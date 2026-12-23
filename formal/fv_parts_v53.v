@@ -7,7 +7,8 @@
 //   1. the chip transmits exactly the same as a healthy chip of a single lane that sampled the pins in a legal way (if the good samplers
 //      saw the same value, that one; if not, one of the two);
 //   2. the good lanes stay equal in every register, the SEU counter included. They never part ways.
-// The memory columns are covered in fv_fifo_v53 and, on the gates of the finished chip, in tools/lanecheck.py, together with the clock.
+// The good lanes start equal: fv_start_v53 proves that the reset leaves them so. The memory columns are covered in fv_fifo_v53 and, on the
+// gates of the finished chip, in tools/lanecheck.py, together with the clock.
 // The self-test of the vote (0x0D) stays off: its job is to push a lane aside.
 module fv_parts_v53 (
     input wire       clk,

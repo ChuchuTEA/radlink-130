@@ -58,6 +58,7 @@ SUITE_GROUPS = {
         "fv_parts_v53.sby",
         "fv_cura_v53.sby",
         "fv_fifo_v53.sby",
+        "fv_start_v53.sby",
         "fv_async_v52.sby",
     ],
 }
