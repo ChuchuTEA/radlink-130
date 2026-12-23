@@ -2,7 +2,10 @@
 
     python pnr/run_v53.py [work folder] ['{"SETTING": value}']
 
-Second opinion on the published layout, which was made with pnr/local.
+Second opinion on the published layout, which was made with pnr/local. Both read local/config_v53.json. Two of its lines need a word:
+* The clock pin feeds the 20 trees through 3 mm of wire, 0.45 pF. The analysis takes a source as strong as clkbuf_16. The default one, inv_2,
+  needs 2.3 ns to move that in the slowest corner, and then one path misses by 1 to 2 ns: the one from the FIFO to tx_busy.
+* tx_valid, tx_c1 and tx_c2 get no buffer after the last vote. The chip reads them back, and this way it reads the pin itself.
 """
 import json
 import sys
@@ -11,12 +14,9 @@ from pathlib import Path
 from parts_flow import run
 
 HERE = Path(__file__).resolve().parent
-SETTINGS = dict(
-    # The clock pin feeds the 20 trees through 3 mm of wire, 0.45 pF. The default source, inv_2, takes 2.3 ns to move that in the slowest corner
-    SYNTH_CLK_DRIVING_CELL="sky130_fd_sc_hd__clkbuf_16/X",
-    # The wires come out slower than the estimate from which the repair steps work
-    PL_RESIZER_SETUP_SLACK_MARGIN=3, PL_RESIZER_HOLD_SLACK_MARGIN=0.2, DESIGN_REPAIR_MAX_SLEW_PCT=60, DESIGN_REPAIR_MAX_CAP_PCT=60,
-    GRT_DESIGN_REPAIR_MAX_SLEW_PCT=50, GRT_DESIGN_REPAIR_MAX_CAP_PCT=50, DRT_ANTENNA_REPAIR_ITERS=10)
+# The wires come out slower than the estimate from which the repair steps work, so they are asked for some margin
+SETTINGS = dict(PL_RESIZER_SETUP_SLACK_MARGIN=3, PL_RESIZER_HOLD_SLACK_MARGIN=0.25, DESIGN_REPAIR_MAX_SLEW_PCT=60, DESIGN_REPAIR_MAX_CAP_PCT=60,
+                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=50, GRT_DESIGN_REPAIR_MAX_CAP_PCT=50, DRT_ANTENNA_REPAIR_ITERS=10)
 
 
 def v53(work="run_v53", settings="{}", pdk_root=None, to=None):

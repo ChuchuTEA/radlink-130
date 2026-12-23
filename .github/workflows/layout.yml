@@ -16,8 +16,7 @@ jobs:
       matrix:
         include:
           - { chip: v53, script: pnr/run_v53.py, settings: '{}' }
-          - { chip: v53b, script: pnr/run_v53.py, settings: '{"PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "DESIGN_REPAIR_MAX_SLEW_PCT": 50, "DESIGN_REPAIR_MAX_CAP_PCT": 50, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 40, "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 40}' }
-          - { chip: v53c, script: pnr/run_v53.py, settings: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 70, "DESIGN_REPAIR_MAX_CAP_PCT": 70, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 60, "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 60}' }
+          - { chip: v53b, script: pnr/run_v53.py, settings: '{"PL_RESIZER_SETUP_SLACK_MARGIN": 2, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3, "DESIGN_REPAIR_MAX_SLEW_PCT": 70, "DESIGN_REPAIR_MAX_CAP_PCT": 70, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 60, "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 60}' }
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31

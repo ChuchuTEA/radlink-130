@@ -2,6 +2,7 @@
 #   fuerte <celda> <pin>   la salida es debil: un buffer grande al lado y otro a mitad de camino
 #   medio  <celda> <pin>   la red es larga: los destinos lejanos pasan por un buffer a mitad de camino
 #   diodo  <celda> <pin>   riesgo de antena: un diodo junto a la entrada
+#   hold   <celda> <pin>   el dato llega antes de tiempo: una celda de retardo junto a la entrada
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
 read_current_odb
 set db [ord::get_db]; set block [[$db getChip] getBlock]; set k 0
@@ -34,7 +35,7 @@ proc todos {sal} { set d {}; foreach t [[$sal getNet] getITerms] { if {![$t isOu
 # repair_antennas numera los diodos desde 1: los que ya estan se renombran para que no choquen
 set v $::env(ECO_VUELTA)
 foreach i [$block getInsts] { if {[regexp {^ANTENNA_(\d+)$} [$i getName] - num]} { $i rename ANTENNA_p${v}_$num } }
-set f [open $::env(ECO_LISTA)]; array set n {fuerte 0 medio 0 diodo 0 omitido 0}
+set f [open $::env(ECO_LISTA)]; array set n {fuerte 0 medio 0 diodo 0 hold 0 omitido 0}
 foreach linea [split [string trim [read $f]] "\n"] {
     lassign $linea que celda pin
     set i [$block findInst $celda]
@@ -45,6 +46,7 @@ foreach linea [split [string trim [read $f]] "\n"] {
     switch $que {
         fuerte { set s [intercalar $t [todos $t] 0.05 buf_8]; intercalar $s [lejanos $s] 0.5 buf_8 }
         medio  { intercalar $t [lejanos $t] 0.5 buf_8 }
+        hold   { foreach s [[$t getNet] getITerms] { if {[$s isOutputSignal]} break }; intercalar $s [list $t] 1.0 dlygate4sd3_1 }
         diodo  { lassign [centro $t] x y; [[poner diode_2 $x $y] findITerm DIODE] connect [$t getNet] }
     }
     incr n($que)

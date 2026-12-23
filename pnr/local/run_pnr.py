@@ -57,7 +57,7 @@ for s in Classic.Steps:
     if s.id == "Odb.CheckDesignAntennaProperties": continue   # falla con esta version de OpenROAD; solo revisa el LEF
     # El control de antenas sobre las guias de ruteo a veces aborta (ODB-0390). El que vale es el de despues del ruteo.
     if s.id == "OpenROAD.RepairAntennas" and raw.get("_sin_control_grt"): s = type("SinControl", (s,), {"Steps": s.Steps[:1]})
-    if s is DRT: pasos += [p for n, l in enumerate(raw.get("_eco", []), 1) for p in ([eco(n, l), LaneBuffers, GRT] if raw.get("_amplificadores") else [eco(n, l)])]
+    if s is DRT: pasos += [p for n, l in enumerate(raw.get("_eco", []), 1) for p in ([eco(n, l), LaneBuffers, GRT] if raw.get("_amplificadores") and not raw.get("_parts") else [eco(n, l)])]
     pasos.append(PlaceTMR if cajas and s is GPL else CTSParts if raw.get("_parts") and s is CTS else s)
     if raw.get("_amplificadores") and s.id == "OpenROAD.ResizerTimingPostCTS": pasos.append(LaneBuffers)
     if raw.get("_amplificadores") and s is RDP and raw.get("RUN_POST_GRT_DESIGN_REPAIR"): pasos += [LaneBuffers, GRT]

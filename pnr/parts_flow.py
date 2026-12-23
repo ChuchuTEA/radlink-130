@@ -52,8 +52,8 @@ def run(config_file, work, tag, pdk_root=None, to=None, **extra):
     subprocess.run(["gcc", "-O3", "-ffast-math", "-o", str(work / "place_parts"), str(HERE / "local/place_parts.c"), "-lm"], check=True)
     base = json.loads(config_file.read_text(encoding="utf-8"))
     keep = ("PDK", "CLOCK_PORT", "CLOCK_PERIOD", "SYNTH_PARAMETERS", "DESIGN_NAME", "SYNTH_STRATEGY", "EXTRA_EXCLUDED_CELLS", "FP_SIZING", "DIE_AREA",
-            "PL_TARGET_DENSITY_PCT")
-    cfg = {k: base[k] for k in keep}
+            "PL_TARGET_DENSITY_PCT", "SYNTH_CLK_DRIVING_CELL", "RSZ_DONT_TOUCH_RX")
+    cfg = {k: base[k] for k in keep if k in base}
     cfg["VERILOG_FILES"] = [str((config_file.parent / f).resolve()) for f in base["VERILOG_FILES"]]
     cfg["SYNTH_EXTRA_MAPPING_FILE"] = str((config_file.parent / base["SYNTH_EXTRA_MAPPING_FILE"]).resolve())
     # Input buffers would be shared by several parts. The repeaters go back to their part, so adding one every so many microns is of no use

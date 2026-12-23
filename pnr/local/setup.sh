@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala en ~/radlink-eda el flujo RTL -> GDS que se uso para la v5.1. Linux x86-64, sin root ni Nix.
+# Instala en ~/radlink-eda el flujo RTL -> GDS que se uso desde la v5.1. Linux x86-64, sin root ni Nix.
 # Descarga unos 2 GB (el PDK ocupa 9 GB descomprimido).
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); D=${EDA:-$HOME/radlink-eda}; mkdir -p "$D/bin" "$D/dl"; cd "$D"
@@ -20,10 +20,10 @@ w() { printf '#!/bin/bash\nunset PYTHONPATH PYTHONHOME LD_LIBRARY_PATH\nexport P
 w openroad or; w sta or
 for t in yosys yosys-abc; do w $t ys; done
 for t in magic netgen klayout iverilog vvp verilator; do w $t eda; done
-gcc -O3 -march=native -ffast-math -o bin/place_tmr "$HERE/place_tmr.c" -lm
+for p in place_tmr place_parts; do gcc -O3 -march=native -ffast-math -o bin/$p "$HERE/$p.c" -lm; done
 cat > env.sh <<X
 export PATH=$D/bin:\$PATH PDK_ROOT=$D/pdk/share/pdk PDK=sky130A
-export PLACE_TMR_BIN=$D/bin/place_tmr PLACE_TMR_TCL=$HERE/place_tmr.tcl
+export PLACE_TMR_BIN=$D/bin/place_tmr PLACE_TMR_TCL=$HERE/place_tmr.tcl PLACE_PARTS_BIN=$D/bin/place_parts
 X
-echo "Listo. Para correr la v5.2:  source $D/env.sh && $D/ol/bin/python $HERE/run_pnr.py v52 $HERE/config_v52.json"
+echo "Listo. Para correr la v5.3:  source $D/env.sh && $D/ol/bin/python $HERE/run_pnr.py v53 $HERE/config_v53.json"
 echo "Si quedan antenas despues del ruteo: diodos_finales.py arma la lista de diodos y diodos_finales.tcl la aplica (la usada: diodos_v52.txt)"

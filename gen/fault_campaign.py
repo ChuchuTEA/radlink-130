@@ -6,6 +6,8 @@ Each simulated chip gets one fault, in a random cycle of a frame, and its pins a
   register        a flip-flop changes its value (an upset, SEU)
   clock_extra     a buffer of the clock tree gives one edge too many: its flip-flops load too early
   clock_missing   a buffer of the clock tree misses one edge: its flip-flops do not load
+For each cell it counts the frames that change (frame_corrupted), those that the chip itself reports as damaged (reported, command 0x11, since v5.2),
+and the faults that raise seu_detected (noticed).
 There are no delays. A real pulse is shorter and often is not stored, so this is the worst case. The healthy chip is compared
 with a CCSDS encoder written apart (`symbols`) in every batch.
 
@@ -45,6 +47,7 @@ parser.add_argument("output")
 parser.add_argument("--moments", type=int, default=100, help="faults per cell")
 parser.add_argument("--kind", default=",".join(KINDS))
 parser.add_argument("--seed", type=int, default=1)
+parser.add_argument("--only", default="", help="only the cells whose name matches this expression")
 parser.add_argument("--lane", default=r"u_(?:lane|pipe)_([abc])\b")
 parser.add_argument("--part", action="append", default=[], help="the other parts of the chip, as in lanecheck. For v5.3, samplers and columns")
 args = parser.parse_args()
@@ -242,6 +245,15 @@ class Host:
         self.pin["spi_cs_n"] = 1
         self.wait(6)
 
+    def frame(self, data):
+        """Loads a frame with the output off, and then sends it. At one symbol per cycle, SPI cannot keep up: loaded on the fly, the frame would be cut,
+        and the chip would report it as damaged with no fault at all."""
+        self.pin["tx_en"] = 0
+        self.command([0x01, *data])
+        self.command([0x0A])
+        self.pin["tx_en"] = 1
+        self.wait(900)
+
 
 # ---- The campaign ----
 CAN_REPORT = int(re.search(r"v(\d+)", args.top)[1]) >= 52  # command 0x11, damaged frames, exists since v5.2
@@ -259,26 +271,22 @@ for kind in args.kind.split(","):
         sites = [(x, nl.cells[x][0].split("__")[-1], nl.nets[nl.q(x)][0]) for x in nl.ff]
     else:
         sites = [(b, nl.cells[b][0].split("__")[-1], f"{len(clock[b])} flip-flops") for b in buffers]
+    chosen = np.array([i for i, x in enumerate(sites) if re.search(args.only, x[0])])
     count = np.zeros((len(sites), 5), np.int64)
-    todo = np.concatenate([rng.permutation(len(sites)) for _ in range(args.moments)])
+    todo = np.concatenate([chosen[rng.permutation(len(chosen))] for _ in range(args.moments)])
     for k in range(0, len(todo), 511):
         batch, host = todo[k : k + 511], Host()
         host.wait(int(rng.integers(10, 20)))
         host.pin["rst_n"] = 1
         host.wait(8)
-        host.pin["tx_en"] = 1
         one, two = rng.bytes(5), rng.bytes(5)
         start = len(host.cycles)
-        host.command([0x01, *one])
-        host.command([0x0A])
-        host.wait(900)
+        host.frame(one)
         end = len(host.cycles)
         if CAN_REPORT:
             host.command([0x11, 0], read=1)
         second = len(host.cycles)
-        host.command([0x01, *two])
-        host.command([0x0A])
-        host.wait(900)
+        host.frame(two)
         e = np.array(host.cycles, np.uint32)
         fault, site, when = np.full(512, -1, np.int32), np.zeros(512, np.int32), np.zeros(512, np.int32)
         memory = np.zeros(len(e) * 40 + 8, np.uint64)
@@ -303,6 +311,7 @@ for kind in args.kind.split(","):
         clean = second + np.nonzero(s[second:, 0, 0] & 1)[0][6]  # six symbols still depend on the frame before
         corrupted = any_cycle(wrong[start:end])
         reported = any_cycle(s[host.samples[:4], 3]) if CAN_REPORT else np.zeros(512, bool)
+        assert not (reported[0] or corrupted[0]), "the healthy chip reports a damaged frame"
         for j, hit in enumerate(
             (np.ones(512, bool), corrupted, any_cycle(wrong[clean:]), corrupted & reported, any_cycle(s[start:end, 4]))
         ):
@@ -310,10 +319,10 @@ for kind in args.kind.split(","):
     text = io.StringIO()
     table = csv.writer(text, lineterminator="\n")
     table.writerow(COLUMNS)
-    table.writerows([*x, nl.lane_of.get(x[0], "-"), *c] for x, c in zip(sites, count))
+    table.writerows([*sites[i], nl.lane_of.get(sites[i][0], "-"), *count[i]] for i in chosen)
     (out / f"{kind}.csv.gz").write_bytes(gzip.compress(text.getvalue().encode(), mtime=0))
     total = dict(zip(COLUMNS[4:], map(int, count.sum(0))))
-    summary[kind] = {"cells": len(sites), **total, "cells_that_corrupt": int((count[:, 1] > 0).sum())}
+    summary[kind] = {"cells": len(chosen), **total, "cells_that_corrupt": int((count[:, 1] > 0).sum())}
     print(kind, summary[kind], flush=True)
 summary["cycles_per_frame"] = int(length)
 (out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
