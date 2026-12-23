@@ -1,4 +1,4 @@
-# RadLink-130 v5.2 — hoja de datos preliminar
+# RadLink-130 v5.3 — hoja de datos preliminar
 
 Transmisor de telemetría CCSDS para SKY130. Recibe bytes por SPI, arma la trama (ASM, CRC, aleatorizador y código convolucional) y entrega pares de símbolos a un modulador externo.
 
@@ -30,7 +30,7 @@ Cada transacción empieza bajando `spi_cs_n`. El primer byte es el comando; los 
 | `0x03` | READ_STATUS | `{llena, vacía, hubo_SEU, ocupación[4:0]}` |
 | `0x04` | READ_SEU | Golpes detectados (satura en 255) |
 | `0x05` | CLEAR | Pone en cero contadores y avisos (los de `0x0E` también) |
-| `0x06` | WHO_AM_I | `0x52` |
+| `0x06` | WHO_AM_I | `0x53` |
 | `0x07` | READ_MBU | Palabras de la FIFO con error doble que salieron hacia TX |
 | `0x08`, `0x09` | READ_CRC | CRC-16 calculado, byte alto y bajo |
 | `0x0A` | TX_END_CRC | Agrega los 2 bytes de CRC y cierra la trama |
@@ -74,7 +74,7 @@ No cuenta los bytes perdidos por desborde, que se avisan en `0x0E`, ni las trama
 - Las tramas son de largo libre. Un enlace CCSDS real usa largo fijo y tramas de relleno: hoy eso queda a cargo del host.
 - El aleatorizador es el de 255 bits. CCSDS 131.0-B-5 (2023) suma uno de 131071 bits para enlaces rápidos, todavía no incluido.
 - El codificador convolucional no vuelve a cero entre tramas, como pide un enlace continuo.
-- Se puede perder una rama entera, o una columna entera de la memoria, sin que cambie lo que se transmite. Las dos cosas están demostradas sin límite de ciclos, por separado.
-- Quedan tres puntos únicos: el árbol de reloj, el voto final de cada pin de salida y los buffers de los pines. Un pulso ahí puede cambiar un símbolo. En simulación, el 0,55 % de los flancos de reloj de más o de menos alteró una trama.
+- Se puede perder cualquiera de sus 20 partes (una rama, un muestreador de los pines o una columna de la memoria), con su árbol de reloj, sin que cambie lo que se transmite. Está demostrado sin límite de ciclos sobre el circuito ruteado, una parte a la vez.
+- Todas las partes comparten el pin de reloj y su cable, la alimentación, el voto final de cada pin de salida y los amplificadores de los pines. Un pulso en esos dos últimos puede cambiar un símbolo mientras dura; el chip lo ve y lo cuenta en `READ_FRAMES`.
 - No usar BIST_TMR si una rama ya está dañada de forma permanente: separa otra.
-- Dos golpes en ramas distintas del mismo registro y en el mismo ciclo vencen al voto. No se estudiaron latch-up ni dosis total.
+- Dos partes golpeadas en el mismo momento pueden vencer al voto. No se estudiaron latch-up ni dosis total.

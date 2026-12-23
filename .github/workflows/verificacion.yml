@@ -36,3 +36,12 @@ jobs:
         run: python3 tools/tests/test_lanecheck.py
       - name: Cinco chips publicados que perdieron copias
         run: python3 examples/published/published.py
+  errores_a_proposito:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Los 26 errores de la v5.3, uno por vez, y quien detecta cada uno
+        run: python3 sim/run_v53.py --mutants

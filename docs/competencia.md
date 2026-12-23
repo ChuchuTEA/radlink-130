@@ -32,11 +32,11 @@ Lo que más se repite en los demás: un chip con muchas funciones y sin una preg
 
 ## Cómo se presenta
 
-Título: **Is verifying the RTL enough?** Es la pregunta que el jurado le hizo a FlipSide, y el cuaderno la contesta con un caso concreto: el mismo código, sintetizado de tres maneras, y solo una conserva la protección.
+Título: **Is verifying the RTL enough?** Es la pregunta que el jurado le hizo a FlipSide, y el cuaderno la contesta con cinco chips publicados: el Verilog está bien, y en las compuertas faltan copias.
 
 | Criterio del jurado | Con qué se responde |
 |---|---|
-| Novedad | La falla es perder una rama entera, se demuestra en el circuito ya ruteado y se lista lo que queda afuera. Los trabajos previos están citados |
+| Novedad | La falla es perder una parte entera, con su reloj y en cualquier momento. Se demuestra en el circuito ya ruteado y se lista lo que queda afuera. Los trabajos previos están citados |
 | Documentación | Una pregunta, un chip chico, resumen de dos minutos arriba, límites al final |
 | Marco reutilizable | `lanecheck` sirve para el diseño de otro; hay una celda para probar el propio |
 
@@ -50,5 +50,7 @@ No decir "primero", "rad-hard" ni "sobrevive a una tormenta solar".
 - [x] Correrlo desde cero en Colab: unos 20 minutos (20 dic)
 - [x] Revisar lo publicado sobre herramientas comerciales, IEEE Xplore y patentes (20 dic). No se probó ninguna herramienta comercial
 - [ ] Que lo lea alguien de afuera: un profesor o un compañero
-- [x] Probar `lanecheck` con un diseño triplicado de otro autor (`examples/riscv`)
+- [x] Probar `lanecheck` con un diseño triplicado de otro autor (`examples/riscv`) y con chips publicados (`examples/published`, 23 dic)
+- [x] Un árbol de reloj por parte, y la demostración con el reloj adentro (v5.3)
+- [x] Dejar listo lo que hace falta para fabricar el watchdog (`fab/`). Decidirlo y pagarlo es otra cosa
 - [ ] Releer las reglas de la edición 2027 cuando salgan
