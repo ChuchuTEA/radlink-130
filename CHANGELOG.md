@@ -49,7 +49,7 @@ El reloj era el punto débil más grande que quedaba: un solo árbol para todo e
 - **`examples/published`:** cinco chips triplicados que publicaron otras personas y que perdieron copias en la síntesis, y dos que las conservan, con un programa que lo repite.
 - **`examples/voters`:** dos votadores simulados con los transistores de SKY130. Uno, publicado y de uso común, deja pasar a la rama perdida si se mueve justo antes del flanco.
 - **Watchdog:** la misma arquitectura, con seis partes y seis árboles. Un programa que no comparte nada con la herramienta (`notebook/second_opinion.py`) hizo fallar sus 1031 celdas, también las del reloj, y hacen daño las seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió de los de un chip sano.
-- **`pnr/parts_flow.py`:** el flujo por partes para LibreLane, con una caja y un árbol por parte. Los dos layouts que se publican salen de ahí, en una máquina limpia de GitHub (acción `layout`). Repetir la corrida dio las mismas compuertas.
+- **`pnr/parts_flow.py`:** el flujo por partes para LibreLane, con una caja y un árbol por parte. Los dos layouts que se publican salen de ahí, en una máquina limpia de GitHub (acción `layout`). Tres corridas de la v5.3 dieron el mismo layout, byte por byte.
 - **`fab/`:** proyecto de banco para Tiny Tapeout, con interruptores que rompen una rama o le paran el reloj. Su herramienta pública cierra el layout en el proceso de IHP y pasa sus controles (`.github/workflows/tt.yml`). No se encargó nada.
 - Cuaderno del concurso e informe rehechos.
 

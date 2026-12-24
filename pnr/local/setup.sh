@@ -20,7 +20,7 @@ w() { printf '#!/bin/bash\nunset PYTHONPATH PYTHONHOME LD_LIBRARY_PATH\nexport P
 w openroad or; w sta or
 for t in yosys yosys-abc; do w $t ys; done
 for t in magic netgen klayout iverilog vvp verilator; do w $t eda; done
-for p in place_tmr place_parts; do gcc -O3 -march=native -ffast-math -o bin/$p "$HERE/$p.c" -lm; done
+for p in place_tmr place_parts; do gcc -O3 -march=x86-64-v3 -ffast-math -o bin/$p "$HERE/$p.c" -lm; done
 cat > env.sh <<X
 export PATH=$D/bin:\$PATH PDK_ROOT=$D/pdk/share/pdk PDK=sky130A
 export PLACE_TMR_BIN=$D/bin/place_tmr PLACE_TMR_TCL=$HERE/place_tmr.tcl PLACE_PARTS_BIN=$D/bin/place_parts

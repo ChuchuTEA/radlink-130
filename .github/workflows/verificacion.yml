@@ -2,7 +2,7 @@ name: v5.3
 on: [push, pull_request]
 jobs:
   chip:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3
@@ -15,7 +15,7 @@ jobs:
       - name: Verificacion formal de la v5.3, y la v5.2 como control
         run: python3 gen/run_formal.py --only v53
   bloques:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3
@@ -26,7 +26,7 @@ jobs:
       - name: Watchdog, con sus errores a proposito
         run: python3 watchdog/run_wdt.py --mutants
   lanecheck:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3
@@ -41,7 +41,7 @@ jobs:
       - name: Cinco chips publicados que perdieron copias
         run: python3 examples/published/published.py
   errores_a_proposito:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3

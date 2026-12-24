@@ -78,7 +78,7 @@ python sim/run_v53.py                       # RadLink-130; also with --gates and
 python gen/run_formal.py --only v53
 ```
 
-The notebook runs on its own in Colab, from the Verilog to the layout of the watchdog, in about 30 minutes. The layouts come out of LibreLane 3.0.19: `python pnr/run_v53.py` and `python watchdog/pnr/run_wdt.py`, or the `layout` action of this repository, on a clean machine.
+The notebook runs on its own in Colab, from the Verilog to the layout of the watchdog, in about 30 minutes. The layouts come out of LibreLane 3.0.19: `python pnr/run_v53.py` and `python watchdog/pnr/run_wdt.py`, or the `layout` action of this repository, on a clean machine. Three runs of v5.3 gave the same layout, byte by byte.
 
 ## Layout of the repository
 

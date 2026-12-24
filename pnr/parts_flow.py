@@ -49,7 +49,9 @@ def run(config_file, work, tag, pdk_root=None, to=None, **extra):
     """config_file: the one of pnr/local/run_pnr.py. The keys that LibreLane needs different go in `extra`. Returns the folder with the results."""
     config_file, work = Path(config_file).resolve(), Path(work).resolve()
     work.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["gcc", "-O3", "-ffast-math", "-o", str(work / "place_parts"), str(HERE / "local/place_parts.c"), "-lm"], check=True)
+    # The kind of processor is fixed (any PC since 2013) because the compiler of each system picks another one, the sums round differently and the cells
+    # end up somewhere else. This way the layout is the same everywhere
+    subprocess.run(["gcc", "-O3", "-ffast-math", "-march=x86-64-v3", "-o", str(work / "place_parts"), str(HERE / "local/place_parts.c"), "-lm"], check=True)
     base = json.loads(config_file.read_text(encoding="utf-8"))
     keep = ("PDK", "CLOCK_PORT", "CLOCK_PERIOD", "SYNTH_PARAMETERS", "DESIGN_NAME", "SYNTH_STRATEGY", "EXTRA_EXCLUDED_CELLS", "FP_SIZING", "DIE_AREA",
             "PL_TARGET_DENSITY_PCT", "SYNTH_CLK_DRIVING_CELL", "RSZ_DONT_TOUCH_RX")
