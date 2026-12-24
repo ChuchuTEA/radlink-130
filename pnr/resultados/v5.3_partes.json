@@ -94,6 +94,7 @@
     "gen_tmr.u_smp_c._0_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1483,
    "heals_after_cycles": {
     "1": 261,
@@ -121,10 +122,11 @@
     "u_lane_a.u_telem._235_"
    ],
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.0
+   "seconds": 3.6
   },
   {
    "part": "b",
@@ -200,6 +202,7 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1483,
    "heals_after_cycles": {
     "1": 261,
@@ -227,10 +230,11 @@
     "gen_tmr.u_lane_b.u_telem._235_"
    ],
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.1
+   "seconds": 3.4
   },
   {
    "part": "c",
@@ -306,6 +310,7 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1483,
    "heals_after_cycles": {
     "1": 261,
@@ -333,10 +338,11 @@
     "gen_tmr.u_lane_c.u_telem._235_"
    ],
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.0
+   "seconds": 2.6
   },
   {
    "part": "col[0]",
@@ -471,12 +477,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.4
+   "seconds": 4.2
   },
   {
    "part": "col[1]",
@@ -611,12 +619,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.1
+   "seconds": 4.5
   },
   {
    "part": "col[2]",
@@ -751,12 +761,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.4
+   "seconds": 3.7
   },
   {
    "part": "col[3]",
@@ -891,12 +903,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.0
+   "seconds": 4.8
   },
   {
    "part": "col[4]",
@@ -1031,12 +1045,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.9
+   "seconds": 4.5
   },
   {
    "part": "col[5]",
@@ -1171,12 +1187,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.0
+   "seconds": 4.9
   },
   {
    "part": "col[6]",
@@ -1311,12 +1329,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.0
+   "seconds": 6.2
   },
   {
    "part": "col[7]",
@@ -1451,12 +1471,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.3
+   "seconds": 5.4
   },
   {
    "part": "col[8]",
@@ -1591,12 +1613,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.1
+   "seconds": 4.6
   },
   {
    "part": "col[9]",
@@ -1731,12 +1755,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.9
+   "seconds": 5.3
   },
   {
    "part": "col[10]",
@@ -1871,12 +1897,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.6
+   "seconds": 4.4
   },
   {
    "part": "col[11]",
@@ -2011,12 +2039,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.3
+   "seconds": 4.0
   },
   {
    "part": "col[12]",
@@ -2151,12 +2181,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.3
+   "seconds": 3.6
   },
   {
    "part": "col[13]",
@@ -2291,8 +2323,10 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": false,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
@@ -2390,12 +2424,14 @@
     "u_lane_a.u_telem._234_",
     "u_lane_a.u_telem._235_"
    ],
+   "others_that_differ": [],
    "invariants": 1739,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.1
+   "seconds": 2.0
   },
   {
    "part": "smp_b",
@@ -2489,12 +2525,14 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1739,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.2
+   "seconds": 2.1
   },
   {
    "part": "smp_c",
@@ -2588,12 +2626,14 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1739,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.4
+   "seconds": 2.0
   }
  ],
  "relations": 722,

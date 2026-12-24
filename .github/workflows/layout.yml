@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { chip: wdt, script: watchdog/pnr/run_wdt.py, published: watchdog/results/wdt_top.nl.v.gz }
-          - { chip: v53, script: pnr/run_v53.py, published: pnr/resultados/v5.3.nl.v.gz }
-          - { chip: v531, script: pnr/run_v531.py, published: pnr/resultados/v5.3.1.nl.v.gz }
+          - { chip: wdt, script: watchdog/pnr/run_wdt.py, published: watchdog/results/wdt_top.nl.v.gz, wires: watchdog/results/wdt_top.def.gz }
+          - { chip: v53, script: pnr/run_v53.py, published: pnr/resultados/v5.3.nl.v.gz, wires: gds/radlink_v53.def.gz }
+          - { chip: v531, script: pnr/run_v531.py, published: pnr/resultados/v5.3.1.nl.v.gz, wires: gds/radlink_v531.def.gz }
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -45,7 +45,9 @@ jobs:
                     "magic__drc_error__count", "klayout__drc_error__count", "design__lvs_error__count"): print(f"{m.get(k)!s:>14}  {k}")
           PY
       - name: Is it the published layout?
-        run: zcat ${{ matrix.published }} | cmp - out/runs/*/final/nl/*.nl.v && echo "the same gates, one by one" || echo "::warning::other gates than in the published layout"
+        run: |
+          zcat ${{ matrix.published }} | cmp - out/runs/*/final/nl/*.nl.v && echo "the same gates, one by one" || echo "::warning::other gates than in the published layout"
+          zcat ${{ matrix.wires }} | cmp - out/runs/*/final/def/*.def && echo "in the same places and with the same wires, byte by byte" || echo "::warning::other places or other wires than in the published layout"
       - name: Pack the results
         if: always()
         run: |

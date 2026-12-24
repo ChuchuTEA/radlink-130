@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The proof of tools/lanecheck.py on the two chips as they left the router: every part lost, one at a time, and what the cells of no part can do on their own.
 
-    python gen/routed.py radlink          pnr/resultados/v5.3.1.nl.v.gz, a minute
+    python gen/routed.py radlink          pnr/resultados/v5.3.1.nl.v.gz, a minute and a half
     python gen/routed.py watchdog         watchdog/results/wdt_top.nl.v.gz
 
 It needs yosys and yices. The functions of the cells are in examples/published/lib, so there is no need for the PDK. With PDK_ROOT it also measures
@@ -18,7 +18,7 @@ from gates_v53 import OPTIONS
 ROOT = Path(__file__).resolve().parent.parent
 CHIPS = {"radlink": ("pnr/resultados/v5.3.1.nl.v.gz", "gds/radlink_v531.def.gz", OPTIONS),
          "watchdog": ("watchdog/results/wdt_top.nl.v.gz", "watchdog/results/wdt_top.def.gz",
-                      ["--top", "wdt_top", "--reset", "rst_n=0", "--part", r"u_(smp_[abc])\b", "--counts", r"u_lane_[abc]\.seu$|^dis_q\[", "--must", "sys_rst_n,pwr_cut,warn"])}
+                      ["--top", "wdt_top", "--reset", "rst_n=0", "--part", r"u_(smp_[abc])\b", "--may-differ", r"u_lane_[abc]\.seu$|^dis_q\[", "--must", "sys_rst_n,pwr_cut,warn"])}
 
 
 def main():

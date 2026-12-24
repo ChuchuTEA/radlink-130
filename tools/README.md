@@ -40,25 +40,25 @@ A *part* is a lane of a triplicated chip (`--lane`) or any other piece that is m
 | `--must a,b` | Outputs that have to stay the same. Leave out the ones that report faults, which are meant to change |
 | `--reset PIN=0` | The level that resets the chip. Without it, the claim is conditional |
 | `--tie PIN=0` | A pin that keeps that value all along, such as a test mode that is off |
-| `--counts REGEX` | The registers that count the faults, which are meant to differ. It then proves which of the pins that change do it only because of them |
+| `--may-differ REGEX` | The registers of the healthy parts that are meant to differ, such as a count of faults. If another one can, it says which, and the exit code is 1 |
 | `--assume 'REGEX=0'` | The registers that drive that net hold that value once the reset is over. For a self-test that breaks a lane on purpose |
 | `--only PART` | A single part |
 | `--brief`, `--json FILE` | One line for each part; everything above, machine readable |
 
 ## Before trusting it
 
-`python tools/tests/test_lanecheck.py` runs it on 6 netlists whose answer we know, on 54 traps, circuits that look fine and are not, and on 18 healthy cases. AI agents found most of the traps, in three rounds, while trying to make it approve a bad design. The errors were around the proof, in the names, the reset and the clock.
+`python tools/tests/test_lanecheck.py` runs it on 6 netlists whose answer we know, on 55 traps, cases that look fine and are not, and on 18 healthy ones. AI agents found most of the traps, in three rounds, while trying to make it approve a bad design. The errors were around the proof, in the names, the reset and the clock.
 
 `python tools/tests/fuzz/fuzz.py 0 1000` compares it with brute force on small random circuits, many of them broken on purpose: every state, every input and every value of the lost part, with a program in C++ that shares no code with it. Every push to this repository checks 600 new circuits, and that is how two real errors came out:
 
 - After some 9,000 circuits, one that it approved and should not. During the reset, an input that goes up and down between two clock edges can move a flip-flop whose set or reset does not wait for the clock, and `lanecheck` had not counted on it.
 - In the next 300,000, three with a wrong `even if it was dead when the power came on`, all of them with `--assume`. It compared what the reset leaves with the linear relations of a healthy chip, and those leave room for states that no healthy chip reaches. Now it has to find the healthy chip.
 
-RadLink-130 and the watchdog were proved again with the corrected tool, and their results did not change. The first of those circuits is one of the traps, and now one of every four random circuits has such flip-flops. After that, 300,000 new circuits (from number 2,000,000 on): it refused 42,575, with loops or logic in the clock, and approved nothing by mistake. 5,403,949 times it said that an output never changes, and the brute force agrees every time. With `--seeded` it puts fourteen errors in `lanecheck`, one by one, and the brute force finds the fourteen.
+RadLink-130 and the watchdog were proved again with the corrected tool, and their results did not change. The first of those circuits is one of the traps, and now one of every four random circuits has such flip-flops. After that, 300,000 new circuits (from number 2,000,000 on): it refused 42,575, with loops or logic in the clock, and approved nothing by mistake. 5,403,949 times it said that an output never changes, and the brute force agrees every time. With `--seeded` it puts fifteen errors in `lanecheck`, one by one, and the brute force finds the fifteen.
 
 The model of the 379 SKY130 cells that it uses was compared with their official Verilog.
 
-On the final netlist of the [watchdog](../watchdog) you can check it without trusting it. [`notebook/second_opinion.py`](../notebook/second_opinion.py) has its own reader and uses the Verilog models of the cells that SkyWater publishes. It makes each of the 1,031 cells wrong for one cycle, clock buffers too, at eight moments: six do harm, the six that `lanecheck` had listed. Then it turns each part into noise since the power comes on, and no pin differs from those of a healthy chip. [`gen/noise_v53.py`](../gen/noise_v53.py) does the same with the 20 parts of RadLink-130.
+On the final netlist of the [watchdog](../watchdog) you can check it without trusting it. [`notebook/second_opinion.py`](../notebook/second_opinion.py) has its own reader and uses the Verilog models of the cells that SkyWater publishes. The only idea in common is that the name of a cell says which part it belongs to. It makes each of the 1,031 cells wrong for one cycle, clock buffers too, at eight moments: six do harm, the six that `lanecheck` had listed. Then it turns each part into noise since the power comes on, and no pin differs from those of a healthy chip. [`gen/noise_v53.py`](../gen/noise_v53.py) does the same with the 20 parts of RadLink-130.
 
 - [`examples/published`](../examples/published): five triplicated chips that others published and that lost copies in synthesis, and two that kept them.
 - [`examples/voters`](../examples/voters/voters.py): what a `GLITCH` is, with transistors. Two healthy lanes agree, and a published voter still lets the lost one through.
@@ -66,13 +66,13 @@ On the final netlist of the [watchdog](../watchdog) you can check it without tru
 
 ## Limits
 
-It refuses what it cannot model: several clocks, clock gating, latches, inout or tri-state pins, floating nets, combinational loops, assumptions that contradict the circuit, and closed blocks such as an SRAM, because it cannot look inside. It also refuses old versions of Yosys (0.38, for example), which read wrong some cells with a set and a reset.
+It refuses what it cannot model: several clocks, clock gating, latches, inout or tri-state pins, floating nets, combinational loops, assumptions that contradict the circuit, and closed blocks such as an SRAM, because it cannot look inside. It also refuses old versions of Yosys (0.38, for example) if the chip has a flip-flop whose set wins over its reset, because they read it the other way around.
 
 **Memories without a reset are the limit that you will meet first.** A register that the reset does not load starts with a different value in each lane, and until somebody writes it the lanes disagree. The register file and the memory of most processors are like that. The answer is then `NOT PROVEN`, which is right and does not help. In [`examples/riscv`](../examples/riscv/riscv.py) it happens with 12 of the 16 bytes of the data memory. It would take an assumption about the program, such as that it never reads what it did not write, and that is not done.
 
 Its answer rests on four things:
 
-- The healthy parts of the chip meet their timing, and a healthy register that samples a moving signal settles before the next edge. For each part it says whether this last one is needed: it repeats the proof with those registers moving forever. The lanes and the samplers of both chips do not need it. Thirteen of the 14 memory columns of RadLink-130 do, because the lanes read them without a vote; [`pnr/margins`](../pnr/resultados/README.md#márgenes) has the time that those registers have.
+- The healthy parts of the chip meet their timing, and a healthy register that samples a moving signal settles before the next edge. For each part it says whether this last one is needed: it repeats the proof with those registers moving forever, from power-on too. The lanes and the samplers of both chips do not need it. Thirteen of the 14 memory columns of RadLink-130 do, because the lanes read them without a vote; [`pnr/margins`](../pnr/resultados/README.md#márgenes) has the time that those registers have.
 - The input pins have the same value for everybody at each clock edge. For the two chips of this repository [`gen/pins_apart.py`](../gen/pins_apart.py) repeats the proof without this one: each part that reads a pin gets its own copy, with any value in every cycle. RadLink-130 v5.3 and the watchdog pass, and v5.2 fails, as it should.
 - Each cell is built like its function in the Liberty file. A voter written there as three ANDs and an OR holds its output with two equal inputs. Set and reset active together do what that file says.
 - One part fails at a time.

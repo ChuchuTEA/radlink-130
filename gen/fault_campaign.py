@@ -48,7 +48,7 @@ parser.add_argument("netlist", nargs="?", default=ROOT / "pnr/resultados/v5.3.1.
 parser.add_argument("liberty", nargs="?", default=Path(os.environ.get("PDK_ROOT", ".")) / "sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib")
 parser.add_argument("top", nargs="?", default="radlink_soc_v53_top")
 parser.add_argument("output", nargs="?", default="faults")
-parser.add_argument("--moments", type=int, default=200, help="faults per cell")
+parser.add_argument("--moments", type=int, help="faults per cell. Without it, the ones of the published tables: 200 pulses in each gate, and 1000 of the others")
 parser.add_argument("--kind", default=",".join(KINDS))
 parser.add_argument("--seed", type=int, default=1)
 parser.add_argument("--only", default="", help="only the cells whose name matches this expression")
@@ -64,7 +64,6 @@ if source.suffix == ".gz":
     source = tmp / "n.v"
 (tmp / "w").mkdir()
 nl = lc.Netlist([source], [args.liberty], args.top, args.lane, tmp / "w", parts=args.part)
-rng = np.random.default_rng(args.seed)
 
 # ---- Clock tree: which flip-flops hang from each buffer ----
 clock = {}
@@ -270,6 +269,8 @@ chips = lambda row: np.unpackbits(row.view(np.uint8), bitorder="little").astype(
 any_cycle = lambda x: chips(np.bitwise_or.reduce(x, 0))
 summary = {}
 for kind in args.kind.split(","):
+    rng = np.random.default_rng(args.seed)  # each kind on its own, so that it gives the same alone or with the others
+    moments = args.moments or (200 if kind == "gate" else 1000)
     if kind == "gate":
         sites = gates
     elif kind == "register":
@@ -278,7 +279,7 @@ for kind in args.kind.split(","):
         sites = [(b, nl.cells[b][0].split("__")[-1], f"{len(clock[b])} flip-flops") for b in buffers]
     chosen = np.array([i for i, x in enumerate(sites) if re.search(args.only, x[0])])
     count = np.zeros((len(sites), 5), np.int64)
-    todo = np.concatenate([chosen[rng.permutation(len(chosen))] for _ in range(args.moments)])
+    todo = np.concatenate([chosen[rng.permutation(len(chosen))] for _ in range(moments)])
     for k in range(0, len(todo), 511):
         batch, host = todo[k : k + 511], Host()
         host.wait(int(rng.integers(10, 20)))

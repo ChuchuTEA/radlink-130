@@ -35,7 +35,7 @@ Dos de los cinco marcan las copias con `(* keep *)`. En Yosys eso conserva el no
 | Watchdog | 1031 | cualquiera de 6 | 0 de 42 | 22,0 µm |
 | RadLink-130 v5.3.1 | 10 165 | cualquiera de 20 | 0 de 156 | 22,1 µm |
 
-Lo que queda afuera está listado con nombre: el voto final de cada salida y los amplificadores de los pines. Los pines que avisan de un desacuerdo tienen que cambiar, y por eso quedan fuera de la afirmación; está demostrado que cambian solo por los contadores de golpes.
+Lo que queda afuera está listado con nombre: el voto final de cada salida y los amplificadores de los pines. Los pines que avisan de un desacuerdo tienen que cambiar, y por eso quedan fuera de la afirmación. En las partes sanas, los únicos registros que pueden cambiar son los que leen la parte perdida, los que cuentan golpes y reparaciones, y los que muestran esas cuentas. La cuenta de tramas dañadas, el CRC y los demás avisos no cambian nunca.
 
 La respuesta se comprobó sin la herramienta, en Icarus Verilog y con los modelos de las celdas que publica SkyWater. En el watchdog, [un programa](notebook/second_opinion.py) hizo fallar cada una de las 1031 celdas, también las del reloj: hacen daño seis, las mismas seis que `lanecheck` había listado. En los dos chips se convirtió cada parte en ruido desde el encendido, y ningún pin de los afirmados difirió: en el [RadLink-130](gen/noise_v53.py), 399 000 miradas a los pines por cada una de sus 20 partes, mientras recibía y enviaba tramas. Con dos ramas perdidas a la vez difieren casi siempre.
 
@@ -54,8 +54,8 @@ Tiene 20 partes, y cada una cuelga del pin de reloj con su propio árbol: tres r
 | Funcional | 45/45; 189 131 ciclos comparados con la v5.2 sin diferencias |
 | Fallas en el código | 2164 golpes sobre los 1082 flip-flops y 400 fallas de reloj en las 20 partes: 0 símbolos errados, 0 sin reparar, 0 mal contadas |
 | Golpes en el circuito ruteado | 1 082 000 golpes sobre los 1082 flip-flops: ninguna trama alterada |
-| Pulsos en el circuito ruteado | 1 785 400 pulsos sobre 8927 compuertas: 245 (0,01 %) alteran una trama, y el chip avisa de todos. Solo 3 compuertas pueden hacerlo: el último voto de cada uno de los tres pines. En la v5.2 eran 14, y avisaba de 455 de 1182 |
-| Árbol de reloj, circuito ruteado | 312 000 flancos de más o de menos en 156 amplificadores del reloj: ninguna trama alterada. En la v5.2: 0,41 % |
+| Pulsos en el circuito ruteado | 1 785 400 pulsos sobre 8927 compuertas: 245 (0,01 %) alteran una trama, y el chip avisa de todos. Solo 3 compuertas pueden hacerlo: el último voto de cada uno de los tres pines. En la v5.2, hecha en el mismo flujo, eran 12, y avisaba de 274 de 567 |
+| Árbol de reloj, circuito ruteado | 312 000 flancos de más o de menos en 156 amplificadores del reloj: ninguna trama alterada. En la v5.2, hecha en el mismo flujo: 0,38 % |
 | Formal, sin límite de ciclos | Cualquier rama o muestreador perdido, aunque le diga una cosa distinta a cada lector y los pines cambien en el flanco; cualquier columna de la memoria perdida; reparación en un ciclo; arranque limpio desde cualquier estado de encendido, con una parte ya perdida; cadena de transmisión. En el circuito ruteado, cualquiera de las 20 partes con su reloj, [aunque cada parte lea los pines a su manera](gen/pins_apart.py) |
 | Calidad de las pruebas | 26 errores a propósito, 26 detectados |
 | Setup a 50 MHz | +2,28 ns en el peor caso (ss, 100 °C, 1,60 V), +9,24 ns en el nominal |
@@ -68,7 +68,7 @@ Lo que cuesta cada versión y los avisos que quedan están en [pnr/resultados](p
 Con [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) y Python 3.10 o posterior:
 
 ```bash
-python tools/tests/test_lanecheck.py        # la herramienta: 6 circuitos, 54 trampas y 18 sanos
+python tools/tests/test_lanecheck.py        # la herramienta: 6 circuitos, 55 trampas y 18 casos sanos
 python tools/tests/fuzz/fuzz.py 0 1000      # la herramienta contra fuerza bruta, en circuitos al azar
 python examples/published/published.py      # los cinco chips de la tabla
 python watchdog/run_wdt.py --mutants        # el watchdog: pruebas, demostraciones y 14 errores a propósito
@@ -97,7 +97,7 @@ El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, 
 - El pin de reloj alimenta de forma directa los 20 árboles. Necesita una fuente fuerte, como una `clkbuf_16`, o `tx_busy` sale tarde en la esquina más lenta. El pin son 0,44 pF.
 - Las autopruebas (comandos SPI `0x0C` y `0x0D`) gastan la protección a propósito, y las demostraciones las dejan afuera. No usarlas en medio de una trama.
 - Dos partes golpeadas en el mismo momento pueden vencer a cualquier voto por mayoría.
-- Las demostraciones suponen que las partes sanas cumplen sus tiempos. En dos casos suponen también que un registro que lee una señal en movimiento se decide antes del flanco siguiente: un pin que cambia justo en el flanco y una columna de la memoria perdida. En la esquina más lenta hay 13,7 ns para lo primero, 60 veces la constante de tiempo del flip-flop, y 6,4 para lo segundo, 28 veces. Una columna rota para siempre que se moviera en todos los ciclos se colaría una vez cada 46 días en esa esquina ([márgenes](pnr/resultados/README.md#márgenes)).
+- Las demostraciones suponen que las partes sanas cumplen sus tiempos. En dos casos suponen también que un registro que lee una señal en movimiento se decide antes del flanco siguiente: un pin que cambia justo en el flanco y una columna de la memoria perdida. En la esquina más lenta hay 13,2 ns para lo primero, 58 veces la constante de tiempo del flip-flop, y 7,2 para lo segundo, 31 veces. Una columna rota para siempre que se moviera en todos los ciclos se colaría una vez cada 5 años en esa esquina ([márgenes](pnr/resultados/README.md#márgenes)).
 - Es un bloque sin pads. El chip lee sus propios pines, así que no ve un pulso en un pad de salida, salvo que el pad le devuelva el valor.
 - El layout cumple sus tiempos y pasa DRC y LVS, pero quedan 146 pines con transición lenta en el peor caso, ninguno por encima de los 1,5 ns que la biblioteca recomienda como máximo.
 - No se estudiaron latch-up ni dosis total. El layout no tiene anillos de guarda, solo las tomas de pozo habituales.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which cells have to be bigger so that no wire of the finished layout is slow, without spending the hold margin. It makes ../local/bigger_v531.txt.
 
-    python pnr/margins/bigger.py [--slew 0.65] [--hold 0.19] [--out FILE]
+    python pnr/margins/bigger.py [--slew 0.65] [--hold 0.21] [--out FILE]
 
 It changes cells on paper and measures again with the wires of the layout, corner by corner. Each round takes the next size of every cell that drives a
 slow pin. The delay cells that protect the hold are part of the problem: they are weak, and some of them drive long wires. A bigger buffer in their place
@@ -11,7 +11,8 @@ The tree of a sampler is shorter than the one of a lane, so its clock arrives ea
 margin of the chip. The first cell of those three trees becomes clkdlybuf4s50_2, which evens the arrival. In the end, the changes that leave some path with
 less hold than --hold are undone. It never uses the cells that the PDK leaves out because of DRC, such as buf_16.
 
---trunk: in v5.3.1 the wire of the clock pin goes in met3 and up, which have a fifth of the resistance of met1 and met2, so it is measured like that.
+--trunk: v5.3.1 asks for the wire of the clock pin in met3 and up, which have a fifth of the resistance of met1 and met2, so it is measured like that. In the end
+only half of it is there, see run_v531.py.
 """
 import argparse
 import collections

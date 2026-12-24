@@ -279,7 +279,7 @@ struct Table {  // indexed by state | input << nbits
   int nst, nin; vector<u32> o1, o0, e1, e0, v1, v0;  // outputs, next state at an edge (all registers as if they had the edge), visible state
 };
 
-struct Claims { map<string, vector<string>> parts; vector<string> part_order; map<string, set<string>> cm, c1, cb, cn, s1, sm; map<string, vector<string>> healed; set<string> heal_once; vector<string> ckok, cellok; vector<string> must; vector<pair<int, vector<string>>> rel; vector<pair<string, int>> assume; string id, file, top, reset; int rval = 0; bool has_heal = false; };
+struct Claims { map<string, vector<string>> parts; vector<string> part_order; map<string, set<string>> cm, c1, cb, cn, cx, s1, sm; map<string, vector<string>> healed; set<string> heal_once; vector<string> ckok, cellok; vector<string> must; vector<pair<int, vector<string>>> rel; vector<pair<string, int>> assume; string id, file, top, reset; int rval = 0; bool has_heal = false; };
 
 static vector<string> split(const string &s) { vector<string> r; stringstream ss(s); string w; while (ss >> w) r.push_back(w); return r; }
 
@@ -490,6 +490,51 @@ static void run(Claims &q, ostream &os) {
       }
       return 0;
     };
+    // Both things at once: lost since the power came on, and what samples it may never decide. The damaged chip goes through the reset on its own, and every register of it
+    // is 0, 1 or moving. Afterwards, is there a healthy chip that has just left the reset and that shows the same on those outputs for ever? The answers are the same
+    auto never_since_on = [&](u32 claim) -> int {
+      Model::Res r; vector<V> in(k), st(n, VM);
+      struct Turn { u32 one, zero, f[2], x[2]; };  // the outputs for one input, and what the registers hold after an edge (0) or without it (1)
+      auto turn = [&](u32 ph, u32 f, u32 x, auto &&cb) {
+        for (int j = 0; j < nb; j++) st[bits[j]] = x >> j & 1 ? VM : f >> j & 1 ? V1 : V0;
+        for (u32 b = 0; b < I; b += 64) {
+          for (int j = 0; j < k; j++) in[j] = bitvar(j, b);
+          m.eval(in, st, isfree, [&](int, const string &) { return VM; }, r);
+          for (u32 i = b; i < min(I, b + 64); i++) {
+            Turn t{}; int z = i - b;
+            for (int j = 0; j < no; j++) { V v = r.net[m.c.out[j].second]; t.one |= (v.p >> z & 1) << j; t.zero |= (v.n >> z & 1) << j; }
+            for (int e = 0; e < 2; e++) for (int j = 0; j < nb; j++) { V v = !e && fmask(ph) >> j & 1 ? r.next[bits[j]] : r.vis[bits[j]]; bool p = v.p >> z & 1, o = v.n >> z & 1; (p && o ? t.x : t.f)[e] |= (u32)p << j; }
+            cb(i, t);
+          }
+        }
+      };
+      auto code = [&](u32 ph, u32 f, u32 x) { return (u64)ph << 2 * nb | (u64)f << nb | x; };
+      set<u64> now; for (int ph = 0; ph < phases; ph++) for (u32 f = 0; f < F; f++) now.insert(code(ph, f, 0));
+      auto each = [&](u64 z, int e, auto &&cb) { u32 ph = z >> 2 * nb; turn(ph, z >> nb & (F - 1), z & (F - 1), [&](u32 i, const Turn &t) { if ((i & rmask) == ract) cb(code(e ? ph : phases == 2 ? ph ^ 1 : 0, t.f[e], t.x[e])); }); };
+      for (int s = 0; s < 10 * phases; s++) {
+        if (m.async) { vector<u64> go(now.begin(), now.end()); while (go.size()) { u64 z = go.back(); go.pop_back(); each(z, 1, [&](u64 w) { if (now.insert(w).second) go.push_back(w); }); if (now.size() > 20000) return 2; } }
+        set<u64> then; for (u64 z : now) { each(z, 0, [&](u64 w) { then.insert(w); }); if (then.size() > 20000) return 2; }
+        now.swap(then);
+      }
+      u32 pa = proj(am), pv = proj(av);
+      unordered_map<u64, int> at; vector<u64> list; vector<vector<int>> before; vector<char> bad;  // (healthy state, damaged state), where it can come from, and if some output differs from there on
+      auto place = [&](u32 h, u64 z) { auto it = at.emplace((u64)h << (2 * nb + 1) | z, (int)list.size()); if (it.second) list.push_back(it.first->first), before.emplace_back(), bad.push_back(0); return it.first->second; };
+      vector<vector<int>> starts;
+      for (u64 z : now) { u32 ph = z >> 2 * nb, f = z >> nb & (F - 1), x = z & (F - 1); if ((f ^ pv) & pa & ~x) continue; starts.emplace_back(); for (u32 h = 0; h < S; h++) if (A00[h | ph << n]) starts.back().push_back(place(h, z)); if (list.size() > 30000) return 2; }
+      for (size_t j = 0; j < list.size(); j++) {
+        if (list.size() > 30000) return 2;
+        u64 y = list[j], z = y & ((2ull << 2 * nb) - 1); u32 h = y >> (2 * nb + 1), ph = z >> 2 * nb;
+        turn(ph, z >> nb & (F - 1), z & (F - 1), [&](u32 i, const Turn &t) {
+          if (((t.one & t.zero) | (t.one ^ H.o1[h | (u64)i << n])) & claim) bad[j] = 1;
+          for (int e = 0; e < (m.async ? 2 : 1); e++) { u32 g = hnext(h, i, e ? 0 : mask_of(ph)); if (good(g)) { int w = place(g, code(e ? ph : phases == 2 ? ph ^ 1 : 0, t.f[e], t.x[e])); before[w].push_back(j); } }
+        });
+      }
+      vector<int> go; for (size_t j = 0; j < list.size(); j++) if (bad[j]) go.push_back(j);
+      while (go.size()) { int j = go.back(); go.pop_back(); for (int b : before[j]) if (!bad[b]) bad[b] = 1, go.push_back(b); }
+      for (auto &s : starts) { bool some = false; for (int j : s) some |= !bad[j]; if (!some) return 1; }
+      return 0;
+    };
+    if (q.cx.count(pn)) { u32 c = 0; for (int j = 0; j < no; j++) if (q.cx[pn].count(m.c.out[j].first)) c |= 1u << j; int w = never_since_on(c); os << (w == 1 ? "UNSOUND_NEVERON " + q.id + " " + q.file + " part " + pn : string(w ? "count neveronbig" : "count neveronok")) << "\n"; }
     if (q.cn.count(pn)) { u32 c = 0; for (int j = 0; j < no; j++) if (q.cn[pn].count(m.c.out[j].first)) c |= 1u << j; int w = never_settle(c); os << (w == 1 ? "UNSOUND_NEVER " + q.id + " " + q.file + " part " + pn : string(w ? "count neverbig" : "count neverok")) << "\n"; }
     if (q.cb.count(pn)) { u32 c = 0; for (int j = 0; j < no; j++) if (q.cb[pn].count(m.c.out[j].first)) c |= 1u << j; int w = power_on(c); os << (w == 1 ? "UNSOUND_ON " + q.id + " " + q.file + " part " + pn : string(w ? "count onbig" : "count onok")) << "\n"; }
     set<u64> pairs; bool heal = q.healed.count(pn), h1 = q.heal_once.count(pn);
@@ -549,6 +594,7 @@ int main(int argc, char **argv) {
     else if (c == "claim1") for (auto &s : tail(1)) q.c1[w[0]].insert(s);
     else if (c == "claimOn") for (auto &s : tail(1)) q.cb[w[0]].insert(s);
     else if (c == "claimNever") for (auto &s : tail(1)) q.cn[w[0]].insert(s);
+    else if (c == "claimNeverOn") for (auto &s : tail(1)) q.cx[w[0]].insert(s);
     else if (c == "seen1") for (auto &s : tail(1)) q.s1[w[0]].insert(s);
     else if (c == "seenM") for (auto &s : tail(1)) q.sm[w[0]].insert(s);
     else if (c == "healed") q.healed[w[0]] = tail(1);

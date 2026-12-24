@@ -7,9 +7,9 @@ La v5.3 cerraba con 1854 pines de transición lenta en el peor caso, y 53 pasaba
 
 | Cambio en el layout | Para qué |
 |---|---|
-| 655 celdas de otro tamaño antes del último ruteo (`pnr/local/bigger_v531.txt`; la lista la hace `pnr/margins/bigger.py`) | Mueven los cables lentos sin agregar celdas |
-| El cable del pin de reloj, en met3 o más arriba | En las capas de abajo, el reloj llegaba a unas partes hasta 0,1 ns antes que a otras, según el camino que eligiera el ruteador |
-| Una primera celda más lenta en los árboles de los tres muestreadores | Su reloj llegaba antes que el de las ramas, y ahí estaban los caminos con menos hold |
+| 655 celdas cambiadas antes del último ruteo (`pnr/local/bigger_v531.txt`; la lista la hace `pnr/margins/bigger.py`): 620 por la misma en un tamaño mayor y 32 de demora por otra más fuerte | Mueven los cables lentos sin agregar celdas |
+| Las otras 3: una primera celda más lenta en los árboles de los tres muestreadores | Su reloj llegaba antes que el de las ramas, y ahí estaban los caminos con menos hold |
+| Se pidió el cable del pin de reloj en met3 o más arriba | En la v5.3 el reloj llega a unas partes 0,12 ns antes que a otras. Se cumplió a medias: el paso que repara las antenas lo vuelve a rutear sin conocer el pedido, y quedó arriba el 45 %. La diferencia bajó a 0,08 ns |
 | El último ruteo reserva el 25 % del espacio, no el 30 | Da menos rodeos: 4 % menos de cable |
 
 | |v5.3|v5.3.1|
@@ -23,24 +23,25 @@ La v5.3 cerraba con 1854 pines de transición lenta en el peor caso, y 53 pasaba
 | Consumo al transmitir (mW) | 5,13 | 5,12 |
 | DRC / LVS / antenas | 0 / 0 / 0 | 0 / 0 / 0 |
 
-**El margen de hold de la v5.3 era en parte suerte:** con el cable del reloj en las capas de arriba y nada más, sus 0,18 ns quedan en 0,12.
+**El margen de hold de la v5.3 era en parte suerte:** con otro camino para el cable del reloj y las mismas celdas, sus 0,18 ns quedan en 0,12. Las once variantes que se corrieron están en `pnr/resultados/v5.3.1_variantes.json`. En una, ese cable quedó casi todo arriba y la diferencia entre las partes fue de 0,02 ns: es lo primero para corregir en el próximo layout.
 
 Sobre las compuertas nuevas se volvió a demostrar que cualquiera de las 20 partes se puede perder con su reloj, también con pines que cada parte lee a su manera, y se repitió la campaña de fallas. Da lo mismo que en la v5.3, como tenía que ser: la lógica es la misma.
 
 ### La herramienta
-- **De qué partes vale aunque nada se decida.** `lanecheck` suponía que un registro sano que lee algo en movimiento se decide antes del flanco siguiente. Ahora dice dónde no hace falta: la demostración se repite con esos registros en movimiento para siempre. En el watchdog vale para las seis partes. En el RadLink, para las ramas, los muestreadores y una columna de la memoria; en las otras trece hace falta.
-- **`--counts`:** los registros que cuentan golpes. Con eso queda demostrado que `seu_detected` y `spi_miso` cambian solo por los contadores. Lo demás que el chip informa, como la cuenta de tramas dañadas, es correcto con una parte perdida.
+- **De qué partes vale aunque nada se decida.** `lanecheck` suponía que un registro sano que lee algo en movimiento se decide antes del flanco siguiente. Ahora dice dónde no hace falta: la demostración se repite con esos registros en movimiento para siempre, también desde el encendido. En el watchdog vale para las seis partes. En el RadLink, para las ramas, los muestreadores y una columna de la memoria; en las otras trece hace falta.
+- **`--may-differ`:** los registros de las partes sanas que pueden cambiar cuando se pierde otra. Si cambia uno más, lo dice. En el RadLink son los que leen la parte perdida, los que cuentan golpes y reparaciones, con sus avisos, y el que contesta por SPI. La cuenta de tramas dañadas, el CRC y los demás avisos no cambian nunca. De la alarma misma (`seu_detected`, y `seu` en el watchdog) no se demuestra nada.
+- **Celdas que se pueden desconectar** (salida de tres estados). Con un Yosys viejo, `lanecheck` las tomaba por amplificadores comunes y podía aprobar un circuito malo. Ahora las rechaza siempre. Los dos chips no tienen ninguna.
 - **`gen/routed.py`** repite la demostración sobre los dos circuitos ruteados, sin el PDK.
-- **`gen/noise_v53.py`:** las 20 partes del RadLink convertidas en ruido, una por vez, en Icarus Verilog y con los modelos de SkyWater. No usa nada de `lanecheck`. En 399 000 miradas a los pines por parte, ninguna diferencia. Con dos ramas o dos columnas a la vez, más del 90 %.
-- La fuerza bruta (`tools/tests/fuzz`) comprueba también lo primero, y encuentra los catorce errores puestos a propósito.
+- **`gen/noise_v53.py`:** las 20 partes del RadLink convertidas en ruido, una por vez, en Icarus Verilog y con los modelos de SkyWater. De `lanecheck` usa solo la idea de que el nombre dice de qué parte es cada celda. En 399 000 miradas a los pines por parte, ninguna diferencia, y por SPI salieron mal solo las respuestas que muestran golpes o reparaciones (`0x03`, `0x04` y `0x0B`). Con dos ramas a la vez, los pines de la trama difieren en el 96 % de las miradas; con dos columnas, en el 5 %.
+- La fuerza bruta (`tools/tests/fuzz`) comprueba también lo primero, desde el encendido, y encuentra los quince errores puestos a propósito.
 
 ### Errores nuestros, corregidos
-Un agente de IA leyó el informe con el encargo de encontrarle errores. Se comprobaron uno por uno:
+Un agente de IA leyó el informe con el encargo de encontrarle errores, y después leyó las correcciones. Se comprobaron uno por uno:
 - **Consumo.** La simulación cortaba las tramas, y la salida estaba ocupada el 10 % del tiempo. Con tramas enteras y sin huecos son 5,13 mW en la v5.3, y no 4,95.
 - **Superficie.** El chip de la v5.3 es un 6 % más chico que el de la v5.2 porque la caja se eligió así. No es una ventaja de la arquitectura.
-- **Metaestabilidad.** La constante de tiempo del flip-flop en la esquina lenta es de 230 ps, y no de 139: faltaban las capacitancias del cableado de la celda. Y faltaba un caso, el de una columna de la memoria perdida: los registros que la leen tienen unos 6 ns para decidirse, y no 13,7. Para un golpe aislado no cuenta. Una columna rota que cambiara en todos los ciclos daría una falla cada 46 días en esa esquina.
+- **Metaestabilidad.** La constante de tiempo del flip-flop en la esquina lenta es de 230 ps, y no de 139: faltaban las capacitancias del cableado de la celda. Y faltaba un caso, el de una columna de la memoria perdida: los registros que la leen tienen 7,2 ns para decidirse (6,4 en la v5.3), y no 13. Para un golpe aislado no cuenta. Una columna rota que cambiara en todos los ciclos daría una falla cada 5 años en esa esquina.
 - **Tablas de la biblioteca.** Llegan a 5 ns en la esquina lenta y a 1,5 en las otras. Se revisaron todas y ninguna red se sale.
-- **Menores.** Las redes lentas de la v5.3 son 354 y no 343; el cable del pin de reloj mide 2,2 mm y no 3; a las celdas de las versiones 1 a 5.2 les faltaban los últimos diodos.
+- **Menores.** Las redes lentas de la v5.3 son 354 y no 343; el cable del pin de reloj mide 2,2 mm y no 3; a las celdas de las versiones 1 a 5.2 les faltaban los últimos diodos; `gen/fault_campaign.py` sin argumentos hacía menos golpes que los publicados.
 
 ## v5.3 — 24 de diciembre de 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
@@ -90,7 +91,7 @@ El reloj era el punto débil más grande que quedaba: un solo árbol para todo e
 ### Lo demás
 - **`examples/published`:** cinco chips triplicados que publicaron otras personas y que perdieron copias en la síntesis, y dos que las conservan, con un programa que lo repite.
 - **`examples/voters`:** dos votadores simulados con los transistores de SKY130. Uno, publicado y de uso común, deja pasar a la rama perdida si se mueve justo antes del flanco.
-- **Watchdog:** la misma arquitectura, con seis partes y seis árboles. Un programa que no comparte nada con la herramienta (`notebook/second_opinion.py`) hizo fallar sus 1031 celdas, también las del reloj, y hacen daño las seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió de los de un chip sano.
+- **Watchdog:** la misma arquitectura, con seis partes y seis árboles. Un programa que no usa la herramienta (`notebook/second_opinion.py`) hizo fallar sus 1031 celdas, también las del reloj, y hacen daño las seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió de los de un chip sano.
 - **`pnr/parts_flow.py`:** el flujo por partes para LibreLane, con una caja y un árbol por parte. Los dos layouts que se publican salen de ahí, en una máquina limpia de GitHub (acción `layout`). Al repetirlos salen iguales, byte por byte, también en otras máquinas y en Colab. Para eso, el programa que ubica las celdas se compila siempre para el mismo procesador (`-march=x86-64-v3`): antes, el layout cambiaba con el compilador.
 - **`fab/`:** proyecto de banco para Tiny Tapeout, con interruptores que rompen una rama o le paran el reloj. Su herramienta pública cierra el layout en el proceso de IHP y pasa sus controles (`.github/workflows/tt.yml`). No se encargó nada.
 - Cuaderno del concurso e informe rehechos. El cuaderno usa una copia fija del repositorio, la rama `lanecheck-2.0`.

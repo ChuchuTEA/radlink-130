@@ -39,7 +39,7 @@ python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lan
 | Watchdog | 1,031 | any of 6 | 0 of 42 | 22.0 µm |
 | RadLink-130 v5.3.1 | 10,165 | any of 20 | 0 of 156 | 22.1 µm |
 
-What is left outside is listed by name: the final vote of each output and the buffers of the pins. The pins that report a disagreement are meant to change, so they are out of the claim, and it is proved that they change only because of the counters of faults.
+What is left outside is listed by name: the final vote of each output and the buffers of the pins. The pins that report a disagreement are meant to change, so they are out of the claim. In the healthy parts, the only registers that can differ are the ones that read the lost part, the counts of hits and repairs, and the ones that show them. The count of damaged frames, the CRC and the other flags never do.
 
 We checked the answer without the tool, in Icarus Verilog and with the models of the cells that SkyWater publishes. On the watchdog, [one program](notebook/second_opinion.py) made each of the 1,031 cells wrong, clock buffers too: six do harm, the six that `lanecheck` had listed. On both chips, each part was turned into noise since the power came on, and no pin of the claim ever differed: on [RadLink-130](gen/noise_v53.py), 399,000 looks at the pins for each of its 20 parts, while it received and sent frames. With two lanes lost at once they differ almost all the time.
 
@@ -58,8 +58,8 @@ It has 20 parts, and each one hangs from the clock pin by its own tree: three la
 | Functional | 45/45 checks; 189,131 cycles compared with v5.2 without a difference |
 | Faults in the RTL | 2,164 flips over all 1,082 flip-flops and 400 clock faults in the 20 parts: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
 | Register flips, routed netlist | 1,082,000 flips over all 1,082 flip-flops: no frame corrupted |
-| Transient pulses, routed netlist | 1,785,400 pulses over 8,927 gates: 245 (0.01%) corrupt a frame, all flagged by the chip. Only 3 gates can do it: the last vote of each of the three pins. In v5.2: 14, and 455 of 1,182 flagged |
-| Clock tree, routed netlist | 312,000 extra or missing edges over 156 clock buffers: no frame corrupted. In v5.2: 0.41% |
+| Transient pulses, routed netlist | 1,785,400 pulses over 8,927 gates: 245 (0.01%) corrupt a frame, all flagged by the chip. Only 3 gates can do it: the last vote of each of the three pins. In v5.2, made with the same flow: 12, and 274 of 567 flagged |
+| Clock tree, routed netlist | 312,000 extra or missing edges over 156 clock buffers: no frame corrupted. In v5.2, made with the same flow: 0.38% |
 | Formal, unbounded | Any lane or sampler lost, even if it tells each reader a different thing and the pins change at the clock edge; any memory column lost; repair in one cycle; a clean start from any power-on state with a part already lost; TX chain. On the routed netlist, any of the 20 parts, clock included, [even if each part reads the pins its own way](gen/pins_apart.py) |
 | Test quality | 26 deliberate bugs, 26 caught |
 | Setup at 50 MHz | +2.28 ns in the worst corner (ss, 100 °C, 1.60 V), +9.24 ns nominal |
@@ -72,7 +72,7 @@ What each version costs and the warnings that remain are in [pnr/resultados](pnr
 With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) and Python 3.10 or later:
 
 ```bash
-python tools/tests/test_lanecheck.py        # the tool: 6 netlists, 54 traps, 18 healthy circuits
+python tools/tests/test_lanecheck.py        # the tool: 6 netlists, 55 traps, 18 healthy cases
 python tools/tests/fuzz/fuzz.py 0 1000      # the tool against brute force, on random circuits
 python examples/published/published.py      # the five chips of the table
 python watchdog/run_wdt.py --mutants        # the watchdog: tests, proofs and 14 deliberate bugs
@@ -101,7 +101,7 @@ The notebook runs on its own in Colab, from the Verilog to the layout of the wat
 - The clock pin feeds the 20 trees directly. It needs a strong source, like a `clkbuf_16`, or `tx_busy` comes out late in the slowest corner. The pin is 0.44 pF.
 - The self-tests (SPI commands `0x0C` and `0x0D`) spend the protection on purpose, and the proofs leave them out. Not to be used in the middle of a frame.
 - Two parts hit at the same moment can defeat any majority vote.
-- The proofs assume that the healthy parts meet their timing. In two cases they also assume that a register that samples a moving signal settles before the next edge: a pin that changes right at the clock edge, and a memory column that is lost. In the slowest corner there are 13.7 ns for the first one, 60 times the time constant of the flip-flop, and 6.4 for the second, 28 times. A column broken for good that moved in every cycle would get through once every 46 days in that corner ([margins](pnr/resultados/README.md#márgenes)).
+- The proofs assume that the healthy parts meet their timing. In two cases they also assume that a register that samples a moving signal settles before the next edge: a pin that changes right at the clock edge, and a memory column that is lost. In the slowest corner there are 13.2 ns for the first one, 58 times the time constant of the flip-flop, and 7.2 for the second, 31 times. A column broken for good that moved in every cycle would get through once every 5 years in that corner ([margins](pnr/resultados/README.md#márgenes)).
 - It is a block without pads. The chip reads back its own pins, so a pulse in an output pad is out of its sight unless the pad brings the value back.
 - The layout meets its timing and passes DRC and LVS, but 146 pins still have a slow transition in the slowest corner, none of them above the 1.5 ns that the library recommends as a maximum.
 - Latch-up and total dose were not studied. The layout has no guard rings, only the usual well taps.

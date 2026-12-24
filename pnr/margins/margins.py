@@ -10,7 +10,7 @@
     wires       how long is the wire between two gates of the same part?
     cost        how much more area does the chip take than the same one with a single lane and no votes? The watchdog too
 
-    python pnr/margins/margins.py [--only coupling,clocks,...] [--json FILE]
+    python pnr/margins/margins.py [--only coupling,clocks,...] [--json FILE]           v5.3.1
     python pnr/margins/margins.py --top NAME --netlist chip.nl.v --def chip.def        another layout with the same pins
 
 It needs openroad, sta, iverilog, magic, ngspice and yosys in the PATH, and PDK_ROOT with sky130A. `trunk` and `flipflop` use the transistors of the PDK.
@@ -25,6 +25,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -154,12 +155,20 @@ def library(corner):
     return lib
 
 
+def parts(c):
+    """What part each cell belongs to, for tools/lanecheck.py: the buffers that the flow added have no name, and they go with the part that they feed."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import lanecheck
+    return lanecheck.Netlist([c.nl], [HD / f"lib/sky130_fd_sc_hd__{TT}.lib"], c.top, r"u_lane_([abc])\b", c.work, parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"]).lane
+
+
 def tables(c):
     """A delay table has two sides: how slow the input is, and how much the output has to move. Outside of them the program can only guess.
     Each corner has its own library, and the tables of the slow one reach further than the others."""
-    used, r = set(re.findall(r"^\s*(sky130_fd_sc_hd__\w+) ", c.nl.read_text(), re.M)), {}
+    used, r, part = set(re.findall(r"^\s*(sky130_fd_sc_hd__\w+) ", c.nl.read_text(), re.M)), {}, parts(c)
     for corner, wires in CORNERS:
         lib, names, net_of, load, net, t = library(corner), {}, {}, 0.0, None, {"nets": 0, "largest_load_pF": 0.0, "closest_to_its_end": 0.0, "nets_outside": 0}
+        cells = defaultdict(set)
         for line in c.spef(wires).read_text().split("\n"):
             w = line.split()
             if len(w) == 2 and re.fullmatch(r"\*\d+", w[0]):
@@ -169,6 +178,7 @@ def tables(c):
             elif net and line.startswith("*I "):
                 cell, pin = w[1].split(":")
                 net_of[f"{names[cell]}/{pin}".replace("\\", "")] = net
+                cells[net].add(names[cell].replace("\\", ""))
                 out, cap, most, _ = lib[w[-1]][pin]
                 load, end = load + (0 if out else cap), most if out else end
             elif net and line.startswith("*P "):
@@ -189,6 +199,8 @@ def tables(c):
         nets = [{net_of[p] for p in pins} for pins in over]
         t.update({"slowest_edge_ns": max(slow.values()), "slowest_edge_in_the_tables_ns": min(p[3] for n in used & set(lib) for p in lib[n].values() if p[3]),
                   "pins_over_0.75_ns": len(over[0]), "in_nets": len(nets[0]), "pins_over_1.5_ns": len(over[1]), "in_those_nets": len(nets[1])})
+        where = Counter(len({part(x) for x in cells[n]} - {None}) > 1 for n in nets[0])
+        t["of_those_nets_between_two_parts_or_more"] = where[True]
         r[f"{corner} {wires}"] = t
     return r
 
@@ -430,8 +442,8 @@ ALL = {f.__name__: f for f in (tables, coupling, clocks, power, trunk, flipflop,
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--top", default="radlink_soc_v53_top")
-    ap.add_argument("--netlist", default=ROOT / "pnr/resultados/v5.3.nl.v.gz")
-    ap.add_argument("--def", dest="layout", default=ROOT / "gds/radlink_v53.def.gz")
+    ap.add_argument("--netlist", default=ROOT / "pnr/resultados/v5.3.1.nl.v.gz")
+    ap.add_argument("--def", dest="layout", default=ROOT / "gds/radlink_v531.def.gz")
     ap.add_argument("--only", default=",".join(ALL))
     ap.add_argument("--json")
     a = ap.parse_args()

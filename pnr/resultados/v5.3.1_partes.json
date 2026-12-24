@@ -94,6 +94,7 @@
     "gen_tmr.u_smp_c._0_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1483,
    "heals_after_cycles": {
     "1": 261,
@@ -122,14 +123,10 @@
    ],
    "dead_since_power_on": true,
    "even_if_they_never_settle": true,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.0
+   "seconds": 4.6
   },
   {
    "part": "b",
@@ -205,6 +202,7 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1483,
    "heals_after_cycles": {
     "1": 261,
@@ -233,14 +231,10 @@
    ],
    "dead_since_power_on": true,
    "even_if_they_never_settle": true,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.1
+   "seconds": 4.6
   },
   {
    "part": "c",
@@ -316,6 +310,7 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1483,
    "heals_after_cycles": {
     "1": 261,
@@ -344,14 +339,10 @@
    ],
    "dead_since_power_on": true,
    "even_if_they_never_settle": true,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.0
+   "seconds": 2.5
   },
   {
    "part": "col[0]",
@@ -486,17 +477,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": true,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.5
+   "seconds": 3.9
   },
   {
    "part": "col[1]",
@@ -631,17 +619,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.1
+   "seconds": 3.7
   },
   {
    "part": "col[2]",
@@ -776,13 +761,10 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
@@ -921,17 +903,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.2
+   "seconds": 3.8
   },
   {
    "part": "col[4]",
@@ -1066,17 +1045,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.0
+   "seconds": 3.7
   },
   {
    "part": "col[5]",
@@ -1211,17 +1187,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.9
+   "seconds": 5.0
   },
   {
    "part": "col[6]",
@@ -1356,17 +1329,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.1
+   "seconds": 4.0
   },
   {
    "part": "col[7]",
@@ -1501,13 +1471,10 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
@@ -1646,13 +1613,10 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
@@ -1791,17 +1755,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.2
+   "seconds": 4.5
   },
   {
    "part": "col[10]",
@@ -1936,17 +1897,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.1
+   "seconds": 4.4
   },
   {
    "part": "col[11]",
@@ -2081,17 +2039,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.0
+   "seconds": 4.3
   },
   {
    "part": "col[12]",
@@ -2226,17 +2181,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.9
+   "seconds": 3.8
   },
   {
    "part": "col[13]",
@@ -2371,17 +2323,14 @@
     "u_lane_a.u_telem._237_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1686,
    "dead_since_power_on": true,
    "even_if_they_never_settle": false,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 4.0
+   "seconds": 5.0
   },
   {
    "part": "smp_a",
@@ -2475,17 +2424,14 @@
     "u_lane_a.u_telem._234_",
     "u_lane_a.u_telem._235_"
    ],
+   "others_that_differ": [],
    "invariants": 1739,
    "dead_since_power_on": true,
    "even_if_they_never_settle": true,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.4
+   "seconds": 3.2
   },
   {
    "part": "smp_b",
@@ -2579,17 +2525,14 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1739,
    "dead_since_power_on": true,
    "even_if_they_never_settle": true,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.0
+   "seconds": 3.8
   },
   {
    "part": "smp_c",
@@ -2683,17 +2626,14 @@
     "u_lane_a.u_telem._235_",
     "u_smp_a._0_"
    ],
+   "others_that_differ": [],
    "invariants": 1739,
    "dead_since_power_on": true,
    "even_if_they_never_settle": true,
-   "change_only_through_the_counts": [
-    "seu_detected",
-    "spi_miso"
-   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.4
+   "seconds": 3.8
   }
  ],
  "relations": 722,

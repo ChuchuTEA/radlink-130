@@ -326,6 +326,39 @@ def code(seed, shared):
     return g
 
 
+def rings(seed, shared):
+    """Lanes that toggle and that no reset loads: only the votes keep them together. Sometimes each one sees the first lane through three columns that sample it.
+    If that lane is dead since the power came on, the columns can end the reset with a value that is not decided yet."""
+    g = G(seed, shared)
+    r = g.r
+    lanes = "abc"
+    stages, toggle = r.choice([1, 2, 2]), r.choice(g.inputs[2:])
+    seen = {(l, i): fwd(g) for l in lanes for i in range(stages)}
+    cols = [fwd(g) for _ in range(r.choice([0, 3, 3, 3]))]
+    kind, sampled, straight = r.choice(["maj", "maj", "gates", "mux"]), r.choice([0, 0, 1]), r.random() < 0.3
+    nrst = {l: g.cell("INV", l, "rst") for l in lanes}
+    next_a = None
+    for l in lanes:
+        go = g.cell("AND2", l, toggle, nrst[l]) if r.random() < 0.9 else toggle
+        first = cols and not (straight and l == "a") and g.vote(l, *cols, kind="maj") or seen["a", 0]
+        x = g.vote(l, first, seen["b", 0], seen["c", 0], kind=kind)
+        for i in reversed(range(stages)):
+            if i == 0:
+                x = g.cell("XOR2", l, x, go)
+                next_a = next_a or x
+            q = g.cell("DFF", l, "clk", x)
+            tie(g, seen[l, i], q)
+            seen[l, i] = x = q
+    for j in range(len(cols)):
+        q = g.cell("DFF", j, "clk", next_a if sampled == 0 else seen["a", 0])
+        tie(g, cols[j], q)
+        cols[j] = q
+    g.outs.append(g.vote(None, *[seen[l, 0] for l in lanes], kind="maj"))
+    if len(g.cells) < 34 and r.random() < 0.3:  # what a lane remembers of a difference goes only to a pin of its own
+        g.outs.append(g.cell("DFF", "b", "clk", g.cell("XOR2", "b", seen["a", 0], seen["b", 0])))
+    return g
+
+
 def soup(seed, shared, wild=False):
     """Random gates and registers, with random owners."""
     g = G(seed, shared)
@@ -477,7 +510,7 @@ def clocks(g, clock_out):
 def make(seed, loose_clocks=False, clock_out=0.0, wild=False):
     """(circuit, kind, how many random changes it got)"""
     r = random.Random(seed * 7 + 1)
-    f = r.choices([tmr, code, soup], [6, 0 if wild else 3, 3 if wild else 1.5])[0]
+    f = r.choices([tmr, code, soup], [6, 0 if wild else 3, 3 if wild else 1.5])[0] if wild or seed % 8 != 6 else rings
     g = f(seed, 0.3 if loose_clocks else 0.1, **({"wild": True} if wild else {}))
     resolve(g)
     if loose_clocks:

@@ -1,5 +1,6 @@
-"""A second opinion on the laid-out watchdog that shares nothing with lanecheck: not its reader, not the functions of the cells, not its idea of which cell belongs
-to which part. Icarus Verilog simulates the netlist as place-and-route wrote it, with the Verilog models of the cells that SkyWater publishes in the PDK.
+"""A second opinion on the laid-out watchdog that shares no code with lanecheck: neither its reader, nor the functions of the cells, nor the proof. Icarus Verilog
+simulates the netlist as place-and-route wrote it, with the Verilog models of the cells that SkyWater publishes in the PDK. Only one idea is the same: the name of a
+cell says which part it belongs to.
 
     python notebook/second_opinion.py [netlist]        both things, on watchdog/results/wdt_top.nl.v.gz if it does not say another
 

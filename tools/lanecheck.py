@@ -97,6 +97,13 @@ class Netlist:
             if con:
                 self.cells[n] = (c["type"], con, {p for p in con if d[p] == "output"})
         self.cells = {n: c for n, c in self.cells.items() if c[2]}  # fill, tap and antenna cells drive nothing
+        off, cell = set(), None  # an old Yosys reads a cell that can let go of its output as if it could not
+        for l in self.liberty:
+            for m in re.finditer(r'\bcell\s*\(\s*"?([^"\s)]+)|\bthree_state\b', Path(l).read_text()):
+                cell = m[1] or cell
+                off.update([cell] * (not m[1]))
+        if bad := [n for n, c in self.cells.items() if c[0] in off]:
+            raise SystemExit(f"cell type {self.cells[bad[0]][0]} ({short(bad, 3)}): its output can be switched off, so it cannot be read as a gate")
         self.seq = seq
         self.tag, self.keep_shared = re.compile(lane), re.compile(shared) if shared else None
         self.part_tags = [re.compile(p) for p in parts]
@@ -1152,10 +1159,9 @@ def registers_fixed(nl, assume):
     return fixed
 
 
-def lose(nl, S, cells, keep, outs, fixed, solver, moving, settles=True, held=frozenset()):
+def lose(nl, S, cells, keep, outs, fixed, solver, moving, settles=True):
     """The proof for one part. `cells` fail. Suppose that the registers in `keep` hold the healthy value and the others anything, look for what can
     break, drop it, and repeat. settles: the others hold a 0 or a 1 during each cycle; if False, they move all the time like the lost part.
-    held: registers that are taken as right in every cycle, to see what the lost part can do without them.
     Returns (outputs that never change, those that hold even while a register settles, registers that never change, rounds)."""
     g = Aig()
     st = S.literals(g)
@@ -1182,7 +1188,7 @@ def lose(nl, S, cells, keep, outs, fixed, solver, moving, settles=True, held=fro
         for n, x in step_diff(nl, e, st2, st, nxt, diff, good, tick).items():
             if n in keep:
                 regs.update(both((n,), nxt[n], x))
-        bad = {b[0] for b in false_goals(g, regs, given, solver)} - held
+        bad = {b[0] for b in false_goals(g, regs, given, solver)}
         if not bad:
             break
         keep -= bad
@@ -1206,17 +1212,19 @@ def lose(nl, S, cells, keep, outs, fixed, solver, moving, settles=True, held=fro
     return fine, firm, keep, rounds
 
 
-def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
+def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver, settles=True):
     """The proof starts after a reset. What if the part was already failing when the power came on? From any state, the chip goes through the reset
     with that part moving. If a healthy chip can leave the reset with the same values in the registers of `keep`, the rest of the proof holds.
-    Two are tried, with the same inputs: one that powers up with those very values, and one that powers up like this chip. Returns the registers in
-    which neither of them may end the same."""
+    Two are tried, with the same inputs: one that powers up with those very values, and one that powers up like this chip. settles: as in `lose`. If
+    False, a register that sampled something that moves goes on moving, and those of `keep` have to end the reset still. Returns the registers in
+    which neither of the two may end the same."""
     g = Aig()
     e, clock, held = Moving(g), Clock(nl, g), nl.held(reset)
-    st = begin = {n: g.var() for n in nl.ff}
+    begin = {n: g.var() for n in nl.ff}
+    st = {n: e.lift(x) for n, x in begin.items()}
     inputs = [new_inputs(nl, g, [held]) for _ in range(RESET * nl.phases)]
     pulsed = [n for n in nl.pulsed(held[0]) if n not in cells]
-    any_of = lambda x: x[0] if x[0] == x[1] ^ 1 else g.land(x[0], g.lor(x[1] ^ 1, g.var()))  # one of the values that a signal may have
+    decided = lambda x: e.lift(x[0] if x[0] == x[1] ^ 1 else g.land(x[0], g.lor(x[1] ^ 1, g.var()))) if settles else x  # one of the values that it may have
 
     def every_net(st, inputs):
         v = {"0": e.const(0), "1": e.const(1), **inputs}
@@ -1229,7 +1237,7 @@ def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
     for t, now_in in enumerate(inputs):
         new, rounds = {}, 0
         while pulsed:  # between two edges the inputs move, and these registers may end with any of the values that they had
-            now = {n: e.lift(x) for n, x in st.items()} | new
+            now = st | new
             v = every_net(now, {b: e.lift(x) if x < 2 else (1, 1) for b, x in new_inputs(nl, g, [held]).items()})
             after = {n: nl.data(e, n, v.__getitem__, now[n], 0) for n in pulsed}
             if new:
@@ -1237,13 +1245,10 @@ def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
             if after == new:
                 break
             new, rounds = {n: (1, 1) if rounds > 3 and x != new[n] else x for n, x in after.items()}, rounds + 1
-        st = st | {n: any_of(x) for n, x in new.items()}
-        v = every_net({n: e.lift(x) for n, x in st.items()}, {b: e.lift(x) for b, x in now_in.items()})
-        tick, new = clock(t), {}
-        for n in nl.ff:
-            x = (1, 1) if n in cells else nl.data(e, n, v.__getitem__, e.lift(st[n]), tick[nl.edge_of.get(n, 0)])
-            new[n] = any_of(x)
-        st = new
+        st = st | {n: decided(x) for n, x in new.items()}
+        v = every_net(st, {b: e.lift(x) for b, x in now_in.items()})
+        tick = clock(t)
+        st = {n: (1, 1) if n in cells else decided(nl.data(e, n, v.__getitem__, st[n], tick[nl.edge_of.get(n, 0)])) for n in nl.ff}
     # The first one needs values for the other registers too: what the relations of a healthy chip say, by elimination, and 0 if they say nothing
     S = S.start
     s, row = S.terms(), {}
@@ -1258,23 +1263,24 @@ def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
     pivot = {}
     for k in sorted({k for x in s.values() for k in x}):
         left, sign, who = row.get(k, ({k}, 0, ()))
-        pivot[k] = xor((pivot[x] for x in left if x != k), xor((st[m] for m in who), sign))
-    same = {n: st[n] if n in keep else xor((pivot[k] for k in s[n]), S.base >> S.at[n] & 1) for n in nl.ff}
-    given = shows(st, [f for f in fixed if f[0] in keep])
+        pivot[k] = xor((pivot[x] for x in left if x != k), xor((st[m][0] for m in who), sign))
+    same = {n: st[n][0] if n in keep else xor((pivot[k] for k in s[n]), S.base >> S.at[n] & 1) for n in nl.ff}
+    given = [st[n][1 - v] for n, v in fixed if n in keep]  # each of them can have the value that it is supposed to have
     for start in (same, begin):
         h = start
         for t, now_in in enumerate(inputs):
             h = step(nl, g, h, settle(nl, g, h, now_in), clock(t))
-        goals = {n: (h[n], st[n]) for n in nl.ff if n in keep} | {n: (h[n], v) for n, v in fixed if n not in keep}
+        goals = {(n, 1): (h[n], st[n][0]) for n in keep} | {(n, 0): (h[n] ^ 1, st[n][1]) for n in keep if st[n][1] != st[n][0] ^ 1}
+        goals |= {(n, 2): (h[n], v) for n, v in fixed if n not in keep}
         bad = false_goals(g, goals, given, solver)
         if not bad:
             break
-        given = given + [reduce(g.lor, (g.lxor(*goals[n]) for n in bad))]  # the second one is only needed where the first one fails
-    return sorted(bad)
+        given = given + [reduce(g.lor, (g.lxor(*goals[k]) for k in bad))]  # the second one is only needed where the first one fails
+    return sorted({k[0] for k in bad})
 
 
-def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=60, counts=frozenset()):
-    """The whole check for one part. Returns a dictionary with the verdict. counts: registers that count faults, and that are meant to differ."""
+def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=60, may_differ=None):
+    """The whole check for one part. Returns a dictionary with the verdict. may_differ: registers that are meant to differ, such as a count of faults."""
     t0 = time.time()
     name, outs = nl.pin_name, [o for o in nl.pins.values() if nl.ports[o[0]]["direction"] == "output"]
     want = {name(o) for x in must for o in nl.pins_of(x)} if must else {name(o) for o in outs}
@@ -1309,16 +1315,18 @@ def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=6
             seen = seen_wrong(nl, cells, reset, glitch, fixed, max(cycles, 400), glitches=True)
             res["seen_wrong_with_glitches"] = [name(o) for o in glitch if o in seen]
     res["registers_that_differ"] = sorted(n for n in nl.ff if n not in cells and n not in keep)
+    if may_differ is not None:
+        res["others_that_differ"] = [n for n in res["registers_that_differ"] if n not in may_differ]
     res["invariants"] = len(keep) + len(nl.ff) - len(S.dirs)
     if part in nl.lanes and one_pulse(nl, solver):
         res.update(heal(nl, S, part, keep, fixed, solver))
     if reset and good:
         res["dead_since_power_on"] = not dead_since_power_on(nl, S, cells, keep, reset, fixed, solver)
     if good and res["fault"] == "any value at any time":  # a register that sampled something in motion may take a while to decide. And if it never did?
-        res["even_if_they_never_settle"] = want <= {name(o) for o in lose(nl, S, cells, others, outs, fixed, solver, True, False)[0]}
-        if counts:
-            same = lose(nl, S, cells, others, outs, fixed, solver, True, True, counts - cells)[0]
-            res["change_only_through_the_counts"] = [name(o) for o in lost_outs if o in same]
+        still, _, keep, _ = lose(nl, S, cells, others, outs, fixed, solver, True, False)
+        res["even_if_they_never_settle"] = want <= {name(o) for o in still} and not (
+            res.get("dead_since_power_on") and dead_since_power_on(nl, S, cells, keep, reset, fixed, solver, False)
+        )
     res["proved"] = res["fault"] if good else None
     res["verdict"] = "PASS" if good else "FAIL"
     res["broken"] = bool(want & set(res.get("outputs_seen_wrong", ())))
@@ -1637,8 +1645,8 @@ def options(argv):
         help="NET=0: regular expression over names of registers, nets or cell pins (cell.PIN); the registers that drive them are assumed to hold that value (to leave out a self-test mode)",
     )
     a.add_argument(
-        "--counts",
-        help="regular expression, like the one of --assume: the registers that count the faults, which are meant to differ. It says which outputs change only because of them",
+        "--may-differ",
+        help="regular expression, like the one of --assume: the registers that are meant to differ when another part is lost, such as a count of faults. If another one can, it says which, and the exit code is 1",
     )
     a.add_argument("--attack", action="store_true", help="also look for cells of no part that can do harm on their own")
     a.add_argument("--limit", type=int, default=1000, help="stop that search after this many")
@@ -1676,9 +1684,9 @@ def main(argv=None):
             raise SystemExit(f"--only {a.only}: the parts are {', '.join(nl.parts)}")
         check_reset(nl, a.reset)
         fixed = registers_fixed(nl, a.assume)
-        counts = frozenset(n for n, _ in nl.registers(a.counts)) if a.counts else frozenset()
-        if a.counts and not counts:
-            raise SystemExit(f"--counts: no register drives a net or a pin that matches {a.counts}")
+        may_differ = {n for n, _ in nl.registers(a.may_differ)} if a.may_differ else None
+        if a.may_differ and not may_differ:
+            raise SystemExit(f"--may-differ: no register drives a net or a pin that matches {a.may_differ}")
         copies, ck, sh = nl.twins(), nl.clock_reach(), nl.shared()
         out = describe(nl, a, copies, ck, sh, fixed)
         t0 = time.time()
@@ -1698,7 +1706,7 @@ def main(argv=None):
         for l in [a.only] if a.only else nl.parts:
             if l in out["lanes_merged"]:
                 continue
-            r = check(nl, S, l, fixed, a.reset, a.solver, must, a.cycles, counts)
+            r = check(nl, S, l, fixed, a.reset, a.solver, must, a.cycles, may_differ)
             out["parts"].append(r)
             say(r, l in nl.lanes, a.brief)
         spof, bad_clock, role = {}, {}, {}
@@ -1716,11 +1724,13 @@ def main(argv=None):
             }
             say_attack(nl, sh, spof, bad_clock, role, a.limit)
     out["verdict"], text = verdict(a, out, bool(nl.alone))
+    if more := sorted({n for p in out["parts"] for n in p.get("others_that_differ", ())}):
+        text += f". Besides the registers of --may-differ, {len(more)} more can differ: {short(more)}"
     out["says"] = text
     if a.json:
         Path(a.json).write_text(json.dumps(out, indent=1))
     print("\nVERDICT:", text)
-    return 0 if out["verdict"] == "PASS" else 1
+    return 0 if out["verdict"] == "PASS" and not more else 1
 
 
 def describe(nl, a, copies, ck, sh, fixed):
@@ -1927,9 +1937,6 @@ def say(r, lane, brief=False):
                 else "   (not proved, and not seen in any run either: it may need a state that the chip never reaches)"
             )
         )
-    if "change_only_through_the_counts" in r and r["outputs_that_differ"]:
-        only = r["change_only_through_the_counts"]
-        print(f"  only because of --counts: {short(only, 12) or 'none'}" + ("" if len(only) == len(r["outputs_that_differ"]) else "   (the others, for other reasons too)"))
     if r["may_flicker"]:
         print(
             f"  may flicker right after a clock edge, while a register that sampled the lost part settles: {short(r['may_flicker'], 12)}"
@@ -1948,6 +1955,8 @@ def say(r, lane, brief=False):
         )
     if r["registers_that_differ"]:
         print(f"  registers outside that can differ: {short(r['registers_that_differ'])}")
+        if "others_that_differ" in r:
+            print(f"    besides the ones of --may-differ: {short(r['others_that_differ']) or 'none'}")
         if "even_if_they_never_settle" in r:
             print("  " + ("it holds even if those registers never settle to 0 or 1" if r["even_if_they_never_settle"] else "it supposes that those registers settle to 0 or 1 before the next edge"))
     if lane and "never_heal_alone" not in r:
