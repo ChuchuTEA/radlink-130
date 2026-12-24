@@ -121,6 +121,7 @@ TRAPS = [
     ("set_wins", "--reset rst=1", "BROKEN"),
     ("set_reset_unsaid", "--reset rst=1", "does not say what it holds"),
     ("set_reset_equal", "--reset rst=1", "its two outputs are equal"),
+    ("pulse_in_reset", "--reset rst=1", "NOT PROVEN"),
 ]
 HEALTHY = [
     ("both_edges", "--reset rst=1 --attack", "any single lane"),
@@ -135,6 +136,8 @@ HEALTHY = [
     ("dead_at_reset", "--reset rst=1", "once a healthy reset is over"),
     ("ck_other", "--reset rst=1 --must o", "of a, also feeds b"),
     ("flat", "--reset rst=1 --lane st_([abc])", "even if it was dead when the power came on"),
+    ("pulse_dead_at_reset", "--reset rst=1", "once a healthy reset is over"),
+    ("two_pulses", "--reset rst=1", "recovery: not checked"),
 ]
 for name, opt, text in TRAPS + HEALTHY:
     r = subprocess.run(

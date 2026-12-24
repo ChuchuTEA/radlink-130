@@ -16,7 +16,8 @@ whether an output, or a register of another part, can ever notice.
               hold its output still (three-valued logic), so the result holds for any delay.
               What fails is tried again with a weaker fault, one wrong value per cycle: if that passes, only a glitch
               can do harm. And it is looked for in simulation from reset: "broken" if seen, "not proven" if not.
-  4. power-on the same with X already failing when the power comes on: do the other parts leave the reset in agreement?
+  4. power-on the same with X already failing when the power comes on: is there a healthy chip that leaves the reset with the
+              same values in the other parts?
   5. heal     if a lane stops failing with garbage in all its registers, how many cycles until it agrees again
   6. shared   which cells belong to no part, clock tree included. They are outside the claim, and are listed. With --attack
               it also looks for the ones that can do harm on their own, with a pulse or a wrong clock edge.
@@ -25,9 +26,10 @@ whether an output, or a register of another part, can ever notice.
 
 Needs yosys and one of yices-smt2 / bitwuzla / z3. It refuses netlists it cannot model: more than one clock, clock
 gating, latches, inout or tri-state pins, floating nets. Both edges of the same clock are fine. Limits: the input pins
-hold the same value for everybody at each clock edge, the healthy part of the chip meets its timing, a healthy register
-that samples a moving signal settles to 0 or 1 before the next edge, and each cell is built like its function in the
-Liberty file (a voter written there as three ANDs and an OR holds its output with two equal inputs).
+hold the same value for everybody at each clock edge (between two edges they can move, and an asynchronous set or reset
+sees it), the healthy part of the chip meets its timing, a healthy register that samples a moving signal settles to 0
+or 1 before the next edge, and each cell is built like its function in the Liberty file (a voter written there as three
+ANDs and an OR holds its output with two equal inputs).
 """
 
 import argparse, hashlib, heapq, json, random, re, shutil, subprocess, sys, tempfile, time
@@ -99,6 +101,7 @@ class Netlist:
         self.assign_lanes()
         self.sane()
         self.sort()
+        self.quick = [n for n in self.ff if self.prog[self.cells[n][0]]["ff"]["async"]]  # their set or reset does not wait for the clock
 
     def names_from_nets(self):
         """A flat netlist is full of cells called _1234_, a name that synthesis made up. If the net that such a cell drives does carry the name
@@ -474,6 +477,17 @@ class Netlist:
                 stack.append((n, True))
                 stack += [(d, False) for d in dep[n] if state.get(d) != 2]
         self.rank = {n: i for i, n in enumerate(self.order)}
+
+    def pulsed(self, held):
+        """The registers whose set or reset sees, between two edges, an input that comes and goes. The held one does not."""
+        ins = (b for d in self.ports.values() if d["direction"] == "input" for b in d["bits"])
+        move, res = {b for b in ins if isinstance(b, int) and b != held}, []
+        for n in self.order if self.quick else ():
+            t, con, out = self.cells[n]
+            if any(con.get(p) in move for p in self.prog[t]["needs"]):
+                move.update(con[p] for p in out)
+                res += [n] * (n in self.ffs)
+        return res
 
     def gates(self, t):
         """The function of a cell type, as a short list of gates."""
@@ -913,11 +927,7 @@ class Clock:
 
     def __call__(self, t):
         if self.nl.phases == 1:  # an asynchronous set or reset can come and go between two edges
-            e = (
-                1
-                if self.order or not any(self.nl.prog[self.nl.cells[n][0]]["ff"]["async"] for n in self.nl.ff)
-                else self.g.var()
-            )
+            e = 1 if self.order or not self.nl.quick else self.g.var()
             return (e, e)
         return (self.ph ^ (t & 1) ^ 1, self.ph ^ (t & 1)) if self.order else (self.g.var(), self.g.var())
 
@@ -1024,30 +1034,59 @@ def healthy_space(nl, fixed=(), reset=None, solver="yices"):
     rnd = random.Random(1)
     everything = lambda f, now: {n: f(x) for n, x in now.items()}
 
-    def fill(g, now, given):  # adds what the solver finds. True if there was nothing to add
+    def fill(S, g, now, given):  # adds what the solver finds. True if there was nothing to add
         size, nodes = len(S.dirs), g.cone(now.values())
         seen = lambda values, w, m: S.add_seen(everything(g.simulate(nodes, values, w), now), m)
         false_goals(g, S.goals(g, now), given, solver, seen=seen)
         return len(S.dirs) == size
 
-    if reset:
-        g = Aig()
-        clock = Clock(nl, g)
-        st = {n: g.var() for n in nl.ff}
-        for t in range(RESET * nl.phases):
-            st = step(nl, g, st, settle(nl, g, st, new_inputs(nl, g, [nl.held(reset)])), clock(t))
-        given = shows(st, fixed)
+    def cover(S, g, now, fixed=()):  # adds every value that `now` can have
+        given = shows(now, fixed)
         if not possible(g, given, solver):
             raise SystemExit("the assumptions (--reset, --assume) contradict the circuit: nothing would be proved")
-        nodes = g.cone([*st.values(), *given])
+        nodes = g.cone([*now.values(), *given])
         for _ in range(8):
             f = g.simulate(nodes, lambda n: rnd.getrandbits(256), 256)
-            S.add_seen(everything(f, st), reduce(int.__and__, (f(l) for l in given), (1 << 256) - 1))
+            S.add_seen(everything(f, now), reduce(int.__and__, (f(l) for l in given), (1 << 256) - 1))
         if S.base is None:  # the assumptions hold in few runs: the solver finds one
-            seen = lambda values, w, m: S.add_seen(everything(g.simulate(nodes, values, w), st), m & -m)
+            seen = lambda values, w, m: S.add_seen(everything(g.simulate(nodes, values, w), now), m & -m)
             false_goals(g, {"x": (g.var(), 0)}, given, solver, seen=seen)
-        while not fill(g, st, given):
+        while not fill(S, g, now, given):
             pass
+
+    if reset:
+        held, edges = nl.held(reset), RESET * nl.phases
+        if not nl.pulsed(held[0]):
+            g = Aig()
+            clock = Clock(nl, g)
+            st = {n: g.var() for n in nl.ff}
+            for t in range(edges):
+                st = step(nl, g, st, settle(nl, g, st, new_inputs(nl, g, [held])), clock(t))
+            cover(S, g, st, fixed)
+        # An input can come and go between two edges, as many times as it wants, and there are sets or resets that see it. The space is followed
+        # edge by edge: first, everything that those pulses can do, and then the edge
+        for first in range(nl.phases if S.base is None else 0):
+            T, t, past = Space(nl.ff), 0, []
+            T.base, T.dirs = 0, {i: 1 << i for i in range(len(nl.ff))}  # the power comes on
+
+            def move(T, new, tick, fixed=()):
+                g = Aig()
+                st = T.literals(g)
+                cover(new, g, step(nl, g, st, settle(nl, g, st, new_inputs(nl, g, [held])), tick), fixed)
+                return new
+
+            while t < edges:
+                past.append((T.base, dict(T.dirs)))
+                if len(past) > nl.phases and past[-1] == past[-1 - nl.phases]:  # from here on it repeats
+                    t += (edges - 1 - t) // nl.phases * nl.phases
+                size = 0
+                while size < len(T.dirs) < len(nl.ff):
+                    size = len(T.dirs)
+                    move(T, T, (0, 0))
+                T = move(T, Space(nl.ff), ((t ^ first) & 1 ^ 1, (t ^ first) & 1) if nl.phases == 2 else (1, 1), fixed if t == edges - 1 else ())
+                t += 1
+            for x in (0, *T.dirs.values()):
+                S.add(T.base ^ x)
         S.start = S.copy()  # what holds in the first state after the reset
     else:
         S.base = sum(1 << S.at[n] for n, v in fixed if v)
@@ -1090,7 +1129,7 @@ def healthy_space(nl, fixed=(), reset=None, solver="yices"):
         h = Aig()
         s0 = S.literals(h)
         s1 = step(nl, h, s0, settle(nl, h, s0, new_inputs(nl, h)), Clock(nl, h, order=False)(0))
-        if fill(h, s1, shows(s1, fixed)):
+        if fill(S, h, s1, shows(s1, fixed)):
             return S
 
 
@@ -1162,30 +1201,46 @@ def lose(nl, S, cells, keep, outs, fixed, solver, moving):
 
 def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
     """The proof starts after a reset. What if the part was already failing when the power came on? From any state, the chip goes through the reset
-    with that part moving. The registers in `keep` have to end as those of a healthy chip that leaves the reset, and then the rest of the proof
-    holds. Returns the registers that may not. If the reset does not fix every register, this healthy chip may be another one than the
-    twin that powered up with the same values."""
+    with that part moving. If a healthy chip can leave the reset with the same values in the registers of `keep`, the rest of the proof holds.
+    Two are tried, with the same inputs: one that powers up with those very values, and one that powers up like this chip. Returns the registers in
+    which neither of them may end the same."""
     g = Aig()
-    e, clock = Moving(g), Clock(nl, g)
-    st = {n: g.var() for n in nl.ff}
-    for t in range(RESET * nl.phases):
-        v = {"0": e.const(0), "1": e.const(1), **{b: e.lift(x) for b, x in new_inputs(nl, g, [nl.held(reset)]).items()}}
+    e, clock, held = Moving(g), Clock(nl, g), nl.held(reset)
+    st = begin = {n: g.var() for n in nl.ff}
+    inputs = [new_inputs(nl, g, [held]) for _ in range(RESET * nl.phases)]
+    pulsed = [n for n in nl.pulsed(held[0]) if n not in cells]
+    any_of = lambda x: x[0] if x[0] == x[1] ^ 1 else g.land(x[0], g.lor(x[1] ^ 1, g.var()))  # one of the values that a signal may have
+
+    def every_net(st, inputs):
+        v = {"0": e.const(0), "1": e.const(1), **inputs}
         for n in nl.order:
             con, out = nl.cells[n][1:]
-            o = (
-                dict.fromkeys(out, (1, 1))
-                if n in cells
-                else nl.cell(e, n, v.__getitem__, e.lift(st[n]) if n in nl.ffs else None)[0]
-            )
+            o = dict.fromkeys(out, (1, 1)) if n in cells else nl.cell(e, n, v.__getitem__, st.get(n))[0]
             v.update({con[p]: x for p, x in o.items()})
+        return v
+
+    for t, now_in in enumerate(inputs):
+        new, rounds = {}, 0
+        while pulsed:  # between two edges the inputs move, and these registers may end with any of the values that they had
+            now = {n: e.lift(x) for n, x in st.items()} | new
+            v = every_net(now, {b: e.lift(x) if x < 2 else (1, 1) for b, x in new_inputs(nl, g, [held]).items()})
+            after = {n: nl.data(e, n, v.__getitem__, now[n], 0) for n in pulsed}
+            if new:
+                after = {n: (g.lor(x[0], new[n][0]), g.lor(x[1], new[n][1])) for n, x in after.items()}
+            if after == new:
+                break
+            new, rounds = {n: (1, 1) if rounds > 3 and x != new[n] else x for n, x in after.items()}, rounds + 1
+        st = st | {n: any_of(x) for n, x in new.items()}
+        v = every_net({n: e.lift(x) for n, x in st.items()}, {b: e.lift(x) for b, x in now_in.items()})
         tick, new = clock(t), {}
         for n in nl.ff:
             x = (1, 1) if n in cells else nl.data(e, n, v.__getitem__, e.lift(st[n]), tick[nl.edge_of.get(n, 0)])
-            new[n] = x[0] if x[0] == x[1] ^ 1 else g.var()
+            new[n] = any_of(x)
         st = new
-    # what holds in a healthy chip after the reset, between the registers in `keep` alone, by elimination
+    # The first one needs values for the other registers too: what the relations of a healthy chip say, by elimination, and 0 if they say nothing
     S = S.start
-    s, row, goals = S.terms(), {}, {}
+    s, row = S.terms(), {}
+    xor = lambda xs, first=0: reduce(g.lxor, xs, first)
     for n in S.regs:
         if n in keep:
             left, sign, who = set(s[n]), S.base >> S.at[n] & 1, {n}
@@ -1193,9 +1248,22 @@ def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
                 left, sign, who = left ^ row[k][0], sign ^ row[k][1], who ^ row[k][2]
             if left:
                 row[max(left)] = left, sign, who
-            else:
-                goals[n] = reduce(g.lxor, (st[m] for m in who), 0), sign
-    return sorted(false_goals(g, goals, shows(st, [f for f in fixed if f[0] not in cells]), solver))
+    pivot = {}
+    for k in sorted({k for x in s.values() for k in x}):
+        left, sign, who = row.get(k, ({k}, 0, ()))
+        pivot[k] = xor((pivot[x] for x in left if x != k), xor((st[m] for m in who), sign))
+    same = {n: st[n] if n in keep else xor((pivot[k] for k in s[n]), S.base >> S.at[n] & 1) for n in nl.ff}
+    given = shows(st, [f for f in fixed if f[0] in keep])
+    for start in (same, begin):
+        h = start
+        for t, now_in in enumerate(inputs):
+            h = step(nl, g, h, settle(nl, g, h, now_in), clock(t))
+        goals = {n: (h[n], st[n]) for n in nl.ff if n in keep} | {n: (h[n], v) for n, v in fixed if n not in keep}
+        bad = false_goals(g, goals, given, solver)
+        if not bad:
+            break
+        given = given + [reduce(g.lor, (g.lxor(*goals[n]) for n in bad))]  # the second one is only needed where the first one fails
+    return sorted(bad)
 
 
 def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=60):
@@ -1235,7 +1303,7 @@ def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=6
             res["seen_wrong_with_glitches"] = [name(o) for o in glitch if o in seen]
     res["registers_that_differ"] = sorted(n for n in nl.ff if n not in cells and n not in keep)
     res["invariants"] = len(keep) + len(nl.ff) - len(S.dirs)
-    if part in nl.lanes:
+    if part in nl.lanes and one_pulse(nl, solver):
         res.update(heal(nl, S, part, keep, fixed, solver))
     if reset and good:
         res["dead_since_power_on"] = not dead_since_power_on(nl, S, cells, keep, reset, fixed, solver)
@@ -1244,6 +1312,26 @@ def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=6
     res["broken"] = bool(want & set(res.get("outputs_seen_wrong", ())))
     res["seconds"] = round(time.time() - t0, 1)
     return res
+
+
+NOT_LOOKED = "not checked. An input that comes and goes several times between two edges can do, through a set or a reset, what one pulse cannot"
+
+
+def one_pulse(nl, solver):
+    """An input can come and go many times between two edges, and there may be sets and resets that see it. Can they do something to two copies of
+    the chip, in any state, that a single pulse does not? Then nothing is said about recovery or about single cells: it would leave cases out.
+    The proofs do not need this, because each of their steps can be a pulse."""
+    if not hasattr(nl, "simple"):
+        g = Aig()
+        first, second, a, b = new_inputs(nl, g), new_inputs(nl, g), 0, 0
+        pulse = lambda st, inputs: step(nl, g, st, settle(nl, g, st, inputs), (0, 0))
+        for _ in range(2 * bool(nl.quick)):
+            st = {n: g.var() for n in nl.ff}
+            one, two = pulse(st, first), pulse(st, second)
+            both = pulse(one, second)
+            a, b = (reduce(g.lor, (g.lxor(both[n], x[n]) for n in nl.quick), y) for x, y in ((one, a), (two, b)))
+        nl.simple = not possible(g, [a, b], solver)
+    return nl.simple
 
 
 def heal(nl, S, part, keep, fixed, solver):
@@ -1255,12 +1343,12 @@ def heal(nl, S, part, keep, fixed, solver):
     left, after, given = list(mine), {}, []
     st2 = {n: st[n] if n in keep else g.var() for n in nl.ff}
     for t in range(3 * nl.phases):
-        good = settle(nl, g, st, new_inputs(nl, g))
-        tick = clock(t)
-        nxt = step(nl, g, st, good, tick)
-        diff = settle_diff(nl, g, st2, good, changed=[n for n in nl.ff if st2[n] != st[n]])
-        st2, st = {**nxt, **step_diff(nl, g, st2, st, nxt, diff, good, tick)}, nxt
-        given += shows(st, fixed)
+        for tick in [(0, 0)] * bool(nl.quick) + [clock(t)]:  # a pulse in the inputs, for the sets and resets that see it, and the edge
+            good = settle(nl, g, st, new_inputs(nl, g))
+            nxt = step(nl, g, st, good, tick)
+            diff = settle_diff(nl, g, st2, good, changed=[n for n in nl.ff if st2[n] != st[n]])
+            st2, st = {**nxt, **step_diff(nl, g, st2, st, nxt, diff, good, tick)}, nxt
+            given += shows(st, fixed)
         if (t + 1) % nl.phases:
             continue
         bad = false_goals(g, {n: (st[n], st2[n]) for n in left}, given, solver)
@@ -1369,7 +1457,7 @@ def attack(nl, S, hits, steps=4, solver="yices", must=None, skip=(), limit=1000)
     watch = influence(nl, [b for o, b in outs]) - set(skip)
     g, found, same, ticks = Aig(), {}, {}, []
     clock = Clock(nl, g)
-    pulses = any(nl.prog[nl.cells[n][0]]["ff"]["async"] for n in nl.ff)
+    pulses = bool(nl.quick)
     for t in range(
         steps * nl.phases + 1
     ):  # an input can also come and go between two edges, and an asynchronous reset sees it
@@ -1595,6 +1683,9 @@ def main(argv=None):
             out["parts"].append(r)
             say(r, l in nl.lanes, a.brief)
         spof, bad_clock, role = {}, {}, {}
+        if a.attack and not one_pulse(nl, a.solver):
+            a.attack = None
+            print(f"\ncells in no part: {NOT_LOOKED}")
         if a.attack:
             spof, bad_clock, role = shared_attack(nl, S, sh, out["parts"], solver=a.solver, must=must, limit=a.limit)
             out["single_points"] = {
@@ -1764,7 +1855,7 @@ def verdict(a, out, unmatched):
         )
     if not a.attack:
         rest += [f"{loose} clock cells feed several parts and are not covered"] * bool(loose)
-        rest += [f"{others} cells in no part were not checked (--attack)"] * bool(others)
+        rest += [f"{others} cells in no part were not checked{' (--attack)' * (a.attack is False)}"] * bool(others)
     good = not inner and not cut and not clock
     return "PASS" if good and still else "GLITCH" if good else "FAIL", ". ".join([text, *rest])
 
@@ -1835,7 +1926,9 @@ def say(r, lane, brief=False):
         )
     if r["registers_that_differ"]:
         print(f"  registers outside that can differ: {short(r['registers_that_differ'])}")
-    if lane:
+    if lane and "never_heal_alone" not in r:
+        print(f"  recovery: {NOT_LOOKED}")
+    elif lane:
         print(
             "  recovery: "
             + ", ".join(f"{n} registers after {c} cycle(s)" for c, n in r["heals_after_cycles"].items() if n)

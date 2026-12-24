@@ -3,7 +3,8 @@
 with a brute force in C++ that shares no code with it: every state, every input, and every value that the lost part can put out.
 
     python tools/tests/fuzz/fuzz.py 0 1000              circuits 0 to 999, a few minutes. It needs yosys, yices and g++
-    python tools/tests/fuzz/fuzz.py 0 120 --seeded      is the brute force able to see an error? One by one, it puts nine of them in lanecheck
+    python tools/tests/fuzz/fuzz.py 0 1000 --pulses     only circuits with sets and resets that see an input move between two clock edges
+    python tools/tests/fuzz/fuzz.py 0 180 --seeded      is the brute force able to see an error? One by one, it puts thirteen of them in lanecheck
 
 A line that starts with UNSOUND is a false approval, FALSE_SEEN is a failure that lanecheck says it saw and does not exist, and both make it return 1.
 `cautious` counts the answers "not proven" for an output that cannot change: the tool is allowed to say that it does not know."""
@@ -34,10 +35,15 @@ SEEDED = {  # errors that somebody could make in lanecheck: (what the line says,
     "the induction stops after one round": ("        if not bad:\n            break\n        keep -= bad", "        if not bad or rounds > 1:\n            break\n        keep -= bad"),
     "only the states right after the reset": ("    # one step from any state of the space, with every input free", "    return S"),
     "an asynchronous reset does nothing": ("return self.set_reset(g, p, w, g.mux(g.lift(tick), w[p[\"ff\"][\"d\"]], vis))", "return g.mux(g.lift(tick), w[p[\"ff\"][\"d\"]], vis)"),
-    "a part that is dead when the power comes on is always harmless": ("return sorted(false_goals(g, goals,", "return [] and sorted(false_goals(g, goals,"),
+    "a part that is dead when the power comes on is always harmless": ("    return sorted(bad)\n", "    return []\n"),
+    "an input does not move between two edges of the reset": ("        if not nl.pulsed(held[0]):", "        if True:"),
+    "nor if a part was dead when the power came on": ("        while pulsed:", "        while False:"),
+    "nor while a part recovers": ("in [(0, 0)] * bool(nl.quick) + [clock(t)]:", "in [clock(t)]:"),
+    "or it moves only once": ("nl.simple = not possible(g, [a, b], solver)", "nl.simple = True"),
     "a loose clock buffer is always harmless": ("        spof, bad_clock, role = shared_attack(", "        spof, bad_clock, role = no_clock("),
     "a loose gate is always harmless": ("        spof, bad_clock, role = shared_attack(", "        spof, bad_clock, role = no_gate("),
 }
+PULSES = [k for k in SEEDED if k.startswith(("an input does not", "nor ", "or it"))]
 last, ready = {}, {}  # what lanecheck built inside, and the netlists that Yosys has already read
 
 
@@ -137,15 +143,15 @@ def one(seed, f, g):
     return claims(seed, f, out, must), out["verdict"]
 
 
-def run(first, end, tmp, show=True):
-    """Counts of everything, and the wrong answers."""
+def run(first, end, tmp, show=True, pulses=False):
+    """Counts of everything, and the wrong answers. pulses: only circuits with sets and resets that see the inputs move, and not one of every four."""
     tot, wrong = collections.Counter(), []
     for start in range(first, end, 60):
         d = tmp / str(start)
         d.mkdir()
         made = {}
         for seed in range(start, min(end, start + 60)):
-            g, *_ = circuits.make(seed, loose_clocks=seed % 3 == 2, clock_out=0.08)
+            g, *_ = circuits.make(seed, loose_clocks=seed % 3 == 2, clock_out=0.08, wild=pulses or seed % 4 == 1)
             (d / f"{seed}.v").write_text(circuits.verilog(g, 0.08 if seed % 3 == 2 else 0))
             made[d / f"{seed}.v"] = seed, g
         read_all(made, d)
@@ -173,6 +179,7 @@ def main():
     a.add_argument("first", type=int)
     a.add_argument("end", type=int)
     a.add_argument("--seeded", action="store_true", help="put known errors in lanecheck, to see if the brute force finds them")
+    a.add_argument("--pulses", action="store_true", help="only circuits with sets and resets that see the inputs move between two edges")
     a, t0 = a.parse_args(), time.time()
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -181,12 +188,12 @@ def main():
             missed = 0
             for name, change in SEEDED.items():
                 load(change)
-                _, wrong = run(a.first, a.end, tmp, False)
+                _, wrong = run(a.first, a.end, tmp, False, name in PULSES)
                 missed += not wrong
                 print(f"{'FOUND ' if wrong else 'MISSED'} {name}: wrong answers in {len({l.split()[2 if l.startswith("BAD") else 1] for l in wrong})} circuits", flush=True)
             return bool(missed)
         load()
-        n, wrong = run(a.first, a.end, tmp)
+        n, wrong = run(a.first, a.end, tmp, pulses=a.pulses)
     print(f"{n['circuits']} circuits in {time.time() - t0:.0f} s, {n['refused']} refused, {n['part']} parts lost. " + ", ".join(f"{k}: {v}" for k, v in sorted(n.items()) if k.startswith("verdict")))
     print(f"outputs that never change, for lanecheck: {n['cMgood'] + n['cMbad']}, and brute force finds {n['cMbad']} that do")
     print(f"parts that can be lost since the power came on, for lanecheck: {n['onok'] + n['UNSOUND_ON']}, and {n['UNSOUND_ON']} cannot ({n['onbig']} more were too big for the brute force)")

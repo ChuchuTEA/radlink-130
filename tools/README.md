@@ -13,7 +13,7 @@ A *part* is a lane of a triplicated chip (`--lane`) or any other piece that is m
 | Are the copies there? | It counts what synthesis left of each lane, and lists the registers that have no copy |
 | Which states can the healthy chip be in? | It finds, from reset, every relation between registers that is linear modulo 2 and that no cycle can break. Nobody writes them by hand |
 | Can a pin ever notice that a part is lost? | Two copies of the netlist. In one, every cell of the part is *moving*: any value, at any time, glitches and clock edges included, forever. A healthy gate holds its output only if its healthy inputs are enough. Induction: what the solver refutes is dropped until the rest proves itself |
-| And if the part was dead when the power came on? | The same, from any state and through a reset of ten cycles. The others have to leave it like a healthy chip does |
+| And if the part was dead when the power came on? | The same, from any state and through a reset of ten cycles. Then there has to be a healthy chip that leaves the reset with the same values in the other parts |
 | If it cannot be proved, is it broken? | It looks for a real failure, in simulation from reset |
 | How long until a lane that comes back agrees with the others? | The same two copies, with garbage only in its registers |
 | What is left out? | The cells of no part, by role. With `--attack` each of them gets a pulse, or a wrong clock edge, from any healthy state |
@@ -46,9 +46,14 @@ A *part* is a lane of a triplicated chip (`--lane`) or any other piece that is m
 
 ## Before trusting it
 
-`python tools/tests/test_lanecheck.py` runs it on 6 netlists whose answer we know, on 53 traps, circuits that look fine and are not, and on 12 healthy circuits. AI agents found most of the traps, in three rounds, while trying to make it approve a bad design. The errors were around the proof, in the names, the reset and the clock.
+`python tools/tests/test_lanecheck.py` runs it on 6 netlists whose answer we know, on 54 traps, circuits that look fine and are not, and on 14 healthy circuits. AI agents found most of the traps, in three rounds, while trying to make it approve a bad design. The errors were around the proof, in the names, the reset and the clock.
 
-`python tools/tests/fuzz/fuzz.py 0 6500` compares it with brute force on small random circuits, many of them broken on purpose: every state, every input and every value of the lost part, with a program in C++ that shares no code with it. It refuses 820 of these 6,500, with loops or logic in the clock. In the other 5,680 it approved nothing by mistake: 126,042 times it said that an output never changes, and the brute force agrees every time. With `--seeded` it puts nine errors in `lanecheck`, one by one, and the brute force finds the nine. Every push to this repository checks 600 new circuits.
+`python tools/tests/fuzz/fuzz.py 0 1000` compares it with brute force on small random circuits, many of them broken on purpose: every state, every input and every value of the lost part, with a program in C++ that shares no code with it. Every push to this repository checks 600 new circuits, and that is how two real errors came out:
+
+- After some 9,000 circuits, one that it approved and should not. During the reset, an input that goes up and down between two clock edges can move a flip-flop whose set or reset does not wait for the clock, and `lanecheck` had not counted on it.
+- In the next 300,000, three with a wrong `even if it was dead when the power came on`, all of them with `--assume`. It compared what the reset leaves with the linear relations of a healthy chip, and those leave room for states that no healthy chip reaches. Now it has to find the healthy chip.
+
+RadLink-130 and the watchdog were proved again with the corrected tool, and their results did not change. The first of those circuits is one of the traps, and now one of every four random circuits has such flip-flops. After that, 300,000 new circuits (from number 2,000,000 on): it refused 42,575, with loops or logic in the clock, and approved nothing by mistake. 5,403,949 times it said that an output never changes, and the brute force agrees every time. With `--seeded` it puts thirteen errors in `lanecheck`, one by one, and the brute force finds the thirteen.
 
 The model of the 379 SKY130 cells that it uses was compared with their official Verilog.
 
@@ -66,6 +71,7 @@ It refuses what it cannot model: several clocks, clock gating, latches, inout or
 - The input pins have the same value for everybody at each clock edge.
 - Each cell is built like its function in the Liberty file. A voter written there as three ANDs and an OR holds its output with two equal inputs.
 - One part fails at a time.
+- Between two clock edges the inputs may move, and a set or a reset that does not wait for the clock sees it. If several of those pulses can do more than one, it still proves the loss of a part, but it says nothing of recovery or of single cells.
 - Set and reset active together do what the Liberty file says. Old versions of Yosys (0.38, for example) read some of those cells wrong, and it refuses to work with them.
 
 It says what the logic does with a fault, not how often faults happen.

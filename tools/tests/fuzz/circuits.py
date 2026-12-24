@@ -103,8 +103,8 @@ class G:
         if kind == "xor3":
             return C("XOR2", a, C("XOR2", b, c))
 
-    def reg(self, part, d, ck, rstn, kind, q=None, en=None, inv=False):
-        """A register with state d (or its inverse). Returns the net with the true value."""
+    def reg(self, part, d, ck, rstn, kind, q=None, en=None, inv=False, both=None):
+        """A register with state d (or its inverse). Returns the net with the true value. both: what drives its reset and its set, if it has the two"""
         r = self.r
         if inv:
             d = self.cell("INV", part, d)
@@ -114,7 +114,7 @@ class G:
         elif t in ("DFFR", "DFFS", "DFFRQN"):
             o = self.cell(t, part, ck, d, rstn)
         elif t in ("DFFSR", "DFFSRH"):
-            o = self.cell(t, part, ck, d, *r.choice([(rstn, "1'b1"), ("1'b1", rstn)]))
+            o = self.cell(t, part, ck, d, *(both or r.choice([(rstn, "1'b1"), ("1'b1", rstn)])))
         else:
             o = self.cell(t, part, ck, d)
         if isinstance(o, list):
@@ -162,7 +162,28 @@ def clock_tree(g, part, style, shared):
     return src, False
 
 
-def tmr(seed, shared, nb=None):
+ASYNC = ["DFFR", "DFFS", "DFFRQN", "DFFSR", "DFFSRH"]
+
+
+def survivors(g, parts, i, old="1'b0", then=None, vote=False):
+    """One register in each part that no edge can keep alive, unless the input i comes and goes between every two of them, and after it the input `then`,
+    if there is one. Returns their nets."""
+    keep = {p: fwd(g) for p in parts}
+    for p in parts:
+        still = off = g.cell("INV", p, i)
+        caught = g.cell("DFFS", p, "clk", old, off)  # it remembers that i was high at some moment
+        if then:
+            caught = g.cell("DFFS", p, "clk", old, g.cell("NAND2", p, g.cell("AND2", p, caught, then), off))
+            still = g.cell("AND2", p, off, g.cell("INV", p, then))
+        x = g.cell("MAJ3", p, *keep.values()) if vote else keep[p]
+        q = g.cell("DFF", p, "clk", g.cell("AND3", p, x, caught, still))
+        tie(g, keep[p], q)
+        keep[p] = q
+    return [*keep.values()]
+
+
+def tmr(seed, shared, nb=None, wild=False):
+    """wild: there are sets and resets that do not wait for the clock and that see the inputs, or what other registers hold"""
     g = G(seed, shared)
     r = g.r
     nb = nb or r.choice([1, 1, 2, 2, 2, 3])
@@ -183,6 +204,10 @@ def tmr(seed, shared, nb=None):
     col_read = r.random() < 0.6
     loose_rate = r.choice([0, 0, 0, 0.1, 0.3])
     nrst = {l: g.cell("INV", l if r.random() < 0.9 else None, "rst") for l in lanes}
+    if wild:
+        nb_wild = {i for i in range(nb) if r.random() < 0.8} or {0}
+        wkind = {i: r.choice(ASYNC) for i in range(nb)}
+        wshape = {(i, k): (r.choice(["AND2", "AND2", "AND2", "OR2", None]), g.shape(r.choice([0, 1, 1, 2]), 4)) for i in range(nb) for k in "RS"}
     votes = {}
     for l in lanes:
         src = shared_ck if shared_ck and (l != "c" or r.random() < 0.5) else None
@@ -203,9 +228,22 @@ def tmr(seed, shared, nb=None):
             en = g.build(l, enshape, env)
             if k in ("DFFE", "DFFCE") and sync:
                 en = g.cell("OR2", l, en, "rst")
-            q = g.reg(l, x, ck, nrst[l], k, en=en, inv=(inv_lane == l))
+            rn = both_pins = None
+            if wild and i in nb_wild:
+                k, sees = wkind[i], (["d", "e" if "e" in g.inputs else "d"] + v[:i] + [ph[l, m] for m in range(i)] + ["d"] * 4)[:4]
+                pin = {}
+                for w in "RS" if k in ("DFFSR", "DFFSRH") else "R":
+                    gate, shape = wshape[i, w]
+                    pin[w] = g.build(l, shape, sees)
+                    pin[w] = g.cell(gate, l, pin[w], nrst[l]) if gate else pin[w]
+                rn, both_pins = pin["R"], (pin["R"], pin["S"]) if "S" in pin else None
+            q = g.reg(l, x, ck, rn or nrst[l], k, en=en, inv=(inv_lane == l), both=both_pins)
             tie(g, ph[l, i], q)
             ph[l, i] = q
+    if wild and nb < 3 and r.random() < 0.4:
+        twice = nb == 1 and ncol < 2 and "e" in g.inputs and r.random() < 0.8
+        s = survivors(g, lanes, "d" if twice else r.choice(g.inputs[2:]), then="e" if twice else None, vote=r.random() < (0.3 if twice else 0.6))
+        g.outs.append(g.vote(None, *s, kind="maj"))
     for j in range(ncol):  # a register that is a part of its own, written with the vote of the lanes
         i = r.randrange(nb)
         d = g.vote(j, *[r.choice([votes[l][i], ph[l, i]]) for l in lanes], kind=r.choice(["maj", "maj", "maj", None]))
@@ -288,7 +326,7 @@ def code(seed, shared):
     return g
 
 
-def soup(seed, shared):
+def soup(seed, shared, wild=False):
     """Random gates and registers, with random owners."""
     g = G(seed, shared)
     r = g.r
@@ -297,12 +335,14 @@ def soup(seed, shared):
     qs = [fwd(g) for _ in range(nr)]
     nets = g.inputs[1:] + qs
     w = [r.choice([1, 1, 4]) for _ in parts]
+    if wild and r.random() < 0.4:
+        nets += survivors(g, r.choices(parts, w), r.choice(g.inputs[1:]), r.choice(["1'b0", "1'b0", r.choice(nets)]), r.choice([None, None, "d"]))
     for _ in range(r.randint(3, 16)):
         t = r.choice(TWO + ["INV", "MUX2", "MAJ3", "AND3", "HA", "BUF", "BB", "AND2", "OR2"])
         x = g.cell(t, r.choices(parts, w)[0], *[r.choice(nets) for _ in PINS[t]])
         nets += x if isinstance(x, list) else [x]
     for q in qs:
-        t = r.choice(sorted(SEQ - {"DFFN"}) + ["DFF"] * 8 + ["DFFN"] * r.choice([0, 0, 2]))
+        t = r.choice(sorted(SEQ - {"DFFN"}) + ["DFF"] * 8 + ["DFFN"] * r.choice([0, 0, 2]) + ASYNC * 4 * wild)
         part = r.choices(parts, w)[0]
         ck = "clk" if r.random() < 0.8 else g.cell("BUF", r.choice(parts), "clk")
         pins = [ck, r.choice(nets)] + [r.choice(["rst"] + nets) for _ in PINS[t][2:]]
@@ -434,14 +474,16 @@ def clocks(g, clock_out):
             g.outs.append(k)
 
 
-def make(seed, loose_clocks=False, clock_out=0.0):
+def make(seed, loose_clocks=False, clock_out=0.0, wild=False):
     """(circuit, kind, how many random changes it got)"""
     r = random.Random(seed * 7 + 1)
-    f = r.choices([tmr, code, soup], [6, 3, 1.5])[0]
-    g = f(seed, 0.3 if loose_clocks else 0.1)
+    f = r.choices([tmr, code, soup], [6, 0 if wild else 3, 3 if wild else 1.5])[0]
+    g = f(seed, 0.3 if loose_clocks else 0.1, **({"wild": True} if wild else {}))
     resolve(g)
     if loose_clocks:
         clocks(g, clock_out)
     m = r.choices([0, 1, 2, 3, 5], [3, 4, 3, 1, 1])[0]
     mutate(g, m)
+    if sum(c[0] in SEQ for c in g.cells) > 13:  # too big for the brute force
+        return make(seed + 10**9, loose_clocks, clock_out, wild)
     return g, f.__name__, m

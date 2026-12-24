@@ -197,7 +197,10 @@ struct Model {
       int b = c.cells[k].pin.at(f.e[r].v); set<int> path;
       while (drv[b] >= 0) {
         int w = drv[b]; path.insert(w); auto &wt = ty(w); if (wt.ff) die("clock from a register"); string op; for (auto &p : c.cells[w].pin) if (p.second == b && wt.dir.at(p.first) == 'o') op = p.first;
-        const Func &g = wt.fn.at(op); int q = g.root; while (g.e[q].op == '!') { inv ^= 1; q = g.e[q].a; } if (g.e[q].op != 'v') die("gated clock"); b = c.cells[w].pin.at(g.e[q].v);
+        const Func &g = wt.fn.at(op); set<int> from; for (auto &e : g.e) if (e.op == 'v') from.insert(c.cells[w].pin.at(e.v));
+        V low = ev(g, g.root, [](const string &) { return V0; }), high = ev(g, g.root, [](const string &) { return V1; });
+        if (from.size() != 1 || low.p == high.p) die("gated clock");  // all its inputs are the same net, and the output follows it or its inverse
+        inv ^= low.p & 1; b = *from.begin();
       }
       roots.insert(b); edge.push_back(inv); es.insert(inv); clkpath.push_back(path);
     }
@@ -332,6 +335,7 @@ static void run(Claims &q, ostream &os) {
     }
     for (u32 z = 0; z < 2 * S; z++) if (!good(z & (S - 1))) A[z] = 0;  // the assumption holds from the last edge of the reset on
   } else die("a reset is needed");
+  vector<char> A00 = A;  // right after that edge
   closure0(A, true);
   vector<char> A0 = A;  // when the reset ends
   // everything the healthy chip can reach
@@ -439,24 +443,24 @@ static void run(Claims &q, ostream &os) {
         for (u32 x = amb;;) { cb(np << nb | base | x); if (!x) break; x = (x - 1) & amb; } };
       vector<char> F0((u64)phases << nb, 1);
       u32 pa = proj(am), pv = proj(av); auto fits = [&](u32 z) { return ((z ^ pv) & pa) == 0; };
-      for (int s = 0; s <= 10 * phases; s++) {
-        bool held = s == 10 * phases; if (held) for (u32 z = 0; z < F0.size(); z++) if (!fits(z)) F0[z] = 0;
+      for (int s = 0; s < 10 * phases; s++) {
         if (m.async) { vector<u32> go; for (u32 z = 0; z < F0.size(); z++) if (F0[z]) go.push_back(z);
-          while (go.size()) { u32 z = go.back(); go.pop_back(); for (u32 i = 0; i < I; i++) if ((i & rmask) == ract) alone(z & (F - 1), i, z >> nb, 1, [&](u32 w) { if (!F0[w] && (!held || fits(w))) { F0[w] = 1; go.push_back(w); } }); } }
-        if (held) break;
+          while (go.size()) { u32 z = go.back(); go.pop_back(); for (u32 i = 0; i < I; i++) if ((i & rmask) == ract) alone(z & (F - 1), i, z >> nb, 1, [&](u32 w) { if (!F0[w]) { F0[w] = 1; go.push_back(w); } }); } }
         vector<char> nxt(F0.size(), 0);
         for (u32 z = 0; z < F0.size(); z++) if (F0[z]) for (u32 i = 0; i < I; i++) if ((i & rmask) == ract) alone(z & (F - 1), i, z >> nb, 0, [&](u32 w) { nxt[w] = 1; });
         F0 = nxt;
       }
+      // from here on the two chips see the same inputs, and only those with which the healthy one meets the assumption
+      for (u32 z = 0; z < F0.size(); z++) if (!fits(z)) F0[z] = 0;
       vector<char> st(N, 0); vector<u64> list;  // 1: reached, 2: from there, some output can differ
       auto push = [&](u64 z) { if (!st[z]) { st[z] = 1; list.push_back(z); } };
       auto both = [&](u64 z, auto &&cb) { u32 f = z & (F - 1), h = z >> nb & (S - 1), ph = z >> (n + nb);
         for (u32 i = 0; i < I; i++) for (int e = 0; e < (m.async ? 2 : 1); e++) { u32 g = hnext(h, i, e ? 0 : mask_of(ph)); if (good(g)) alone(f, i, ph, e, [&](u32 w) { cb(idx(w >> nb, g, w & (F - 1))); }); } };
-      for (u32 z = 0; z < F0.size(); z++) if (F0[z]) for (u32 h = 0; h < S; h++) if (A0[h | (z >> nb) << n]) push(idx(z >> nb, h, z & (F - 1)));
+      for (u32 z = 0; z < F0.size(); z++) if (F0[z]) for (u32 h = 0; h < S; h++) if (A00[h | (z >> nb) << n]) push(idx(z >> nb, h, z & (F - 1)));
       for (size_t j = 0; j < list.size(); j++) { u64 z = list[j]; both(z, push);
         for (u32 i = 0; i < I; i++) { u64 y = (z & (F - 1)) | (u64)i << nb; if (((T.o1[y] & T.o0[y]) | (T.o1[y] ^ H.o1[(z >> nb & (S - 1)) | (u64)i << n])) & claim) st[z] = 2; } }
       for (bool more = true; more;) { more = false; for (size_t j = list.size(); j-- > 0;) if (st[list[j]] == 1) { bool b = false; both(list[j], [&](u64 w) { b |= st[w] == 2; }); if (b) st[list[j]] = 2, more = true; } }
-      for (u32 z = 0; z < F0.size(); z++) if (F0[z]) { bool some = false; for (u32 h = 0; h < S && !some; h++) some = A0[h | (z >> nb) << n] && st[idx(z >> nb, h, z & (F - 1))] == 1; if (!some) return 1; }
+      for (u32 z = 0; z < F0.size(); z++) if (F0[z]) { bool some = false; for (u32 h = 0; h < S && !some; h++) some = A00[h | (z >> nb) << n] && st[idx(z >> nb, h, z & (F - 1))] == 1; if (!some) return 1; }
       return 0;
     };
     if (q.cb.count(pn)) { u32 c = 0; for (int j = 0; j < no; j++) if (q.cb[pn].count(m.c.out[j].first)) c |= 1u << j; int w = power_on(c); os << (w == 1 ? "UNSOUND_ON " + q.id + " " + q.file + " part " + pn : string(w ? "count onbig" : "count onok")) << "\n"; }
@@ -484,6 +488,10 @@ static void run(Claims &q, ostream &os) {
       unordered_set<u64> cur; for (u64 z : pairs) { u32 f = z & (F - 1), h = z >> nb & (S - 1), ph = z >> (n + nb); u32 b = lift(f); u32 s = gm; for (;;) { cur.insert((u64)ph << (2 * n) | (u64)h << n | b | s); if (!s) break; s = (s - 1) & gm; } if (cur.size() > 3000000) break; }
       if (cur.size() <= 3000000) {
         for (int s = 0; s < 3 * phases; s++) {
+          if (m.async) {  // inputs that come and go before the edge, as many times as they want
+            vector<u64> go(cur.begin(), cur.end());
+            while (go.size() && cur.size() < 6000000) { u64 z = go.back(); go.pop_back(); u32 b = z & (S - 1), h = z >> n & (S - 1), ph = z >> (2 * n); for (u32 i = 0; i < I; i++) { u32 g = hnext(h, i, 0); if (!good(g)) continue; u64 w = (u64)ph << (2 * n) | (u64)g << n | hnext(b, i, 0); if (cur.insert(w).second) go.push_back(w); } }
+          }
           unordered_set<u64> nxt;
           for (u64 z : cur) { u32 b = z & (S - 1), h = z >> n & (S - 1), ph = z >> (2 * n); for (u32 i = 0; i < I; i++) { u32 g = hnext(h, i, mask_of(ph)); if (!good(g)) continue; nxt.insert((u64)(phases == 2 ? ph ^ 1 : 0) << (2 * n) | (u64)g << n | hnext(b, i, mask_of(ph))); } }
           cur.swap(nxt);

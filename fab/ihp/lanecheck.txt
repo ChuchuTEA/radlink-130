@@ -7,19 +7,19 @@ tt_um_chuchutea_lost_lane: 2813 cells, 270 registers
   covered by the claim: 97.1 % of the cells. In no part: clock tree 8, input buffers 6, other 41, output vote and buffers 26
   clock tree: 108 cells, 8 of them in no part, because they feed several. One wrong edge there is outside the claim
   WARNING: 18 registers have no copy in every lane: u_lane_a._187_, u_lane_a._188_, u_lane_a._189_, u_lane_a._190_, u_lane_a._191_, u_lane_a._192_ ... (18)
-  healthy states: 270 registers, and 221 relations between them that always hold; 165 of 165 pairs of copies agree (0.6 s)
-lane a lost: PASS, any value at any time   (674 signals, 3 rounds, 0.4 s)
-lane b lost: PASS, any value at any time   (694 signals, 3 rounds, 0.4 s)
-lane c lost: PASS, any value at any time   (677 signals, 3 rounds, 0.4 s)
-part single lost: PASS, any value at any time   (597 signals, 1 rounds, 0.3 s)
-part smp_a lost: PASS, any value at any time   (27 signals, 2 rounds, 0.3 s)
-part smp_b lost: PASS, any value at any time   (21 signals, 2 rounds, 0.3 s)
-part smp_c lost: PASS, any value at any time   (26 signals, 2 rounds, 0.3 s)
-part smp_single lost: PASS, any value at any time   (16 signals, 4 rounds, 0.5 s)
+  healthy states: 270 registers, and 221 relations between them that always hold; 165 of 165 pairs of copies agree (0.3 s)
+lane a lost: PASS, any value at any time   (674 signals, 3 rounds, 0.2 s)
+lane b lost: PASS, any value at any time   (694 signals, 3 rounds, 0.2 s)
+lane c lost: PASS, any value at any time   (677 signals, 3 rounds, 0.2 s)
+part single lost: PASS, any value at any time   (597 signals, 1 rounds, 0.1 s)
+part smp_a lost: PASS, any value at any time   (27 signals, 2 rounds, 0.1 s)
+part smp_b lost: PASS, any value at any time   (21 signals, 2 rounds, 0.1 s)
+part smp_c lost: PASS, any value at any time   (26 signals, 2 rounds, 0.1 s)
+part smp_single lost: PASS, any value at any time   (16 signals, 4 rounds, 0.2 s)
 
 cells in no part: a pulse, at any time of one cycle, is harmless in 55 of the 73 gates. In 12 it changes a pin while it lasts, and in 6 it may do harm that lasts
   input buffers: 6   e.g. input1 (sg13cmos5l_buf_1) -> uo_out[0], uo_out[1], and it lasts; input2 (sg13cmos5l_buf_1) -> registers, and it lasts; input3 (sg13cmos5l_buf_1) -> registers, and it lasts
   output vote and buffers: 12   e.g. _16_ (sg13cmos5l_buf_1) -> uo_out[0]; _17_ (sg13cmos5l_buf_1) -> uo_out[1]; _18_ (sg13cmos5l_buf_1) -> uo_out[2]
 clock cells in no part: one wrong edge, at any time, is harmless in 0 of the 8. It may do harm in 8: clkbuf_0_clk, clkbuf_1_0__f_clk, clkbuf_1_1__f_clk, delaybuf_10_clk, delaybuf_11_clk, delaybuf_12_clk ... (8)
 
-VERDICT: any single part can be lost, with any value at any time, even if it was dead when the power came on. Outside the parts, a pulse in one of 12 cells (output vote and buffers) changes a pin while it lasts. A pulse in one of 6 input buffers is like a pulse on the pin: the chip may take it for real. But they share the clock: a wrong edge in one of 8 cells that feed several parts may do harm
+VERDICT: any single part can be lost, with any value at any time, even if it was dead when the power came on. Outside the parts, a pulse in one of 12 cells (output vote and buffers) changes a pin while it lasts. A pulse in one of 6 input buffers is like a pulse on the pin: the chip may take it for real. But they share the clock: a wrong edge in one of 8 buffers of its tree may do harm

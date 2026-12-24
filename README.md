@@ -70,7 +70,7 @@ What each version costs and the warnings that remain are in [pnr/resultados](pnr
 With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) and Python 3.10 or later:
 
 ```bash
-python tools/tests/test_lanecheck.py        # the tool: 6 netlists, 53 traps, 12 healthy circuits
+python tools/tests/test_lanecheck.py        # the tool: 6 netlists, 54 traps, 14 healthy circuits
 python tools/tests/fuzz/fuzz.py 0 1000      # the tool against brute force, on random circuits
 python examples/published/published.py      # the five chips of the table
 python watchdog/run_wdt.py --mutants        # the watchdog: tests, proofs and 14 deliberate bugs
@@ -78,7 +78,7 @@ python sim/run_v53.py                       # RadLink-130; also with --gates and
 python gen/run_formal.py --only v53
 ```
 
-The notebook runs on its own in Colab, from the Verilog to the layout of the watchdog, in about 30 minutes. The layouts come out of LibreLane 3.0.19: `python pnr/run_v53.py` and `python watchdog/pnr/run_wdt.py`, or the `layout` action of this repository, on a clean machine. Three runs of v5.3 gave the same layout, byte by byte.
+The notebook runs on its own in Colab, from the Verilog to the layout of the watchdog, in about 30 minutes. The layouts come out of LibreLane 3.0.19: `python pnr/run_v53.py` and `python watchdog/pnr/run_wdt.py`, or the `layout` action of this repository, on a clean machine. Repeating them gives the same layout, byte by byte: three times for v5.3 and, for the watchdog, on three versions of Ubuntu, on Intel and AMD, and in Colab.
 
 ## Layout of the repository
 

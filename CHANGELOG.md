@@ -1,6 +1,6 @@
 # Cambios
 
-## v5.3 — 23 de diciembre de 2026
+## v5.3 — 24 de diciembre de 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
 
 El reloj era el punto débil más grande que quedaba: un solo árbol para todo el chip, con amplificadores que alimentaban a varias ramas a la vez. En la v5.3 el chip se divide en 20 partes que pueden fallar solas, y cada una tiene su propio árbol, desde el pin.
@@ -41,15 +41,15 @@ El reloj era el punto débil más grande que quedaba: un solo árbol para todo e
 - **Encuentra solo** las relaciones entre registros que siempre valen, también las del código corrector.
 - **Avisa si las copias se unieron** y solo quedaron los nombres.
 - **Dice si vale desde el encendido:** con la parte ya muerta, las demás salen del reset como las de un chip sano. También dice si algún pin puede parpadear mientras un registro se decide.
-- Un tercer agente de IA, con el encargo de engañarla, encontró doce maneras, todas alrededor de la demostración. Están corregidas. Las pruebas son ahora 6 circuitos, 53 trampas y 12 sanos.
-- **`tools/tests/fuzz`:** la herramienta contra fuerza bruta. Un programa en C++ que no comparte código con ella prueba todos los estados, todas las entradas y todos los valores de la parte perdida. En 6500 circuitos chicos al azar no aprobó nada por error. Con nueve errores puestos a propósito en la herramienta, los encuentra a los nueve.
+- Un tercer agente de IA, con el encargo de engañarla, encontró doce maneras, todas alrededor de la demostración. Están corregidas. Las pruebas son ahora 6 circuitos, 54 trampas y 14 sanos.
+- **`tools/tests/fuzz`:** la herramienta contra fuerza bruta. Un programa en C++ que no comparte código con ella prueba todos los estados, todas las entradas y todos los valores de la parte perdida. Encontró dos errores verdaderos de la herramienta, ya corregidos: no contaba con entradas que se mueven entre dos flancos, durante el reset, y llegan a un flip-flop con set o reset asíncrono; y con `--assume` podía dar por sano, desde el encendido, un estado que ningún chip sano alcanza. Las demostraciones de los dos chips se repitieron y dieron lo mismo. Después, en 300 000 circuitos nuevos, no aprobó nada por error. Con trece errores puestos a propósito, los encuentra a los trece.
 - **Set y reset a la vez:** ese programa mostró que Yosys 0.38 lee al revés los flip-flops en los que gana el set. Ahora la herramienta lo detecta y se niega a trabajar con esa versión.
 
 ### Lo demás
 - **`examples/published`:** cinco chips triplicados que publicaron otras personas y que perdieron copias en la síntesis, y dos que las conservan, con un programa que lo repite.
 - **`examples/voters`:** dos votadores simulados con los transistores de SKY130. Uno, publicado y de uso común, deja pasar a la rama perdida si se mueve justo antes del flanco.
 - **Watchdog:** la misma arquitectura, con seis partes y seis árboles. Un programa que no comparte nada con la herramienta (`notebook/second_opinion.py`) hizo fallar sus 1031 celdas, también las del reloj, y hacen daño las seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió de los de un chip sano.
-- **`pnr/parts_flow.py`:** el flujo por partes para LibreLane, con una caja y un árbol por parte. Los dos layouts que se publican salen de ahí, en una máquina limpia de GitHub (acción `layout`). Tres corridas de la v5.3 dieron el mismo layout, byte por byte.
+- **`pnr/parts_flow.py`:** el flujo por partes para LibreLane, con una caja y un árbol por parte. Los dos layouts que se publican salen de ahí, en una máquina limpia de GitHub (acción `layout`). Al repetirlos salen iguales, byte por byte, también en otras máquinas y en Colab. Para eso, el programa que ubica las celdas se compila siempre para el mismo procesador (`-march=x86-64-v3`): antes, el layout cambiaba con el compilador.
 - **`fab/`:** proyecto de banco para Tiny Tapeout, con interruptores que rompen una rama o le paran el reloj. Su herramienta pública cierra el layout en el proceso de IHP y pasa sus controles (`.github/workflows/tt.yml`). No se encargó nada.
 - Cuaderno del concurso e informe rehechos.
 
