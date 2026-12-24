@@ -108,7 +108,7 @@ uint32_t radlink_rate(const radlink_t *r);
 radlink_err_t radlink_send(radlink_t *r, const uint8_t *data, size_t len);
 
 /* The same without waiting. After radlink_begin, call radlink_poll until it does not say RADLINK_BUSY. Each call makes eight transactions at most, one of
- * them of 17 bytes, and seven more if something went wrong. Do not let more than two bytes go out between two calls, or six if the SPI is at least four times
+ * them of 17 bytes, and seven more if something went wrong. Do not let more than two bytes go out between two calls, or four if the SPI is at least four times
  * as fast as the data. The data has to stay in its place until the end. These functions do not know what time it is: if radlink_poll says RADLINK_BUSY for longer than 64 bytes take to go out, the chip does not
  * transmit, and radlink_init starts again. */
 radlink_err_t radlink_begin(radlink_t *r, const uint8_t *data, size_t len);

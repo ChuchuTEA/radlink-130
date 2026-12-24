@@ -40,7 +40,7 @@ With an operating system, or in a loop that cannot wait, `radlink_begin` and `ra
 
 1. The SPI, at most a twelfth of the clock of the chip. The data, at most half of the SPI, and at least the clock of the chip divided by 256. `radlink_init` does not accept anything else.
 2. Between two transactions, less than three quarters of what a byte takes to go out: 6 µs at 1 Mbit/s. If the program takes longer, the chip may run out of data in the middle of a frame. It stops, it says so, and the driver returns `RADLINK_E_CUT`.
-3. Between two calls to `radlink_poll`, less than what two bytes take to go out, or six if the SPI is at least four times as fast as the data.
+3. Between two calls to `radlink_poll`, less than what two bytes take to go out, or four if the SPI is at least four times as fast as the data.
 4. `spi_cs_n` stays high for three cycles of the clock of the chip between transactions. With 50 MHz they are 60 ns, and any program takes longer. With 2 MHz they are 1.5 µs, and `transfer` may have to wait.
 
 With 50 MHz the slowest rate is 195.3 kbit/s. For less, use a slower clock: with 2 MHz it goes down to 7.8 kbit/s.

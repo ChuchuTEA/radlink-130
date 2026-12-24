@@ -159,6 +159,6 @@ int main(void)
             if (e == RADLINK_E_RESET || e == RADLINK_E_NO_CHIP || e == RADLINK_E_TIMEOUT)
                 ready = false;
         }
-        /* The rest of the program goes here, but while a frame goes in it cannot take more than 48 microseconds: what six bytes take to go out at this rate */
+        /* The rest of the program goes here, but while a frame goes in it cannot take more than 32 microseconds: what four bytes take to go out at this rate */
     }
 }

@@ -16,7 +16,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Against the Verilog
-        run: python3 firmware/test/run.py ${{ github.run_number }}      # other programs at random in each run
+        run: python3 firmware/test/run.py ${{ github.run_number }} --runs 2500      # other programs at random in each run
       - name: The same tests, with a mistake in the driver, one at a time
         run: python3 firmware/test/run.py --mutants
       - name: SKY130A
