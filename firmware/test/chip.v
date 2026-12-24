@@ -36,6 +36,7 @@ module chip;
                 "w": #(n);
                 "b": answer = tx_busy;
                 "n": answer = sent;
+                "c": answer = cycle;
                 "x": for (i = 7; i >= 0; i = i - 1) begin
                     mosi = n[i];
                     #(half) got[i] = miso; sck = 1;

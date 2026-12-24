@@ -4,7 +4,7 @@
     python firmware/test/run.py [seed]               against the Verilog, a couple of minutes. --runs 2500 tries more programs at random
     python firmware/test/run.py --mutants            are these tests any good? They run again with a mistake in the driver, one at a time, and have to notice each one
     python firmware/test/run.py --gates              against the gates that left the router, with the models of the cells that SkyWater publishes
-    python firmware/test/run.py --gates --lost all   the same, with each of the 20 parts of the chip turned into noise since the power comes on
+    python firmware/test/run.py --gates --lost all   the same, with each of the 20 parts of the chip turned into noise from power-on
 
 firmware/src is compiled as it is for this computer. The functions of its radlink_hal_t move the pins of the simulated chip, with the edges of the SPI at any moment and
 a random pause between transactions, as a program would do. The symbols that come out go through the receiver of sim/receptor_ccsds.py, which shares no code with the
@@ -31,7 +31,8 @@ TOP = "radlink_soc_v53_top"
 SOURCE = ROOT / "firmware/src/radlink.c"
 OK, BUSY, E_ARG, E_SCK, E_RATE, E_NO_CHIP, E_RESET, E_SPI, E_CUT, E_LOST, E_DAMAGED, E_TIMEOUT, E_SELF_TEST = range(13)
 TX_START, TX_CONT, READ_STATUS, TX_END_CRC, BIST_ECC, BIST_TMR, WRITE_DIV, READ_DIV = 0x01, 0x02, 0x03, 0x0A, 0x0C, 0x0D, 0x0F, 0x10
-PAUSE, BETWEEN = 0.75, {2: 2, 4: 4}  # what radlink.h asks for, in bytes that go out: between two transactions, and between two calls to radlink_poll with an SPI so many times faster
+RULES = {2: (0.5, 2), 4: (1, 4)}      # what radlink.h asks for. With an SPI so many times as fast as the data, the longest pause between two transactions and between two
+                                      # calls to radlink_poll, in bytes that go out
 Bytes = c.POINTER(c.c_uint8)
 TRANSFER, DELAY = c.CFUNCTYPE(None, c.c_void_p, Bytes, Bytes, c.c_size_t), c.CFUNCTYPE(None, c.c_void_p, c.c_uint32)
 SWITCH = c.CFUNCTYPE(None, c.c_void_p, c.c_bool)
@@ -138,7 +139,7 @@ class Board:
 
     def __init__(self, lib, chip, clk=50_000_000, sck=4_000_000, gap=(300, 2000), seed=1, reset=True):
         self.lib, self.chip, self.rnd, self.gap, self.clk, self.deaf = lib, chip(), random.Random(seed), gap, clk, None
-        self.order, self.at, self.orders, self.sizes, self.idle = self.chip.order, {}, [], [], 0
+        self.order, self.at, self.orders, self.sizes, self.when, self.idle = self.chip.order, {}, [], [], [], 0
         self.order("p", 10**12 // clk)
         self.order("h", 5 * 10**11 // sck)
         self.wait(20e9 / clk)
@@ -168,6 +169,7 @@ class Board:
         self.at.pop(len(self.orders), lambda: None)()
         self.orders.append(tx[0]), self.sizes.append(n)
         self.wait(self.rnd.uniform(*self.gap))
+        began = self.order("c")
         self.order("s", 0)
         self.wait(self.rnd.uniform(3, 10) * cycle)
         for i in range(n):
@@ -175,6 +177,7 @@ class Board:
             rx[i] = got if self.deaf is None else self.deaf
         self.wait(self.rnd.uniform(3, 10) * cycle)
         self.order("s", 1)
+        self.when.append((began, self.order("c")))                  # in cycles of clk
 
     def by_hand(self, *tx):
         """A transaction that the driver knows nothing about."""
@@ -199,7 +202,7 @@ class Board:
         e = self.begin(data)
         while e == OK and (e := self.lib.radlink_poll(self.r)) == BUSY:
             e = OK
-            most = max(n for ratio, n in BETWEEN.items() if self.hal.sck_hz >= ratio * self.lib.radlink_rate(self.r))
+            most = rules(self.hal.sck_hz, self.lib.radlink_rate(self.r))[1]
             self.wait(self.rnd.choice([0, self.rnd.random(), 1]) * most * self.byte())         # the program does something else for a while
         return e
 
@@ -238,6 +241,10 @@ class Board:
         return frames, pauses
 
 
+def rules(sck, rate):
+    return max((ratio, most) for ratio, most in RULES.items() if sck >= ratio * rate)[1]
+
+
 def data(rnd, n):
     return bytes(rnd.randrange(256) for _ in range(n))
 
@@ -268,6 +275,10 @@ def everyday(desk, sizes, rate=1_000_000, name="", **how):
             f"{'' if not any(e) else ', errors ' + str(e)}")
 
 
+def slow_clock(desk):
+    return everyday(desk, [30, 5, 18], 9600, "with a clock of 2 MHz, ", clk=2_000_000, sck=150_000, gap=(5000, 60000))
+
+
 def anything(desk, seed, runs):
     """Any clock, rate and pause inside of what radlink.h asks for, up to its limits."""
     rnd, frames, bad = random.Random(seed), 0, []
@@ -275,12 +286,38 @@ def anything(desk, seed, runs):
         clk = rnd.choice([50_000_000, 25_000_000, 10_000_000, 2_000_000])
         sck = int(clk / 12 / rnd.choice([1, 1.02, 1.5, 3]))
         rate = int(rnd.choice([sck / 2, max(clk / 256 + 1, sck / 4), rnd.uniform(max(clk / 256 + 1, sck / 16), sck / 2)]))
-        longest = max(rnd.choice([1, rnd.uniform(0.2, 1)]) * PAUSE * 8e9 / rate, 3.3e9 / clk)
+        longest = max(rnd.choice([1, rnd.uniform(0.2, 1)]) * rules(sck, rate)[0] * 8e9 / rate, 3.3e9 / clk)
         sizes = [rnd.choice([rnd.randrange(1, 8), rnd.randrange(8, 40), rnd.randrange(14, 20), rnd.randrange(40, 200)]) for _ in range(rnd.choice([rnd.randrange(2, 14), 24]))]
         good, text = everyday(desk, sizes, rate, clk=clk, sck=sck, gap=(rnd.choice([3.2e9 / clk, longest]), longest), seed=rnd.randrange(1 << 30), reset=rnd.random() < 0.5)
         frames += len(sizes)
         bad += [] if good else [f"clock {clk}, SPI {sck}, rate {rate}, pauses up to {longest:.0f} ns: {text}"]
     return not bad, f"{runs} programs with any clock, rate and pause that the driver allows, {frames:,} frames: {len(bad)} went wrong" + "".join("\n    " + t for t in bad[:5])
+
+
+def always_late(desk):
+    """The longest pauses that radlink.h accepts, every time. Frames of every size, each one with the chip at rest, and then one after the other."""
+    class Late(random.Random):
+        def uniform(self, _, most):
+            return most
+
+        def choice(self, _):
+            return 1
+
+    good, frames, stops = True, 0, 0
+    for ratio, (pause, _) in RULES.items():
+        for poll in (True, False):
+            b = Board(*desk)
+            b.gap = (pause * 8e9 * ratio / b.hal.sck_hz,) * 2
+            sent = [data(b.rnd, n) for n in range(1, 61)]
+            b.rnd = Late(1)
+            e = [b.init(b.hal.sck_hz // ratio)]
+            for f in sent:
+                e += [b.send(f, poll), b.flush()]
+            e += [b.send(f, poll) for f in sent] + [b.flush()]
+            got, pauses = b.received(largo=62)
+            good &= not any(e) and got == sent * 2
+            frames, stops = frames + len(got), stops + pauses
+    return good and not stops, f"programs that always take as long as they may, {frames} frames of 1 to 60 bytes: {stops} pauses in the middle of one"
 
 
 def counts(desk):
@@ -332,12 +369,15 @@ def arguments(desk):
 
 def self_test(desk):
     frame, good, said = bytes(range(20)), True, []
-    b = Board(*desk)
+    b = Board(*desk, gap=(60, 300))
     b.init(10**6)
     first = len(b.orders)
     good &= b.lib.radlink_self_test(b.r) == b.send(frame) == b.flush() == OK
     orders = b.orders[first:]
     good &= b.health()[1]["hits"] == 0 and b.received()[0] == [frame] and {BIST_ECC, BIST_TMR} <= set(orders)
+    if BIST_ECC in orders:                                          # the datasheet asks for 100 cycles before the next one, which reads the repairs
+        k = first + orders.index(BIST_ECC)
+        good &= b.when[k + 1][0] - b.when[k][1] >= 100
     for what in (BIST_ECC, BIST_TMR):                               # the chip does not hear one of the two orders: nothing breaks, so nothing is counted
         b = Board(*desk)
         b.init(10**6)
@@ -381,7 +421,9 @@ def reset_by_others(desk):
         good &= b.send(frames[0]) == b.flush() == OK
         b.at[len(b.orders) + k] = b.reset
         e = [b.send(frames[1]), b.flush()]
-        late = b.at and not b.at.clear() and not b.reset()          # it came after the last transaction
+        late = bool(b.at)                                           # it comes after the last transaction
+        if late:
+            b.at.clear(), b.reset()
         good &= b.health()[0] == E_RESET and b.init(10**6) == b.send(frames[2]) == b.flush() == OK
         got = b.received(fijo=20)[0]
         good &= got.count(frames[0]) == got.count(frames[2]) == 1 and (frames[1] in got or any(e)) and (any(e) or late)
@@ -417,7 +459,8 @@ def one_wrong_bit(desk, seed, back):
                 for n in {len(f) for f in frames}:
                     got += [f for f in tramas([(int(x) >> 1, int(x) & 1) for x in piece], fijo=n)[0] if f] if piece else []
             told, whole = any(e), all(got.count(f) == frames.count(f) for f in frames)
-            good &= set(got) <= set(frames) and frames[0] in got and frames[2] in got and (told or whole or place and not back and b.orders[place[0]] == TX_END_CRC)
+            good &= set(got) <= set(frames) and frames[0] in got and frames[2] in got and (told or whole or not back and b.orders[place[0]] == TX_END_CRC)
+            good &= e.count(E_SPI) < 2 and not (back and E_RESET in e)          # it is told once, and nobody reset the chip
             if place:
                 count["no harm" if whole and not told else "a false alarm" if whole else "lost, and the driver says it" if told else "lost, and nobody knows"] += 1
                 order = b.orders[place[0]]
@@ -478,6 +521,21 @@ def by_others(desk):
         frame = data(b.rnd, 20)
         said += [b.flush(), b.send(frame), b.flush(), frame in b.received(fijo=20)[0]]
     return said == [E_LOST, OK, OK, True] * 2, "says when the chip had to drop bytes or a frame"
+
+
+def between_two_reads(desk):
+    """A frame begins after its count was read and before CLEAR erases it, so nobody can know how many have gone out. That is no reason to complain."""
+    b = Board(*desk)
+    b.init(10**6)
+    b.order("e", 0)
+    frames = [data(b.rnd, 5) for _ in range(3)]
+    e = [b.send(f) for f in frames[:2]]                             # both fit inside of the chip
+    for on, n in ((1, 6), (0, 6), (1, 1), (0, 6)):                  # the first one is cut, and that is the reason for a CLEAR
+        b.order("e", on), b.wait(n * b.byte())
+    b.at[len(b.orders) + 7] = lambda: (b.order("e", 1), b.wait(9 * b.byte()))
+    e += [b.health()[0], b.flush(), b.send(frames[2]), b.flush()]
+    good = b.orders[-1] and b.received(fijo=5)[0][-2:] == frames[1:]
+    return good and e == [OK, OK, E_CUT, OK, OK, OK], "does not complain if a frame begins while its counters are being erased"
 
 
 def silent(desk):
@@ -558,21 +616,19 @@ def lost_part(work, lib, netlist, part):
     e += [b.send(f) for f in sent] + [b.flush()]
     err, h = b.health()
     got, pauses = b.received()
-    return (not any(e) and err == OK and got == sent and not pauses and h["frames"] == 2 and h["damaged"] == 0,
+    return (not any(e) and err == OK and got == sent and not pauses and h["frames"] == 2 and h["damaged"] == 0 and h["hits"] > 0,
             f"lost: {part:7s} {sum(a == s for a, s in zip(got, sent))} of 2 frames arrive; {h['hits']} hits{', and there were more than it can count' if h['overflow'] else ''}"
             f"{'' if not any(e) else ', errors ' + str(e)}")
 
 
 def against_the_verilog(desk, seed, runs):
-    return [(arguments, desk), (self_test, desk), (silent, desk), (by_others, desk), (bad_start, desk), (counts, desk), (reset_by_others, desk),
-            (everyday, desk, [1, 2, 13, 14, 15, 16, 17, 23, 24, 25, 40, 223, 255]),
-            (lambda: everyday(desk, [30, 5, 18], 9600, "with a clock of 2 MHz, ", clk=2_000_000, sck=150_000, gap=(5000, 60000)),),
-            (damaged, desk, seed), (slow_host, desk, seed), (nobody, desk), (one_wrong_bit, desk, seed, False), (one_wrong_bit, desk, seed, True),
-            (anything, desk, seed, runs), (timing, desk, seed)]
+    return [(arguments, desk), (self_test, desk), (silent, desk), (by_others, desk), (between_two_reads, desk), (bad_start, desk), (counts, desk), (reset_by_others, desk),
+            (everyday, desk, [1, 2, 13, 14, 15, 16, 17, 23, 24, 25, 40, 223, 255]), (slow_clock, desk), (always_late, desk), (damaged, desk, seed), (slow_host, desk, seed),
+            (nobody, desk), (one_wrong_bit, desk, seed, False), (one_wrong_bit, desk, seed, True), (anything, desk, seed, runs), (timing, desk, seed)]
 
 
 MUTANTS = [
-    ("the last piece may be tiny", "#define LAST     8u", "#define LAST     1u"),
+    ("it fills half of the room that there is", ": RADLINK_FIFO - waiting;", ": (RADLINK_FIFO - waiting + 1u) / 2u;"),
     ("radlink_flush does not wait for the last bytes", "#define TAIL     3u", "#define TAIL     0u"),
     ("the first piece of a long frame is not checked at once", "#define EARLY    12u", "#define EARLY    99u"),
     ("the counters are not looked at in time", "#define LOOK     8u", "#define LOOK     60u"),
@@ -609,7 +665,6 @@ MUTANTS = [
     ("a memory that is full and empty is taken for good", "if (status & FULL && status & EMPTY)", "if (0)"),
     ("a frame may begin on top of another one", "|| !len || r->state != IDLE ||", "|| !len ||"),
     ("a frame may be empty", "!data || !len ||", "!data ||"),
-    ("the waits are rounded down", "1000000u + r->hal.clk_hz - 1u) / r->hal.clk_hz", "1000000u) / r->hal.clk_hz"),
     ("a frame that ended in an error stays open", "    r->state = IDLE;\n    r->owed = UNSURE;", "    r->owed = UNSURE;"),
     ("the flags are not read at the end of a frame", "if (radlink_read(r, RADLINK_READ_FLAGS) & (OVERFLOW | CUT | ABORTED))", "if (0)"),
     ("after radlink_init refuses, the driver goes on", "        memset(r, 0, sizeof *r); /*", "        memset(r, 0, sizeof *r), r->hal = hal ? *hal : r->hal; /*"),

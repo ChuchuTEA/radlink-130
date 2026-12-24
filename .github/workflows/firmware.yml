@@ -26,7 +26,7 @@ jobs:
           echo "PDK_VERILOG=$(dirname "$(find -L ~/.ciel -path '*sky130A*' -name sky130_fd_sc_hd.v -print -quit)")" >> "$GITHUB_ENV"
       - name: Against the gates that left the router
         run: python3 firmware/test/run.py --gates
-      - name: The same, with each part of the chip turned into noise since the power comes on
+      - name: The same, with each part of the chip turned into noise from power-on
         run: python3 firmware/test/run.py --gates --lost all
   boards:
     runs-on: ubuntu-26.04

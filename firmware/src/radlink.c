@@ -11,7 +11,6 @@ enum { OVERFLOW = 0x80, CUT = 0x40, ABORTED = 0x20, CRC_WAITS = 0x10 }; /* READ_
 enum { DAMAGE = 1, MISCOUNT = 2 };
 #define FULL     0x80u /* READ_STATUS */
 #define EMPTY    0x40u
-#define LAST     8u    /* the last piece of a long frame is never smaller: its bytes cover the time of checking the CRC and closing the frame */
 #define TAIL     3u    /* bytes that may still be on their way out when the memory is empty */
 #define EARLY    12u   /* with this many bytes ahead there is time to check the first piece of a long frame. If the chip did not hear the order to start,
                           the rest would be stuck to the end of the frame before */
@@ -44,10 +43,10 @@ uint16_t radlink_crc16(uint16_t crc, const uint8_t *data, size_t len)
     return crc;
 }
 
-/* Microseconds that n bytes take to go out, rounded up */
+/* Microseconds that n bytes take to go out */
 static uint32_t out_us(const radlink_t *r, uint32_t n)
 {
-    return (uint32_t)(((uint64_t)n * 8u * (r->divider + 1u) * 1000000u + r->hal.clk_hz - 1u) / r->hal.clk_hz);
+    return (uint32_t)((uint64_t)n * 8u * (r->divider + 1u) * 1000000u / r->hal.clk_hz);
 }
 
 uint32_t radlink_rate(const radlink_t *r)
@@ -65,7 +64,7 @@ static radlink_err_t alive(radlink_t *r)
     return radlink_read(r, RADLINK_WHO_AM_I) == RADLINK_ID ? RADLINK_E_RESET : RADLINK_E_NO_CHIP;
 }
 
-/* Adds up what the counters say since the last time, and keeps the bad news until judge() tells it. Seven transactions at most.
+/* Adds up what the counters say since the last time, and keeps the bad news until judge() tells it. Eight transactions at most.
  * If the memory is empty, no frame is waiting to begin, so all of them have to be in the count. If it is not, CLEAR is only used after bad news: it erases counters
  * and flags together, and with them what happens between the last read and it */
 static void look(radlink_t *r)
@@ -77,6 +76,8 @@ static void look(radlink_t *r)
     uint8_t bad = radlink_read(r, RADLINK_READ_FLAGS) & (OVERFLOW | CUT | ABORTED);
     bool    full = false;
     now[SENT] = radlink_read(r, RADLINK_READ_FRAMES);
+    if (idle && r->owed != UNSURE && ((now[SENT] - r->seen[SENT]) & 15) != r->owed) /* a frame is missing, or the answer arrived wrong */
+        now[SENT] = radlink_read(r, RADLINK_READ_FRAMES);
     now[DAMAGED] = now[SENT] >> 4;
     now[SENT] &= 15u;
     for (int i = 0; i < 5; i++) {
@@ -211,10 +212,8 @@ radlink_err_t radlink_poll(radlink_t *r)
     if (status & FULL && status & EMPTY)
         return drop(r, RADLINK_E_NO_CHIP);
     size_t n = status & FULL || waiting > RADLINK_FIFO ? 0u : RADLINK_FIFO - waiting;
-    if (n >= r->left)
+    if (n > r->left)
         n = r->left;
-    else if (r->left - n < LAST)
-        n = r->left > LAST ? r->left - LAST : 0u;
     bool check = r->state == START && n && waiting + n >= EARLY;
     if (n) {
         tx[0] = RADLINK_TX_CONT;
