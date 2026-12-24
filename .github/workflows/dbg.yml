@@ -1,0 +1,40 @@
+name: dbg
+on: { push: { branches: ["dbg-*"] } }
+permissions: { contents: read }
+jobs:
+  dbg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            extra-substituters = https://nix-cache.fossi-foundation.org
+            extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
+      - name: LibreLane 3.0.19, Yices and SKY130A
+        run: |
+          git clone -q --depth 1 -b 3.0.19 https://github.com/librelane/librelane ~/librelane
+          (cd ~/librelane && nix profile install .#colab-env)
+          sudo apt-get install -y -q python3-tk python3-venv > /dev/null
+          python3 -m venv ~/venv && ~/venv/bin/pip install -q ~/librelane
+          ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/librelane/librelane/pdk_hashes.yaml)"
+      - name: Up to the placement
+        run: |
+          lscpu | grep -E "Model name|^CPU\(s\)"; mkdir -p /tmp/r
+          one() { n=$1; shift; echo "=== $n: $*"; env "$@" ~/venv/bin/python - "$n" > /tmp/r/$n.log 2>&1 <<'PY' || tail -30 /tmp/r/$n.log
+          import sys; sys.path.insert(0, "watchdog/pnr")
+          from run_wdt import wdt
+          try: wdt("/tmp/w/" + sys.argv[1], to="Custom.PlaceParts")
+          except Exception as e: print(e)
+          PY
+          (cd /tmp/w/$n/runs/wdt && md5sum 06*/*.nl.v 25*/wdt_top.nl.v 28*/place.in 28*/place.out && cp 06*/wdt_top.nl.v /tmp/r/$n.syn.v && cp 28*/place.in /tmp/r/$n.place.in && cp 28*/place.out /tmp/r/$n.place.out && grep mm 28*/*.log); }
+          one c4 A=1
+          one c2 A=1 taskset -c 0,1
+          one c1 A=1 taskset -c 0
+          one y1 YOSYS_MAX_THREADS=1
+          one y2 YOSYS_MAX_THREADS=2
+          one y3 YOSYS_MAX_THREADS=3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: dbg, path: /tmp/r }
