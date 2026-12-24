@@ -34,6 +34,10 @@
   "//": "Three lanes, voted: keep them apart until the end, and use the cells of map_ihp.v for the clock input of each part.",
   "SYNTH_HIERARCHY_MODE": "deferred_flatten",
   "SYNTH_EXTRA_MAPPING_FILE": "dir::map_ihp.v",
+  "//": "A clock tree for each part, with nothing before them but the wire from the pin: see clocks.sdc.",
+  "PNR_SDC_FILE": "dir::clocks.sdc",
+  "RSZ_DONT_TOUCH_RX": "^clk$",
+  "DESIGN_REPAIR_BUFFER_INPUT_PORTS": 0,
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
 

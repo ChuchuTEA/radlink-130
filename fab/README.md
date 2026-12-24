@@ -16,12 +16,14 @@ The watchdog, not RadLink. It has the same three lanes, three samplers and separ
 | Synthesis with the cells of IHP sg13cmos5l | 2 124 cells, 31 049 µm². A 1x2 tile has 62 620 |
 | `lanecheck` on that netlist | any one of the parts can be lost, clock included |
 | Layout in SKY130, same size of tile, with an unmodified OpenLane 2 | 0 DRC and 0 LVS errors, +3.70 ns of setup at 50 MHz in the slowest corner (the board uses 32 kHz), 4 nets with antenna warnings |
-| Layout in IHP sg13cmos5l, with the public action of Tiny Tapeout for the 27a run, unchanged ([`tt.yml`](../.github/workflows/tt.yml)) | It fits: 71 % full. 0 DRC, LVS and antenna errors, +4.44 ns of setup at 50 MHz in the slowest corner. Their precheck passes, and so do the four tests on the final gates |
-| `lanecheck` on the two layouts | any one of the parts can be lost, with any value at any time. In SKY130, clock included. In IHP, 8 of the 108 clock cells are shared |
+| Layout in IHP sg13cmos5l, with the public action of Tiny Tapeout for the 27a run, unchanged ([`tt.yml`](../.github/workflows/tt.yml)) | It fits: 71 % full. 0 DRC, LVS and antenna errors, no slow or overloaded net, +7.55 ns of setup at 50 MHz in the slowest corner and +0.11 ns of hold in the fastest one. Their precheck passes, and so do the four tests on the final gates |
+| `lanecheck` on the two layouts | any one of the parts can be lost, with any value at any time, clock included. In IHP, none of the 100 clock cells is shared |
 
-<img src="ihp/tile.png" width="620">
+<img src="ihp/tile.png" width="760">
 
-**The 8 cells in red are the news.** The standard flow puts a common trunk before the trees of the parts, and one wrong edge there may reach them all. On the bench it makes no difference: the switches stop the clock of a lane after that trunk. Under a beam it would, and the lanes are also closer to each other than 20 µm, so a chip for that test needs the boxes and the trees of [`watchdog/pnr`](../watchdog/pnr).
+**The first layout had a problem, and `lanecheck` found it.** The usual flow puts a common trunk before the trees of the parts: 8 of its 108 clock cells, in red, fed several of them. On the bench it would have made no difference, because the switches stop the clock of a lane after that trunk. Under a beam, one wrong edge there could reach every part. Now [`clocks.sdc`](tt/src/clocks.sdc) declares one clock after the first gate of each part, and the same flow, unchanged, builds eight trees. The final timing still uses the usual file, with the clock at the pin.
+
+What it does not have are the boxes of [`watchdog/pnr`](../watchdog/pnr): the lanes are closer to each other than 20 µm. A chip meant for a beam needs them.
 
 [`ihp/`](ihp) has the netlist, the metrics and the output of `lanecheck`. To repeat it on any other layout of the tile:
 

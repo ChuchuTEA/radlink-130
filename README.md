@@ -41,7 +41,7 @@ python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lan
 
 What is left outside is listed by name: the final vote of each output and the buffers of the pins. The pins that report a disagreement are meant to change, so they are out of the claim. On the watchdog we checked the answer with [a program that shares nothing with the tool](notebook/second_opinion.py). It made each of the 1,031 cells wrong, clock buffers too: six do harm, the six that `lanecheck` had listed. Then it turned each part into noise since the power came on, and no pin differed.
 
-The tool has also caught us. In the layout that the public flow of Tiny Tapeout makes of this same watchdog, 8 of the 108 clock buffers feed several parts ([fab](fab/README.md)).
+The tool has also caught us. In the first layout that the public flow of Tiny Tapeout made of this same watchdog, 8 clock buffers fed several parts. Now that flow gets a clock for each part, and there are none ([fab](fab/README.md)).
 
 ## RadLink-130
 
@@ -58,7 +58,7 @@ It has 20 parts, and each one hangs from the clock pin by its own tree: three la
 | Register flips, routed netlist | 1,082,000 flips over all 1,082 flip-flops: no frame corrupted |
 | Transient pulses, routed netlist | 1,785,400 pulses over 8,927 gates: 245 (0.01%) corrupt a frame, all flagged by the chip. Only 3 gates can do it: the last vote of each of the three pins. In v5.2: 14, and 455 of 1,182 flagged |
 | Clock tree, routed netlist | 312,000 extra or missing edges over 156 clock buffers: no frame corrupted. In v5.2: 0.41% |
-| Formal, unbounded | Any lane or sampler lost, even if it tells each reader a different thing and the pins change at the clock edge; any memory column lost; repair in one cycle; a clean start from any power-on state with a part already lost; TX chain. On the routed netlist, any of the 20 parts, clock included |
+| Formal, unbounded | Any lane or sampler lost, even if it tells each reader a different thing and the pins change at the clock edge; any memory column lost; repair in one cycle; a clean start from any power-on state with a part already lost; TX chain. On the routed netlist, any of the 20 parts, clock included, [even if each part reads the pins its own way](gen/pins_apart.py) |
 | Test quality | 26 deliberate bugs, 26 caught |
 | Setup at 50 MHz | +1.63 ns in the worst corner (ss, 100 °C, 1.60 V), +8.96 ns nominal |
 | DRC / LVS / antenna | 0 / 0 / 0 |
@@ -76,6 +76,7 @@ python examples/published/published.py      # the five chips of the table
 python watchdog/run_wdt.py --mutants        # the watchdog: tests, proofs and 14 deliberate bugs
 python sim/run_v53.py                       # RadLink-130; also with --gates and --mutants
 python gen/run_formal.py --only v53
+python gen/pins_apart.py radlink            # its routed netlist, with pins that each part reads its own way
 ```
 
 The notebook runs on its own in Colab, from the Verilog to the layout of the watchdog, in about 30 minutes, on a fixed copy of this repository, the branch `lanecheck-2.0`. The layouts come out of LibreLane 3.0.19: `python pnr/run_v53.py` and `python watchdog/pnr/run_wdt.py`, or the `layout` action of this repository, on a clean machine. Repeating them gives the same layout, byte by byte: three times for v5.3 and, for the watchdog, on three versions of Ubuntu, on Intel and AMD, and in Colab.
@@ -97,9 +98,10 @@ The notebook runs on its own in Colab, from the Verilog to the layout of the wat
 - The clock pin feeds the 20 trees directly. It needs a strong source, like a `clkbuf_16`: it drives 0.45 pF.
 - The self-tests (SPI commands `0x0C` and `0x0D`) spend the protection on purpose, and the proofs leave them out. Not to be used in the middle of a frame.
 - Two parts hit at the same moment can defeat any majority vote.
-- The proofs assume that the healthy parts meet their timing, and that a register that samples a moving signal settles before the next edge.
+- The proofs assume that the healthy parts meet their timing, and that a register that samples a moving signal settles before the next edge. The first registers of the pins have 13.7 ns for that in the slowest corner, 98 times their time constant ([margins](pnr/resultados/README.md#márgenes)).
+- It is a block without pads. The chip reads back its own pins, so a pulse in an output pad is out of its sight unless the pad brings the value back.
 - The layout meets its timing and passes DRC and LVS, but 1,854 pins still have a slow transition in the slowest corner. That has to be solved before anybody makes it.
-- Latch-up and total dose were not studied.
+- Latch-up and total dose were not studied. The layout has no guard rings, only the usual well taps.
 - Triplication is expensive: the watchdog takes 5 times the cell area of a single lane.
 
 ## Credits

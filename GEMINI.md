@@ -9,6 +9,7 @@
 > - **Verificar:** `python sim/run_v53.py`, lo mismo con `--gates` y con `--mutants`, y `python gen/run_formal.py --only v53`. Todo cambio de RTL exige las cuatro.
 > - **No tocar** v1 a v5.3. Lo nuevo va con versión propia y en una rama nueva; a `main`, solo lo que pasa las pruebas de GitHub. Nada de force-push.
 > - **Demostración en compuertas:** `tools/lanecheck.py` sobre el circuito ruteado (opciones en `gen/gates_v53.py`). Se corre después de todo cambio de P&R; hay que informar también lo que deja afuera. Si se cambia la herramienta: `python tools/tests/test_lanecheck.py` y `python tools/tests/fuzz/fuzz.py 0 1000`.
+> - **Pines asíncronos y márgenes:** `python gen/pins_apart.py radlink` repite esa demostración sin suponer que todas las partes leen igual los pines. `pnr/margins/margins.py` mide lo que el informe de tiempos no dice: cables vecinos, deriva entre relojes, consumo, ruido en el pin de reloj y metaestabilidad.
 > - **Watchdog:** `watchdog/`, misma arquitectura. `python watchdog/run_wdt.py --mutants`.
 > - **P&R:** LibreLane 3.0.19, `pnr/run_v53.py` o la acción `layout` de GitHub. `pnr/parts_flow.py` pone una caja y un árbol de reloj por parte, y devuelve a su parte los amplificadores que agrega el flujo. Excluir `clkdlybuf4s25` y `clkdlybuf4s50`.
 > - **Cuaderno del concurso:** `notebook/lanecheck.ipynb`. Usa la rama fija `lanecheck-2.0`, que no se mueve.

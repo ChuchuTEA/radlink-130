@@ -53,6 +53,15 @@ El reloj era el punto débil más grande que quedaba: un solo árbol para todo e
 - **`fab/`:** proyecto de banco para Tiny Tapeout, con interruptores que rompen una rama o le paran el reloj. Su herramienta pública cierra el layout en el proceso de IHP y pasa sus controles (`.github/workflows/tt.yml`). No se encargó nada.
 - Cuaderno del concurso e informe rehechos. El cuaderno usa una copia fija del repositorio, la rama `lanecheck-2.0`.
 
+
+### Después de una lectura crítica del informe (24 de diciembre)
+Gemini leyó el informe y cada observación se comprobó con los datos del chip.
+- **`gen/pins_apart.py`:** la demostración sobre las compuertas ya no supone que todas las partes leen igual los pines. Era la suposición que escondía la falla de la v5.2, y en las compuertas seguía en pie. Pasan las 20 partes de la v5.3 y las 6 del watchdog, también desde el encendido; la v5.2 falla en sus tres ramas, como tiene que ser.
+- **`pnr/margins`:** lo que el informe de tiempos no dice, medido sobre el layout. Cables vecinos moviéndose en contra, deriva entre los árboles de reloj, consumo con actividad real, ruido en el cable del pin de reloj y metaestabilidad de los pines.
+- **`fab/`:** en el layout de IHP, el flujo habitual había puesto un tronco de reloj común a todas las partes. Ahora recibe un reloj por parte (`fab/tt/src/clocks.sdc`) y no comparte ninguna de sus 100 celdas de reloj. Pasa los mismos controles y la prueba sobre las compuertas.
+- **Error nuestro corregido:** decíamos que la biblioteca está medida hasta 1,5 ns y que 53 pines quedaban afuera. Está medida hasta 5; 1,5 es el máximo que recomienda. Ningún retardo sale de una extrapolación.
+- **Otro:** "separar los relojes no costó superficie" era engañoso. La lógica creció un 3,9 %, y el área bajó porque el flujo agregó la mitad de los amplificadores. Por eso hay más pines lentos.
+- **Informe:** el resultado físico pasó a su lugar, cada columna de la tabla de fallas es un solo circuito, los costos son los de la v5.3 y las pruebas hechas por agentes de IA ya no se llaman "revisión independiente". Dice además qué no puede responder la herramienta: chips con memorias que el reset no carga, o con bloques cerrados.
 ## v5.2 — 20 dic 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
 

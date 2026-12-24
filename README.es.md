@@ -37,7 +37,7 @@ Dos de los cinco marcan las copias con `(* keep *)`. En Yosys eso conserva el no
 
 Lo que queda afuera está listado con nombre: el voto final de cada salida y los amplificadores de los pines. Los pines que avisan de un desacuerdo tienen que cambiar, y por eso quedan fuera de la afirmación. En el watchdog, la respuesta se comprobó con [un programa que no comparte nada con la herramienta](notebook/second_opinion.py). Hizo fallar cada una de las 1031 celdas, también las del reloj: hacen daño seis, las mismas seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió.
 
-La herramienta también nos encontró un problema a nosotros. En el layout que hace el flujo público de Tiny Tapeout con este mismo watchdog, 8 de los 108 amplificadores de reloj alimentan varias partes ([fab](fab/README.md)).
+La herramienta también nos encontró un problema a nosotros. En el primer layout que hizo el flujo público de Tiny Tapeout con este mismo watchdog, 8 amplificadores de reloj alimentaban varias partes. Ahora ese flujo recibe un reloj por parte, y no queda ninguno ([fab](fab/README.md)).
 
 ## RadLink-130
 
@@ -54,7 +54,7 @@ Tiene 20 partes, y cada una cuelga del pin de reloj con su propio árbol: tres r
 | Golpes en el circuito ruteado | 1 082 000 golpes sobre los 1082 flip-flops: ninguna trama alterada |
 | Pulsos en el circuito ruteado | 1 785 400 pulsos sobre 8927 compuertas: 245 (0,01 %) alteran una trama, y el chip avisa de todos. Solo 3 compuertas pueden hacerlo: el último voto de cada uno de los tres pines. En la v5.2 eran 14, y avisaba de 455 de 1182 |
 | Árbol de reloj, circuito ruteado | 312 000 flancos de más o de menos en 156 amplificadores del reloj: ninguna trama alterada. En la v5.2: 0,41 % |
-| Formal, sin límite de ciclos | Cualquier rama o muestreador perdido, aunque le diga una cosa distinta a cada lector y los pines cambien en el flanco; cualquier columna de la memoria perdida; reparación en un ciclo; arranque limpio desde cualquier estado de encendido, con una parte ya perdida; cadena de transmisión. En el circuito ruteado, cualquiera de las 20 partes con su reloj |
+| Formal, sin límite de ciclos | Cualquier rama o muestreador perdido, aunque le diga una cosa distinta a cada lector y los pines cambien en el flanco; cualquier columna de la memoria perdida; reparación en un ciclo; arranque limpio desde cualquier estado de encendido, con una parte ya perdida; cadena de transmisión. En el circuito ruteado, cualquiera de las 20 partes con su reloj, [aunque cada parte lea los pines a su manera](gen/pins_apart.py) |
 | Calidad de las pruebas | 26 errores a propósito, 26 detectados |
 | Setup a 50 MHz | +1,63 ns en el peor caso (ss, 100 °C, 1,60 V), +8,96 ns en el nominal |
 | DRC / LVS / antenas | 0 / 0 / 0 |
@@ -72,6 +72,7 @@ python examples/published/published.py      # los cinco chips de la tabla
 python watchdog/run_wdt.py --mutants        # el watchdog: pruebas, demostraciones y 14 errores a propósito
 python sim/run_v53.py                       # RadLink-130; también con --gates y --mutants
 python gen/run_formal.py --only v53
+python gen/pins_apart.py radlink            # su circuito ruteado, con pines que cada parte lee a su manera
 ```
 
 El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, en unos 30 minutos, con una copia fija de este repositorio, la rama `lanecheck-2.0`. Los layouts salen de LibreLane 3.0.19: `python pnr/run_v53.py` y `python watchdog/pnr/run_wdt.py`, o la acción `layout` de este repositorio, en una máquina limpia. Al repetirlos sale el mismo layout, byte por byte: el de la v5.3, tres veces, y el del watchdog, en tres versiones de Ubuntu, con Intel y AMD, y en Colab.
@@ -93,9 +94,10 @@ El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, 
 - El pin de reloj alimenta de forma directa los 20 árboles. Necesita una fuente fuerte, como una `clkbuf_16`: son 0,45 pF.
 - Las autopruebas (comandos SPI `0x0C` y `0x0D`) gastan la protección a propósito, y las demostraciones las dejan afuera. No usarlas en medio de una trama.
 - Dos partes golpeadas en el mismo momento pueden vencer a cualquier voto por mayoría.
-- Las demostraciones suponen que las partes sanas cumplen sus tiempos y que un registro que lee una señal en movimiento se decide antes del flanco siguiente.
+- Las demostraciones suponen que las partes sanas cumplen sus tiempos y que un registro que lee una señal en movimiento se decide antes del flanco siguiente. Los primeros registros de los pines tienen 13,7 ns para eso en la esquina más lenta, 98 veces su constante de tiempo ([márgenes](pnr/resultados/README.md#márgenes)).
+- Es un bloque sin pads. El chip lee sus propios pines, así que no ve un pulso en un pad de salida, salvo que el pad le devuelva el valor.
 - El layout cumple sus tiempos y pasa DRC y LVS, pero quedan 1854 pines con transición lenta en el peor caso. Hay que resolverlo antes de fabricarlo.
-- No se estudiaron latch-up ni dosis total.
+- No se estudiaron latch-up ni dosis total. El layout no tiene anillos de guarda, solo las tomas de pozo habituales.
 - Triplicar es caro: el watchdog ocupa 5 veces el área de celdas de una sola rama.
 
 ## Créditos

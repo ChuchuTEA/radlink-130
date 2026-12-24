@@ -29,8 +29,7 @@ jobs:
           set -o pipefail; LIB=$(find -L ~/.ciel -name sg13cmos5l_stdcell_typ_1p20V_25C.lib -print -quit)
           python3 /tmp/lanecheck.py runs/wokwi/final/nl/*.nl.v --liberty "$LIB" --top tt_um_chuchutea_lost_lane \
             --reset rst_n=0 --part 'u_(smp_[abc])\b' --part 'u_(single|smp_single)\b' --tie 'ui_in[5]=0' --tie 'ui_in[6]=0' --tie 'ui_in[7]=0' \
-            --must 'uo_out[0],uo_out[1],uo_out[2]' --attack --json lanecheck.json | tee lanecheck.txt || true     # its exit code also counts the clock cells that the parts share
-          python3 -c "import json; assert all(p['verdict'] == 'PASS' for p in json.load(open('lanecheck.json'))['parts'])"
+            --must 'uo_out[0],uo_out[1],uo_out[2]' --attack --json lanecheck.json | tee lanecheck.txt             # it fails if the parts share a clock cell
       - uses: actions/upload-artifact@v7
         if: always()
         with:

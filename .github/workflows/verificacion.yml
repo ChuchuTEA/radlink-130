@@ -14,6 +14,12 @@ jobs:
         run: python3 sim/run_v53.py --gates
       - name: Verificacion formal de la v5.3, y la v5.2 como control
         run: python3 gen/run_formal.py --only v53
+      - name: Las 20 partes y las 6 del watchdog en los circuitos ruteados, con pines que cada parte lee a su manera
+        run: python3 gen/pins_apart.py radlink && python3 gen/pins_apart.py watchdog
+      - name: Los dos controles de esa demostracion tienen que fallar
+        run: |
+          python3 gen/pins_apart.py v5.2 | tee v52.txt; test "$(grep -c FAIL v52.txt)" = 3
+          python3 gen/pins_apart.py radlink --only smp_a --same-third | tee ctl.txt; test "$(grep -c FAIL ctl.txt)" = 1
   bloques:
     runs-on: ubuntu-26.04
     steps:

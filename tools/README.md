@@ -65,12 +65,14 @@ On the final netlist of the [watchdog](../watchdog) you can check it without tru
 
 ## Limits
 
-It refuses what it cannot model: several clocks, clock gating, latches, inout or tri-state pins, floating nets, combinational loops, assumptions that contradict the circuit. It also refuses old versions of Yosys (0.38, for example), which read wrong some cells with a set and a reset.
+It refuses what it cannot model: several clocks, clock gating, latches, inout or tri-state pins, floating nets, combinational loops, assumptions that contradict the circuit, and closed blocks such as an SRAM, because it cannot look inside. It also refuses old versions of Yosys (0.38, for example), which read wrong some cells with a set and a reset.
+
+**Memories without a reset are the limit that you will meet first.** A register that the reset does not load starts with a different value in each lane, and until somebody writes it the lanes disagree. The register file and the memory of most processors are like that. The answer is then `NOT PROVEN`, which is right and does not help. In [`examples/riscv`](../examples/riscv/riscv.py) it happens with 12 of the 16 bytes of the data memory. It would take an assumption about the program, such as that it never reads what it did not write, and that is not done.
 
 Its answer rests on four things:
 
 - The healthy parts of the chip meet their timing, and a healthy register that samples a moving signal settles before the next edge.
-- The input pins have the same value for everybody at each clock edge.
+- The input pins have the same value for everybody at each clock edge. For the two chips of this repository [`gen/pins_apart.py`](../gen/pins_apart.py) repeats the proof without this one: each part that reads a pin gets its own copy, with any value in every cycle. RadLink-130 v5.3 and the watchdog pass, and v5.2 fails, as it should.
 - Each cell is built like its function in the Liberty file. A voter written there as three ANDs and an OR holds its output with two equal inputs. Set and reset active together do what that file says.
 - One part fails at a time.
 

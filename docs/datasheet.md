@@ -69,6 +69,15 @@ No cuenta los bytes perdidos por desborde, que se avisan en `0x0E`, ni las trama
 | 49 | 1 Mbit/s |
 | 255 | 195 kbit/s |
 
+## Consumo y entradas asíncronas
+
+| | Valor calculado |
+|---|---|
+| Consumo a 50 MHz, 25 °C, 1,80 V | 4,95 mW al transmitir, 4,92 mW en espera; el reloj se lleva 2,1. Sale de simular el circuito ruteado, sin retardos: no cuenta los pulsos espurios |
+| Un pin que cambia justo en el flanco | El primer registro tiene 13,7 ns para decidirse en la esquina más lenta, 98 veces su constante de tiempo (139 ps). Con los cinco pines cambiando 5 millones de veces por segundo, una falla cada 10³⁷ s |
+
+Son simulaciones: no hay chip para medir. Cómo se hicieron está en [`pnr/margins`](../pnr/margins/margins.py).
+
 ## Diferencias con la v5.2
 
 Con el chip sano y sin errores en la memoria, la salida es la misma ciclo por ciclo; el contador de golpes cambia dos ciclos más tarde. El scrubber tarda 3 ciclos por palabra en vez de 1, así que los avisos de errores en la memoria llegan hasta 48 ciclos más tarde. `0x06` responde `0x53`.
@@ -80,5 +89,6 @@ Con el chip sano y sin errores en la memoria, la salida es la misma ciclo por ci
 - El codificador convolucional no vuelve a cero entre tramas, como pide un enlace continuo.
 - Se puede perder cualquiera de sus 20 partes (una rama, un muestreador de los pines o una columna de la memoria), con su árbol de reloj, sin que cambie lo que se transmite. Está demostrado sin límite de ciclos sobre el circuito ruteado, una parte a la vez y sin usar las autopruebas.
 - **Las autopruebas gastan la protección a propósito.** `0x0C` deja una palabra con un bit cambiado durante 48 ciclos, y `0x0D` separa una rama. Si en ese rato hay otra falla, o si ya había una parte dañada, la trama puede salir mal. Usarlas sin una trama en curso, y no usarlas si el chip viene dando avisos.
+- **Es un bloque, sin pads.** El chip lee `tx_valid`, `tx_c1` y `tx_c2` en el pin del bloque. En un chip fabricado, el pad tiene su propio amplificador, y un pulso ahí no se ve ni se cuenta en `READ_FRAMES`. Para conservar el aviso, la lectura tiene que volver desde el pad.
 - Todas las partes comparten el pin de reloj y su cable, la alimentación y el voto final de cada pin de salida. Un pulso en ese voto puede cambiar un símbolo mientras dura; el chip lo ve y lo cuenta en `READ_FRAMES`.
-- Dos partes golpeadas en el mismo momento pueden vencer al voto. No se estudiaron latch-up ni dosis total.
+- Dos partes golpeadas en el mismo momento pueden vencer al voto. No se estudiaron latch-up ni dosis total. El layout no tiene anillos de guarda, solo las tomas de pozo habituales.

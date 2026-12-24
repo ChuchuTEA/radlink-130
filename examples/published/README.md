@@ -44,4 +44,4 @@ We searched the published netlists of Tiny Tapeout, Open MPW, the SSCS Chipathon
 
 So copies were missing in six, and four of those six went to a fabrication run: the two ALUs, the SPI voter and the Space Controller. In the other seven every copy is there. It is not a sample of anything: somebody who triplicates and publishes is already careful.
 
-The designs are the property of their authors. Each folder holds the files as they were published, with their licence, and `published.py` has the address and the commit. `lib/` has the functions of the cells, taken from the Liberty files of the open PDKs.
+The designs are the property of their authors. Each folder holds the files as they were published, with their licence, and `published.py` has the address and the commit. `lib/` has the functions of the cells, taken from the Liberty files of the open PDKs. The one of SKY130 also has the cells of the netlists of this repository, so [`gen/pins_apart.py`](../../gen/pins_apart.py) runs without the PDK.

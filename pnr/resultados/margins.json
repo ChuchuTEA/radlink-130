@@ -1,0 +1,112 @@
+{
+ "v5.1": {
+  "power": {
+   "wait_mW": 3.39,
+   "clock_mW": 1.33,
+   "send_mW": 3.58
+  }
+ },
+ "v5.2": {
+  "power": {
+   "wait_mW": 4.87,
+   "clock_mW": 1.84,
+   "send_mW": 5.01
+  }
+ },
+ "v5.2_librelane": {
+  "power": {
+   "wait_mW": 5.43,
+   "clock_mW": 2.01,
+   "send_mW": 5.55
+  }
+ },
+ "v5.3": {
+  "tables": {
+   "nets": 10163,
+   "largest_load_pF": 0.4442,
+   "closest_to_its_end": 0.3929,
+   "nets_outside": 0,
+   "slowest_edge_ns": 1.99,
+   "pins_over_0.75_ns": 1854,
+   "in_nets": 343,
+   "pins_over_1.5_ns": 53,
+   "in_those_nets": 11,
+   "slowest_edge_in_the_tables_ns": 5.0
+  },
+  "coupling": {
+   "all_the_neighbours": {
+    "ss_100C_1v60 max": {
+     "setup_ns": -1.8442,
+     "hold_ns": 0.0711
+    },
+    "tt_025C_1v80 nom": {
+     "setup_ns": 7.5987,
+     "hold_ns": -0.1487
+    },
+    "ff_n40C_1v95 min": {
+     "setup_ns": 10.8199,
+     "hold_ns": -0.1956
+    },
+    "ff_n40C_1v95 max": {
+     "setup_ns": 10.3848,
+     "hold_ns": -0.1831
+    }
+   },
+   "setup_ns_with_quiet_neighbours": 1.5076,
+   "hold_ns_with_quiet_neighbours": 0.1915,
+   "share_with_which_setup_still_holds": 0.5859,
+   "share_with_which_hold_still_holds": 0.5391,
+   "share_of_wire_capacitance_to_neighbours": 0.5289
+  },
+  "clocks": {
+   "percent_with_the_reserve_untouched": {
+    "ss_100C_1v60 max": 40,
+    "tt_025C_1v80 nom": 30,
+    "ff_n40C_1v95 min": 19,
+    "ff_n40C_1v95 max": 21
+   },
+   "percent_using_the_reserve_of_0.25_ns": {
+    "ss_100C_1v60 max": 47,
+    "tt_025C_1v80 nom": 43,
+    "ff_n40C_1v95 min": 40,
+    "ff_n40C_1v95 max": 39
+   },
+   "hold_ns": {
+    "ss_100C_1v60 max": 1.236,
+    "tt_025C_1v80 nom": 0.4748,
+    "ff_n40C_1v95 min": 0.1815,
+    "ff_n40C_1v95 max": 0.2464
+   }
+  },
+  "power": {
+   "wait_mW": 4.92,
+   "clock_mW": 2.1,
+   "send_mW": 4.95
+  },
+  "trunk": {
+   "first_gates": 20,
+   "capacitance_fF": 407.6118,
+   "to_neighbours_fF": 192.3706,
+   "largest_bump_V": 0.7903,
+   "largest_bump_after_the_first_gate_V": 0.0011
+  },
+  "flipflop": {
+   "ss_100C_1v60": {
+    "tau_ps": 139.2016,
+    "time_to_decide_ns": 13.6744,
+    "log10_of_the_seconds_between_failures": 37.0888
+   },
+   "tt_025C_1v80": {
+    "tau_ps": 45.0004,
+    "time_to_decide_ns": 16.9583,
+    "log10_of_the_seconds_between_failures": 158.0893
+   }
+  },
+  "wires": {
+   "nets": 4809,
+   "median_fF": 2.0053,
+   "over_10_fF": 0.1152,
+   "over_20_fF": 0.0526
+  }
+ }
+}
