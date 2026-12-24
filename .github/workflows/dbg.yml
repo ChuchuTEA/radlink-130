@@ -4,7 +4,8 @@ permissions: { contents: read }
 jobs:
   dbg:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+    strategy: { fail-fast: false, matrix: { chip: [wdt, v53] } }
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -21,20 +22,21 @@ jobs:
           ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/librelane/librelane/pdk_hashes.yaml)"
       - name: Up to the placement
         run: |
-          lscpu | grep -E "Model name|^CPU\(s\)"; mkdir -p /tmp/r
-          one() { n=$1; shift; echo "=== $n: $*"; env "$@" ~/venv/bin/python - "$n" > /tmp/r/$n.log 2>&1 <<'PY' || tail -30 /tmp/r/$n.log
-          import sys; sys.path.insert(0, "watchdog/pnr")
+          gcc --version | head -1; ldd --version | head -1; lscpu | grep "Model name"
+          ~/venv/bin/python - > /tmp/log 2>&1 <<'PY' || tail -30 /tmp/log
+          import sys; sys.path[:0] = ["watchdog/pnr", "pnr"]
           from run_wdt import wdt
-          try: wdt("/tmp/w/" + sys.argv[1], to="Custom.PlaceParts")
+          from run_v53 import v53
+          try: dict(wdt=wdt, v53=v53)["${{ matrix.chip }}"]("/tmp/w", to="Custom.PlaceParts")
           except Exception as e: print(e)
           PY
-          (cd /tmp/w/$n/runs/wdt && md5sum 06*/*.nl.v 25*/wdt_top.nl.v 28*/place.in 28*/place.out && cp 06*/wdt_top.nl.v /tmp/r/$n.syn.v && cp 28*/place.in /tmp/r/$n.place.in && cp 28*/place.out /tmp/r/$n.place.out && grep mm 28*/*.log); }
-          one c4 A=1
-          one c2 A=1 taskset -c 0,1
-          one c1 A=1 taskset -c 0
-          one y1 YOSYS_MAX_THREADS=1
-          one y2 YOSYS_MAX_THREADS=2
-          one y3 YOSYS_MAX_THREADS=3
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: dbg, path: /tmp/r }
+          cd /tmp/w/runs/*; md5sum 06*/*.nl.v *placeparts/place.*; grep mm *placeparts/*.log; cp *placeparts/place.* /tmp/w/; cp $GITHUB_WORKSPACE/pnr/local/place_parts.c /tmp/w/
+          echo BEGIN64; xz -9e < /tmp/w/place.in | base64 -w 150; echo END64
+      - name: The placer alone, with several compilers and libraries
+        run: |
+          cd /tmp/w
+          t() { echo "== $*"; }
+          gcc -O3 -ffast-math -o a place_parts.c -lm && t host fast && ./a place.in a.out 600 && md5sum a.out
+          gcc -O2 -o b place_parts.c -lm && t host strict && ./b place.in b.out 600 && md5sum b.out
+          docker run --rm -v /tmp/w:/w ubuntu:24.04 bash -c "apt-get update -qq > /dev/null; apt-get install -y -qq gcc libc6-dev > /dev/null 2>&1; cd /w; gcc --version | head -1; ldd --version | head -1; gcc -O3 -ffast-math -o c place_parts.c -lm && ./c place.in c.out 600 && md5sum c.out; ./a place.in d.out 600 && md5sum d.out; gcc -O2 -o e place_parts.c -lm && ./e place.in e.out 600 && md5sum e.out"
+          t c on the host; ./c place.in f.out 600; md5sum f.out
