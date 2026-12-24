@@ -51,7 +51,7 @@ El reloj era el punto débil más grande que quedaba: un solo árbol para todo e
 - **Watchdog:** la misma arquitectura, con seis partes y seis árboles. Un programa que no comparte nada con la herramienta (`notebook/second_opinion.py`) hizo fallar sus 1031 celdas, también las del reloj, y hacen daño las seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió de los de un chip sano.
 - **`pnr/parts_flow.py`:** el flujo por partes para LibreLane, con una caja y un árbol por parte. Los dos layouts que se publican salen de ahí, en una máquina limpia de GitHub (acción `layout`). Al repetirlos salen iguales, byte por byte, también en otras máquinas y en Colab. Para eso, el programa que ubica las celdas se compila siempre para el mismo procesador (`-march=x86-64-v3`): antes, el layout cambiaba con el compilador.
 - **`fab/`:** proyecto de banco para Tiny Tapeout, con interruptores que rompen una rama o le paran el reloj. Su herramienta pública cierra el layout en el proceso de IHP y pasa sus controles (`.github/workflows/tt.yml`). No se encargó nada.
-- Cuaderno del concurso e informe rehechos. El cuaderno usa una copia fija del repositorio, la etiqueta `lanecheck-1.0`.
+- Cuaderno del concurso e informe rehechos. El cuaderno usa una copia fija del repositorio, la etiqueta `lanecheck-2.0`.
 
 ## v5.2 — 20 dic 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
