@@ -1,10 +1,10 @@
 /* RadLink-130 with an STM32H743, with the HAL of ST and without an operating system: a NUCLEO-H743ZI2 board, and SPI1 in its Arduino connector.
  *
  *     PA5 spi_sck (D13)     PA6 spi_miso (D12)     PB5 spi_mosi (D11)     PD14 spi_cs_n (D10)
- *     PD15 tx_en (D9)       PF3 rst_n (D8)         PG12 tx_busy (D7)
+ *     PD15 tx_en (D9)       PF3 rst_n (D8)
  *
  * The frames go in with radlink_begin and radlink_poll, so the main loop never waits for the chip. The LEDs say how it goes: the green one changes with each frame that
- * went in, the yellow one is on if the chip has counted hits, and the red one if there was an error.
+ * went in, the yellow one is on if the chip has counted hits or its self-test failed, and the red one if there was an error.
  * It compiles in each change of the repository. It has not run next to a chip, because there is no chip yet: against the circuit, the driver is tested in test/.
  */
 #include <string.h>
@@ -49,12 +49,6 @@ static void reset(void *ctx, bool on)
     HAL_GPIO_WritePin(GPIOF, GPIO_PIN_3, on ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
-static bool tx_busy(void *ctx)
-{
-    (void)ctx;
-    return HAL_GPIO_ReadPin(GPIOG, GPIO_PIN_12) == GPIO_PIN_SET;
-}
-
 /* ---- The board ---- */
 void SysTick_Handler(void)
 {
@@ -76,15 +70,12 @@ static void board_init(void)
     __HAL_RCC_GPIOD_CLK_ENABLE();
     __HAL_RCC_GPIOE_CLK_ENABLE();
     __HAL_RCC_GPIOF_CLK_ENABLE();
-    __HAL_RCC_GPIOG_CLK_ENABLE();
 
     output(GPIOD, GPIO_PIN_14, GPIO_PIN_SET);                                         /* spi_cs_n */
     output(GPIOD, GPIO_PIN_15, GPIO_PIN_RESET);                                       /* tx_en */
     output(GPIOF, GPIO_PIN_3, GPIO_PIN_RESET);                                        /* rst_n */
     output(GPIOB, GPIO_PIN_0 | GPIO_PIN_14, GPIO_PIN_RESET);                          /* green and red */
     output(GPIOE, GPIO_PIN_1, GPIO_PIN_RESET);                                        /* yellow */
-    GPIO_InitTypeDef g = {.Pin = GPIO_PIN_12, .Mode = GPIO_MODE_INPUT, .Pull = GPIO_NOPULL};
-    HAL_GPIO_Init(GPIOG, &g);
 
     /* After the reset, the SPI waits for a PLL that nobody turned on: it takes the internal oscillator instead */
     RCC_PeriphCLKInitTypeDef c = {0};
@@ -93,7 +84,7 @@ static void board_init(void)
     c.Spi123ClockSelection = RCC_SPI123CLKSOURCE_CLKP;
     HAL_RCCEx_PeriphCLKConfig(&c);
     __HAL_RCC_SPI1_CLK_ENABLE();
-    g = (GPIO_InitTypeDef){.Pin = GPIO_PIN_5 | GPIO_PIN_6, .Mode = GPIO_MODE_AF_PP, .Pull = GPIO_NOPULL, .Speed = GPIO_SPEED_FREQ_MEDIUM, .Alternate = GPIO_AF5_SPI1};
+    GPIO_InitTypeDef g = {.Pin = GPIO_PIN_5 | GPIO_PIN_6, .Mode = GPIO_MODE_AF_PP, .Pull = GPIO_NOPULL, .Speed = GPIO_SPEED_FREQ_MEDIUM, .Alternate = GPIO_AF5_SPI1};
     HAL_GPIO_Init(GPIOA, &g);
     g.Pin = GPIO_PIN_5;
     HAL_GPIO_Init(GPIOB, &g);
@@ -122,8 +113,7 @@ static void board_init(void)
 
 static radlink_err_t start(void)
 {
-    const radlink_hal_t hal = {.transfer = transfer, .delay_us = delay_us, .tx_enable = tx_enable, .reset = reset, .tx_busy = tx_busy,
-                               .clk_hz = CLOCK_OF_THE_CHIP, .sck_hz = SPI_CLOCK};
+    const radlink_hal_t hal = {.transfer = transfer, .delay_us = delay_us, .tx_enable = tx_enable, .reset = reset, .clk_hz = CLOCK_OF_THE_CHIP, .sck_hz = SPI_CLOCK};
     const radlink_err_t e = radlink_init(&radio, &hal, RATE);
     return e != RADLINK_OK ? e : radlink_self_test(&radio);
 }
@@ -131,14 +121,16 @@ static radlink_err_t start(void)
 int main(void)
 {
     static uint8_t frame[64]; /* it has to stay in its place while the frame goes in */
-    uint32_t       count = 0, next_frame = 0, next_look = 0;
-    bool           ready = false, loading = false;
+    uint32_t       count = 0, next_frame = 0, next_look = 0, since = 0;
+    bool           ready = false, loading = false, limping = false;
     board_init();
     for (;;) {
         const uint32_t now = HAL_GetTick();
         radlink_err_t  e = RADLINK_OK;
         if (!ready) {
             e = start();
+            limping = e == RADLINK_E_SELF_TEST; /* it may have lost a part. That is a warning, not a reason to stay silent: it still transmits */
+            e = limping ? RADLINK_OK : e;
             ready = e == RADLINK_OK;
             loading = false;
         } else if (loading) {
@@ -146,6 +138,8 @@ int main(void)
             loading = e == RADLINK_BUSY;
             if (e == RADLINK_OK)
                 HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_0);
+            if (loading && now - since > 10u) /* the driver has no clock. This frame should take less than one millisecond */
+                e = RADLINK_E_TIMEOUT;
         } else if ((int32_t)(now - next_frame) >= 0) { /* ten frames per second */
             next_frame = now + 100u;
             memcpy(frame, &count, sizeof count);
@@ -153,17 +147,18 @@ int main(void)
             count++;
             e = radlink_begin(&radio, frame, sizeof frame);
             loading = e == RADLINK_OK;
+            since = now;
         } else if ((int32_t)(now - next_look) >= 0) {
             radlink_health_t h;
             next_look = now + 1000u;
             e = radlink_health(&radio, &h);
-            HAL_GPIO_WritePin(GPIOE, GPIO_PIN_1, h.hits ? GPIO_PIN_SET : GPIO_PIN_RESET);
+            HAL_GPIO_WritePin(GPIOE, GPIO_PIN_1, h.hits || limping ? GPIO_PIN_SET : GPIO_PIN_RESET);
         }
         if (e != RADLINK_OK && e != RADLINK_BUSY) {
             HAL_GPIO_WritePin(GPIOB, GPIO_PIN_14, GPIO_PIN_SET);
-            if (e == RADLINK_E_RESET || e == RADLINK_E_NO_CHIP)
+            if (e == RADLINK_E_RESET || e == RADLINK_E_NO_CHIP || e == RADLINK_E_TIMEOUT)
                 ready = false;
         }
-        /* The rest of the program goes here, but not for long while a frame goes in: with its memory full, the chip has data for 128 microseconds at this rate */
+        /* The rest of the program goes here, but while a frame goes in it cannot take more than 48 microseconds: what six bytes take to go out at this rate */
     }
 }

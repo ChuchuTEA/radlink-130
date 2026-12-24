@@ -11,12 +11,13 @@ module chip;
     gates dut (.clk(clk), .rst_n(rst_n), .tx_en(tx_en), .spi_cs_n(cs_n), .spi_sck(sck), .spi_mosi(mosi), .spi_miso(miso),
                .tx_valid(tx_valid), .tx_c1(tx_c1), .tx_c2(tx_c2), .tx_busy(tx_busy), .seu_detected(seu), .mbu_detected(mbu));
 
-    integer symbols, cycle = 0, r, n, i;
-    reg [7:0] op, answer;
+    integer symbols, sent = 0, cycle = 0, r, n, i;
+    reg [7:0] op, got;
+    integer answer;
     reg [8*200-1:0] file;
     always @(posedge clk) begin
         cycle = cycle + 1;
-        if (tx_valid === 1'b1) $fwrite(symbols, "%0d\n", cycle * 4 + {tx_c1, tx_c2});
+        if (tx_valid === 1'b1) begin $fwrite(symbols, "%0d\n", cycle * 4 + {tx_c1, tx_c2}); sent = sent + 1; end
     end
 
     initial begin
@@ -34,10 +35,12 @@ module chip;
                 "r": begin rst_n = n[0]; if (!n[0]) $fwrite(symbols, "-1\n"); end
                 "w": #(n);
                 "b": answer = tx_busy;
+                "n": answer = sent;
                 "x": for (i = 7; i >= 0; i = i - 1) begin
                     mosi = n[i];
-                    #(half) answer[i] = miso; sck = 1;
+                    #(half) got[i] = miso; sck = 1;
                     #(half) sck = 0;
+                    answer = got;
                 end
                 default: $finish;
             endcase

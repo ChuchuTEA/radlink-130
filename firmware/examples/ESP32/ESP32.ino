@@ -6,11 +6,13 @@
 #include <SPI.h>
 #include <radlink.h>
 
-/* Any free pin will do. In the first ESP32, 6 to 11 belong to its own memory */
+/* Any free pin will do, but some belong to the memory of the ESP32 itself, and they are not the same in each model */
 #if CONFIG_IDF_TARGET_ESP32
-const int SCK_PIN = 18, MISO_PIN = 19, MOSI_PIN = 23, CS_PIN = 5, TX_EN_PIN = 21, RST_N_PIN = 22, TX_BUSY_PIN = 4;
+const int SCK_PIN = 18, MISO_PIN = 19, MOSI_PIN = 23, CS_PIN = 5, TX_EN_PIN = 21, RST_N_PIN = 22;
+#elif CONFIG_IDF_TARGET_ESP32S3
+const int SCK_PIN = 12, MISO_PIN = 13, MOSI_PIN = 11, CS_PIN = 10, TX_EN_PIN = 9, RST_N_PIN = 8;
 #else
-const int SCK_PIN = 12, MISO_PIN = 13, MOSI_PIN = 11, CS_PIN = 10, TX_EN_PIN = 9, RST_N_PIN = 8, TX_BUSY_PIN = 7;
+#error "Write here six free pins of this model"
 #endif
 
 const uint32_t CLOCK_OF_THE_CHIP = 50000000; /* the oscillator at its clk pin */
@@ -29,7 +31,6 @@ static void transfer(void *, const uint8_t *tx, uint8_t *rx, size_t n)
 static void wait_us(void *, uint32_t us) { delayMicroseconds(us); }
 static void tx_enable(void *, bool on) { digitalWrite(TX_EN_PIN, on); }
 static void reset(void *, bool on) { digitalWrite(RST_N_PIN, !on); }
-static bool tx_busy(void *) { return digitalRead(TX_BUSY_PIN); }
 
 static radlink_err_t start()
 {
@@ -38,21 +39,26 @@ static radlink_err_t start()
     hal.delay_us = wait_us;
     hal.tx_enable = tx_enable;
     hal.reset = reset;
-    hal.tx_busy = tx_busy;
     hal.clk_hz = CLOCK_OF_THE_CHIP;
     hal.sck_hz = SPI_CLOCK;
     radlink_err_t e = radlink_init(&radio, &hal, RATE);
-    return e ? e : radlink_self_test(&radio);
+    if (e != RADLINK_OK)
+        return e;
+    e = radlink_self_test(&radio);
+    if (e != RADLINK_E_SELF_TEST)
+        return e;
+    Serial.println("RadLink-130: the self-test failed. It may have lost a part, and it still transmits"); /* a warning, not a reason to stay silent */
+    return RADLINK_OK;
 }
 
 void setup()
 {
     Serial.begin(115200);
-    digitalWrite(CS_PIN, HIGH); /* before it is an output: the chip must not see a transaction that is not there */
+    digitalWrite(CS_PIN, HIGH); /* before it is an output, so that the chip does not see a transaction that is not there */
     pinMode(CS_PIN, OUTPUT);
+    digitalWrite(CS_PIN, HIGH); /* and after, because some versions of the Arduino core forget the first one */
     pinMode(TX_EN_PIN, OUTPUT);
     pinMode(RST_N_PIN, OUTPUT);
-    pinMode(TX_BUSY_PIN, INPUT);
     SPI.begin(SCK_PIN, MISO_PIN, MOSI_PIN);
     SPI.beginTransaction(SPISettings(SPI_CLOCK, MSBFIRST, SPI_MODE0)); /* nothing else hangs from this SPI: spi_miso is never released */
 }

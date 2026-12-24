@@ -5,7 +5,7 @@
 
 struct Chip {
     cxxrtl_design::p_radlink__soc__v53__top pins;
-    long long now = 0, next = 10000, period = 20000, half = 125000, cycle = 0, wrong = -1, bits = 0;
+    long long now = 0, next = 10000, period = 20000, half = 125000, cycle = 0, wrong = -1, bits = 0, answers_wrong = -1, answers = 0;
     std::vector<long long> symbols;                  // cycle * 4 + c1 * 2 + c2, or -1 for a reset
 };
 
@@ -25,6 +25,14 @@ template <class Pin> static void set(Chip *c, Pin &pin, bool level)
 {
     pin.template set<bool>(level);
     c->pins.step();
+}
+
+// Two wrong bits in one word of the memory: the code cannot repair it
+static void spoil(Chip *c, unsigned word)
+{
+    auto &a = c->pins.p_u__mem_2e_gen__col_5b_0_5d__2e_u__col_2e_mem, &b = c->pins.p_u__mem_2e_gen__col_5b_5_5d__2e_u__col_2e_mem;
+    for (auto *m : {&a, &b})
+        m->next.template set<uint32_t>(m->curr.template get<uint32_t>() ^ 1u << (word & 15)), m->curr = m->next;
 }
 
 extern "C" {
@@ -52,13 +60,16 @@ long chip_order(Chip *c, char op, long n)
     case 'r': set(c, p.p_rst__n, n); if (!n) c->symbols.push_back(-1); break;
     case 'w': until(c, c->now + n * 1000LL); break;  // nanoseconds
     case 't': until(c, c->now + n); break;
-    case 'f': c->wrong = n; c->bits = 0; break;      // the bit that arrives wrong, counted from here
+    case 'n': answer = (long)c->symbols.size(); break;
+    case 'f': answer = (long)c->bits; c->wrong = n; c->bits = 0; break;            // the bit that arrives wrong, counted from here
+    case 'g': answer = (long)c->answers; c->answers_wrong = n; c->answers = 0; break; // the bit that comes back wrong
+    case 'u': spoil(c, p.p_gen__tmr_2e_u__lane__b_2e_u__fifo_2e_rd__ptr.get<uint32_t>() + n); break; // the word that goes out n places later
     case 'b': answer = p.p_tx__busy.get<bool>(); break;
     case 'x':                                        // a byte
         for (int i = 7; i >= 0; i--) {
             set(c, p.p_spi__mosi, (n >> i & 1) ^ (c->bits++ == c->wrong));
             until(c, c->now + c->half);
-            answer = answer << 1 | p.p_spi__miso.get<bool>();
+            answer = answer << 1 | (p.p_spi__miso.get<bool>() ^ (c->answers++ == c->answers_wrong));
             set(c, p.p_spi__sck, true);
             until(c, c->now + c->half);
             set(c, p.p_spi__sck, false);

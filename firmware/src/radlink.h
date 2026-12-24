@@ -3,9 +3,9 @@
  * C99, without global variables or dynamic memory. It does not know which microcontroller it runs on: the program gives it the functions
  * of radlink_hal_t. One radlink_t for each chip. It is not reentrant: with an operating system, use it from one task or behind a mutex.
  *
- *     static radlink_t link;
- *     radlink_init(&link, &hal, 1000000);           1 Mbit/s of data
- *     radlink_send(&link, frame, sizeof frame);     the chip adds the sync word, the CRC, the scrambler and the convolutional code
+ *     static radlink_t radio;
+ *     radlink_init(&radio, &hal, 1000000);           1 Mbit/s of data
+ *     radlink_send(&radio, frame, sizeof frame);     the chip adds the sync word, the CRC, the scrambler and the convolutional code
  *
  * SPDX-License-Identifier: Apache-2.0
  */
@@ -49,26 +49,26 @@ typedef enum {
     RADLINK_BUSY,       /* not an error: the frame is still going in, call radlink_poll again */
     RADLINK_E_ARG,      /* a missing function, no data, or a frame before the last one was in */
     RADLINK_E_SCK,      /* the SPI is too fast: at most a twelfth of the clock of the chip */
-    RADLINK_E_RATE,     /* faster than half of the SPI, or a divider that the chip does not have */
-    RADLINK_E_NO_CHIP,  /* nobody answers, or it is not a v5.3 */
-    RADLINK_E_RESET,    /* the chip was reset by somebody and lost its settings: radlink_init again */
-    RADLINK_E_SPI,      /* the chip did not receive what was sent. That frame goes out without a CRC, so the receiver drops it: send it again */
+    RADLINK_E_RATE,     /* faster than half of the SPI, or slower than the clock of the chip divided by 256 */
+    RADLINK_E_NO_CHIP,  /* nobody answers, or it is not a v5.3. Without its clock the chip does not answer either */
+    RADLINK_E_RESET,    /* the chip was reset by somebody and lost its settings, and the frames that were inside: radlink_init again */
+    RADLINK_E_SPI,      /* the chip did not receive what was sent. The receiver drops that frame: send it again */
     RADLINK_E_CUT,      /* the chip ran out of data in the middle of a frame, and the receiver drops it. The host is slow for this rate */
     RADLINK_E_LOST,     /* bytes that did not fit in the chip, or a frame on top of another one. The receiver drops that frame */
-    RADLINK_E_TIMEOUT,  /* the chip answers but does not transmit: look at tx_en and at the clock */
-    RADLINK_E_SELF_TEST /* a self-test did not give what it had to */
+    RADLINK_E_DAMAGED,  /* a frame went out wrong, and the chip saw it: two wrong bits in a word of its memory, or a pulse at its output */
+    RADLINK_E_TIMEOUT,  /* the chip answers but does not transmit: look at tx_en */
+    RADLINK_E_SELF_TEST /* a self-test did not give what it had to. The chip may have lost a part, and with one part lost it still transmits */
 } radlink_err_t;
 
 /* What the driver needs from the board */
 typedef struct {
     void *ctx; /* the driver gives it back in each call */
     /* One transaction, and it returns when it is over: spi_cs_n low, n bytes in mode 0 with the most significant bit first, spi_cs_n high.
-     * tx and rx never overlap. spi_cs_n has to stay high for three cycles of the clock of the chip before the next one. */
+     * tx and rx never overlap. spi_cs_n has to stay high for three cycles of the clock of the chip before the next one: 60 ns with 50 MHz, but 1.5 us with 2 MHz. */
     void (*transfer)(void *ctx, const uint8_t *tx, uint8_t *rx, size_t n);
     void (*delay_us)(void *ctx, uint32_t us); /* waits at least that long */
     void (*tx_enable)(void *ctx, bool on);    /* tx_en. NULL if the board ties it to 1 */
     void (*reset)(void *ctx, bool on);        /* true: rst_n low. NULL if the board does it alone. The self-test needs it */
-    bool (*tx_busy)(void *ctx);               /* the pin. NULL if it is not connected */
     uint32_t clk_hz;                          /* clock of the chip */
     uint32_t sck_hz;                          /* clock of the SPI */
 } radlink_hal_t;
@@ -91,6 +91,7 @@ typedef struct {
     uint8_t          state, divider;
     uint8_t          unseen;  /* frames since the last look at the counters */
     uint8_t          seen[5]; /* what they said then */
+    int8_t           owed;    /* frames that went in and that the chip has not counted yet */
     uint8_t          bad;     /* bad news that nobody has been told yet */
     radlink_health_t health;
 } radlink_t;
@@ -103,26 +104,30 @@ radlink_err_t radlink_init(radlink_t *r, const radlink_hal_t *hal, uint32_t bits
 uint32_t radlink_rate(const radlink_t *r);
 
 /* A whole frame, of any length from 1 byte. It returns when the last byte is inside the chip, which is up to 18 bytes before it is on the air.
- * An error may belong to this frame or to the ones that were still going out. */
+ * An error may belong to this frame or to the ones that were still going out. RADLINK_OK: so far, so good. Only radlink_flush knows how it ended. */
 radlink_err_t radlink_send(radlink_t *r, const uint8_t *data, size_t len);
 
 /* The same without waiting. After radlink_begin, call radlink_poll until it does not say RADLINK_BUSY. Each call makes eight transactions at most, one of
- * them of 17 bytes, and six more if something went wrong. Do not let more than four bytes go out between two calls. The data has to stay in its
- * place until the end. */
+ * them of 17 bytes, and seven more if something went wrong. Do not let more than two bytes go out between two calls, or six if the SPI is at least four times
+ * as fast as the data. The data has to stay in its place until the end. These functions do not know what time it is: if radlink_poll says RADLINK_BUSY for longer than 64 bytes take to go out, the chip does not
+ * transmit, and radlink_init starts again. */
 radlink_err_t radlink_begin(radlink_t *r, const uint8_t *data, size_t len);
 radlink_err_t radlink_poll(radlink_t *r);
 
-/* Waits until the last symbol is out. RADLINK_OK: every frame since the last error or the last flush went out whole. */
+/* Waits until the last symbol is out, and counts the frames. RADLINK_OK: every frame since the last error or the last flush went out whole. There is one
+ * exception, because the chip does not confirm it: if the order that closes a frame arrived wrong, that frame went out without its CRC. */
 radlink_err_t radlink_flush(radlink_t *r);
 
-/* The counts of the chip, added up. If it does not say RADLINK_OK, the counts are good too: the error is the one of some frame, as in radlink_flush. */
+/* The counts of the chip, added up. If it does not say RADLINK_OK, the counts are good too: the error is the one of some frame, as in radlink_flush.
+ * With RADLINK_E_RESET or RADLINK_E_NO_CHIP they are the ones of the last time. */
 radlink_err_t radlink_health(radlink_t *r, radlink_health_t *health);
 
 /* Breaks one bit of the memory and one register of a lane, and looks if the chip repairs and counts them. The chip has to be idle. It uses
- * the reset, so nothing is transmitted, and it leaves the chip as radlink_init does. The counts start again. */
+ * the reset, so nothing is transmitted, and it leaves the chip as radlink_init does. The counts start again. RADLINK_E_SELF_TEST is a warning and
+ * no reason to stop: a chip that has lost one of its parts fails here, and it transmits as before. */
 radlink_err_t radlink_self_test(radlink_t *r);
 
-/* One command by hand. They return what the chip answers in the second byte. */
+/* One command by hand. The first one returns what the chip answers in the second byte. */
 uint8_t radlink_read(radlink_t *r, uint8_t command);
 void    radlink_command(radlink_t *r, uint8_t command);
 
