@@ -183,7 +183,7 @@ def main():
                 load(change)
                 _, wrong = run(a.first, a.end, tmp, False)
                 missed += not wrong
-                print(f"{'FOUND ' if wrong else 'MISSED'} {name}: wrong answers in {len({l.split()[2] for l in wrong})} circuits", flush=True)
+                print(f"{'FOUND ' if wrong else 'MISSED'} {name}: wrong answers in {len({l.split()[2 if l.startswith("BAD") else 1] for l in wrong})} circuits", flush=True)
             return bool(missed)
         load()
         n, wrong = run(a.first, a.end, tmp)

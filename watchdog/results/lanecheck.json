@@ -62,7 +62,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "part": "b",

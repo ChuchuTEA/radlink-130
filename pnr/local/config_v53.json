@@ -287,9 +287,6 @@
    0.58
   ]
  ],
- "_eco": [
-  "eco_v53_1.txt"
- ],
  "DESIGN_REPAIR_BUFFER_INPUT_PORTS": false,
  "RSZ_DONT_TOUCH_RX": "^(tx_valid|tx_c1|tx_c2|rst_n|tx_en|spi_cs_n|spi_sck|spi_mosi)$",
  "_amplificadores": 1

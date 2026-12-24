@@ -124,7 +124,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.8
+   "seconds": 2.0
   },
   {
    "part": "b",
@@ -230,7 +230,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.3
+   "seconds": 2.1
   },
   {
    "part": "c",
@@ -336,7 +336,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.9
+   "seconds": 3.0
   },
   {
    "part": "col[0]",
@@ -476,7 +476,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.2
+   "seconds": 4.4
   },
   {
    "part": "col[1]",
@@ -616,7 +616,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.5
+   "seconds": 4.1
   },
   {
    "part": "col[2]",
@@ -756,7 +756,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.3
+   "seconds": 3.4
   },
   {
    "part": "col[3]",
@@ -896,7 +896,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.1
+   "seconds": 4.0
   },
   {
    "part": "col[4]",
@@ -1036,7 +1036,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.6
+   "seconds": 4.9
   },
   {
    "part": "col[5]",
@@ -1176,7 +1176,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.0
+   "seconds": 4.0
   },
   {
    "part": "col[6]",
@@ -1316,7 +1316,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.9
+   "seconds": 3.0
   },
   {
    "part": "col[7]",
@@ -1456,7 +1456,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 6.4
+   "seconds": 3.3
   },
   {
    "part": "col[8]",
@@ -1596,7 +1596,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 5.1
+   "seconds": 3.1
   },
   {
    "part": "col[9]",
@@ -1736,7 +1736,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.6
+   "seconds": 2.9
   },
   {
    "part": "col[10]",
@@ -1876,7 +1876,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.7
+   "seconds": 3.6
   },
   {
    "part": "col[11]",
@@ -2016,7 +2016,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.4
+   "seconds": 3.3
   },
   {
    "part": "col[12]",
@@ -2156,7 +2156,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.1
+   "seconds": 3.3
   },
   {
    "part": "col[13]",
@@ -2296,7 +2296,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 3.2
+   "seconds": 3.8
   },
   {
    "part": "smp_a",
@@ -2395,7 +2395,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.4
+   "seconds": 1.1
   },
   {
    "part": "smp_b",
@@ -2494,7 +2494,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 1.8
+   "seconds": 1.2
   },
   {
    "part": "smp_c",
@@ -2593,7 +2593,7 @@
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 2.2
+   "seconds": 1.4
   }
  ],
  "relations": 722,
@@ -2675,5 +2675,6 @@
   }
  },
  "clock_single_points": {},
- "verdict": "PASS"
+ "verdict": "PASS",
+ "says": "any single part can be lost, with any value at any time, clock included, even if it was dead when the power came on. Outside the parts, a pulse in one of 9 cells (output vote and buffers) changes a pin while it lasts, and nothing else"
 }

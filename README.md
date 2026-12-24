@@ -1,44 +1,47 @@
 # RadLink-130
 
-Fault-tolerant chips for small satellites, from Verilog to GDS on the open SKY130 process, and a tool that proves on the final gates that they can lose one third of their logic.
+Fault-tolerant chips for small satellites, from Verilog to GDS on the open SKY130 process, and a tool that proves on the final gates that any part of them can be lost, clock included.
 
 [Español](README.es.md) · [Contest notebook](notebook/lanecheck.ipynb) · [Datasheet](docs/datasheet.md) · [Changelog](CHANGELOG.md)
 
-![Layout of RadLink-130 v5.2](docs/layouts/v5.2.png)
+![Layout of RadLink-130 v5.3](docs/layouts/v5.3.png)
 
-| Part | What it is | Status |
+| | What it is | Status |
 |---|---|---|
-| [RadLink-130 v5.2](docs/datasheet.md) | Telemetry transmitter: SPI in, CCSDS symbols out | Laid out, 0 DRC / 0 LVS |
-| [Watchdog](watchdog/README.md) | Restarts a computer that stops answering | Laid out, every check at 0 |
-| [lanecheck](tools/README.md) | Proves on a netlist that one triplicated lane can be lost | Works on standard-cell netlists with one clock |
+| [RadLink-130 v5.3](docs/datasheet.md) | Telemetry transmitter: SPI in, CCSDS symbols out | Laid out, 0 DRC / 0 LVS |
+| [Watchdog](watchdog/README.md) | Restarts a computer that stops answering | Laid out, 0 DRC / 0 LVS |
+| [lanecheck](tools/README.md) | Proves on a netlist that a whole part of a chip can be lost | Works on standard-cell netlists with one clock |
 
 Not fabricated and not tested under radiation.
 
 ## Is verifying the RTL enough?
 
-A triplicated chip keeps three copies of its logic and votes. Removing redundancy is what synthesis does, so the copies may not survive. This is the same watchdog, synthesised three ways. Every RTL proof passes in the three cases:
+A triplicated chip keeps three copies of its logic and votes. Removing what is repeated is what synthesis does, so the copies may not survive. We looked at 13 open chips that their authors had triplicated and published. In six of them synthesis had merged copies, and four of those six went to a fabrication run. These five [published their gates](examples/published/README.md):
 
-| What synthesis was told | Registers | Gates that did harm on their own in simulation |
-|---|---:|---:|
-| Synthesise each lane on its own | 153 | 0 |
-| Keep only the registers | 153 | 100 of 572 |
-| Nothing | 50 | the chip is no longer triplicated |
+| Published chip | Copies left in the gates | One wrong bit, in the Verilog | The same bit, in the gates |
+|---|---|---|---|
+| TMR + SECDED ALU | 1 of 3 ALUs | 0 + 42 = 42, and it warns | 0 + 42 = 43, no warning |
+| Mechanical fault detector | 127 of 381 flip-flops | nothing | the whole chip restarts |
+| TMR SPI voter | 8 of 24 flip-flops | corrected | wrong until somebody restarts it |
+| Sun tracker | 32 of 96 flip-flops | right angle, and it warns | wrong angle, valid checksum |
+| Space Controller | 1,099 of 1,101. The one that reads the serial pin is alone | nothing | the three copies miss the command |
 
-`lanecheck` asks the question on the gates, after place-and-route: replace every output of one lane with arbitrary values, on every cycle, forever. Can a pin ever change?
+Two of the five mark the copies with `(* keep *)`. In Yosys that keeps the name of a register, not its flip-flop.
+
+`lanecheck` asks one question on the gates that come out of place-and-route: if a whole part of the chip puts out anything, at any time, from power-on and forever, can the pins ever differ from those of a healthy chip? A part is a lane, or any other piece that is meant to fail alone, with its branch of the clock tree. The answer is a proof, with no limit of cycles.
 
 ```bash
 python tools/lanecheck.py chip.nl.v --liberty cells.lib --top chip --lane 'u_lane_([abc])' --reset rst_n=0 --attack
 ```
 
-| After place-and-route | Cells | Lanes that can be lost | Inside the claim | Closest cells of two lanes |
+| After place-and-route | Cells | Parts that can be lost | Clock cells in no part | Closest cells of two parts |
 |---|---:|---|---:|---:|
-| Watchdog | 1,017 | any | 97.8% | 23.9 µm |
-| RadLink-130 v5.2 | 9,297 | any | 79.5% | 29.4 µm |
-| RadLink-130 v5.2, second layout (LibreLane) | 11,161 | any | 81.5% | 29.9 µm |
+| Watchdog | 1,031 | any of 6 | 0 of 42 | 22.0 µm |
+| RadLink-130 v5.3 | 10,165 | any of 20 | 0 of 156 | 22.1 µm |
 
-We also ran it on [a public triplicated RISC-V](examples/riscv/riscv.py) that we did not design (about 27,000 cells). It found an output that comes from one core without a vote, and that nothing brings a failed core back, because the cores never read the instructions of the recovery controller.
+What is left outside is listed by name: the final vote of each output and the buffers of the pins. The pins that report a disagreement are meant to change, so they are out of the claim. On the watchdog we checked the answer with [a program that shares nothing with the tool](notebook/second_opinion.py). It made each of the 1,031 cells wrong, clock buffers too: six do harm, the six that `lanecheck` had listed. Then it turned each part into noise since the power came on, and no pin differed.
 
-The rest is listed by name: the trunk of the clock tree, one buffer per pin, the final vote of each output and, in RadLink-130, the FIFO memory, which has its own error-correcting code.
+The tool has also caught us. In the layout that the public flow of Tiny Tapeout makes of this same watchdog, 8 of the 108 clock buffers feed several parts ([fab](fab/README.md)).
 
 ## RadLink-130
 
@@ -46,18 +49,18 @@ A host writes bytes over SPI. The chip builds the frame and outputs symbol pairs
 
 `SPI → FIFO (ECC) → ASM 1ACFFC1D + CRC-16 → scrambler → convolutional encoder K=7, rate 1/2`
 
-Each lane is a complete transmitter. It reads the registers of all three, takes its own vote, and computes its next state only from that vote.
+It has 20 parts, and each one hangs from the clock pin by its own tree: three lanes, each a complete transmitter that votes the registers of all three; three samplers that read the pins for them; and the 14 columns of the memory. Each column holds one bit of every word, so a lost column costs one bit per word, and the code repairs it.
 
-| Check (v5.2) | Result |
+| Check (v5.3) | Result |
 |---|---|
-| Functional | 41/41 checks; 26 million cycles compared with v5.1 without a difference |
-| Fault injection, RTL | 2,050 flips over all 1,025 flip-flops: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
-| Fault injection, routed netlist | 1,025,000 flips over all 1,025 flip-flops: 0 frames corrupted |
-| Transient pulses, routed netlist | 1,621,600 pulses over 8,108 gates: 1,204 (0.07%) corrupt a frame, all flagged by the chip, and only 13 gates can do it (final votes and pin buffers). In v5.1: 0.57%, none flagged |
-| Clock tree, routed netlist | 328,000 extra or missing edges over 164 clock buffers: 1,816 (0.55%) corrupt a frame. The chip reported all but 4. v5.1: 0.18% |
-| Formal, unbounded | One lane lost, at RTL and on the routed netlist; repair in one cycle; FIFO; TX chain |
-| Test quality | 23 deliberate bugs, 23 caught |
-| Setup at 50 MHz | +3.69 ns in the worst corner (ss, 100 °C, 1.60 V), +9.92 ns nominal |
+| Functional | 45/45 checks; 189,131 cycles compared with v5.2 without a difference |
+| Faults in the RTL | 2,164 flips over all 1,082 flip-flops and 400 clock faults in the 20 parts: 0 wrong symbols, 0 left unrepaired, 0 miscounted |
+| Register flips, routed netlist | 1,082,000 flips over all 1,082 flip-flops: no frame corrupted |
+| Transient pulses, routed netlist | 1,785,400 pulses over 8,927 gates: 245 (0.01%) corrupt a frame, all flagged by the chip. Only 3 gates can do it: the last vote of each of the three pins. In v5.2: 14, and 455 of 1,182 flagged |
+| Clock tree, routed netlist | 312,000 extra or missing edges over 156 clock buffers: no frame corrupted. In v5.2: 0.41% |
+| Formal, unbounded | Any lane or sampler lost, even if it tells each reader a different thing and the pins change at the clock edge; any memory column lost; repair in one cycle; a clean start from any power-on state with a part already lost; TX chain. On the routed netlist, any of the 20 parts, clock included |
+| Test quality | 26 deliberate bugs, 26 caught |
+| Setup at 50 MHz | +1.63 ns in the worst corner (ss, 100 °C, 1.60 V), +8.96 ns nominal |
 | DRC / LVS / antenna | 0 / 0 / 0 |
 
 What each version costs and the warnings that remain are in [pnr/resultados](pnr/resultados/README.md).
@@ -67,31 +70,38 @@ What each version costs and the warnings that remain are in [pnr/resultados](pnr
 With [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) and Python 3.10 or later:
 
 ```bash
-python tools/tests/test_lanecheck.py      # the tool: 4 netlists, 30 traps, 5 healthy circuits
-python watchdog/run_wdt.py --mutants      # the watchdog: tests, proofs and 13 deliberate bugs
-python sim/run_v52.py --mutantes          # RadLink-130: tests and 23 deliberate bugs
-python gen/run_formal.py --only v52
+python tools/tests/test_lanecheck.py        # the tool: 6 netlists, 53 traps, 12 healthy circuits
+python tools/tests/fuzz/fuzz.py 0 1000      # the tool against brute force, on random circuits
+python examples/published/published.py      # the five chips of the table
+python watchdog/run_wdt.py --mutants        # the watchdog: tests, proofs and 14 deliberate bugs
+python sim/run_v53.py                       # RadLink-130; also with --gates and --mutants
+python gen/run_formal.py --only v53
 ```
 
-The notebook runs on its own in Colab, from the RTL to the layout of the watchdog, in 15 to 30 minutes. Physical flow on Linux: `bash pnr/local/setup.sh`.
+The notebook runs on its own in Colab, from the Verilog to the layout of the watchdog, in about 30 minutes. The layouts come out of LibreLane 3.0.19: `python pnr/run_v53.py` and `python watchdog/pnr/run_wdt.py`, or the `layout` action of this repository, on a clean machine.
 
 ## Layout of the repository
 
 | Folder | Contents |
 |---|---|
-| `tools/`, `examples/` | lanecheck and its tests; lanecheck on somebody else's chip |
+| `tools/`, `examples/` | lanecheck and its tests; lanecheck on chips that others designed |
 | `watchdog/` | RTL, tests, proofs and layout of the watchdog |
-| `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. Files ending in `_v52` are the current version |
-| `pnr/` | Place-and-route: lane placer, buffers back to their lane, metrics |
+| `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. `_v53` is the current version, with the blocks of `_v52` that did not change |
+| `pnr/` | Place-and-route by parts: a box and a clock tree for each one, metrics |
+| `fab/` | What has to be ready before a chip on the bench. Nothing has been ordered |
 | `notebook/`, `docs/` | Contest notebook; datasheet, layouts, report |
 
 ## Limits
 
-- Single points remain: the clock tree, the final vote of each output pin and the pin buffers. The clock is the largest one that can still be removed: 12 of its buffers feed more than one lane, and in the memory one buffer can feed several bits of the same word. The next version needs one tree per lane.
-- Two strikes on different lanes in the same cycle defeat any majority vote.
+- Every part still shares the clock pin and its wire, the power supply and the final vote of each output pin, with its buffer in the four pins that do not carry the frame.
+- The clock pin feeds the 20 trees directly. It needs a strong source, like a `clkbuf_16`: it drives 0.45 pF.
+- The self-tests (SPI commands `0x0C` and `0x0D`) spend the protection on purpose, and the proofs leave them out. Not to be used in the middle of a frame.
+- Two parts hit at the same moment can defeat any majority vote.
+- The proofs assume that the healthy parts meet their timing, and that a register that samples a moving signal settles before the next edge.
+- The layout meets its timing and passes DRC and LVS, but 1,854 pins still have a slow transition in the slowest corner. That has to be solved before anybody makes it.
 - Latch-up and total dose were not studied.
 - Triplication is expensive: the watchdog takes 5 times the cell area of a single lane.
 
 ## Credits
 
-Designed by Tomás Ezequiel Arancibia, Universidad Nacional de San Luis and [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. AI assistants (Gemini for v1 to v5.0, Claude for the review, v5.1, v5.2, the watchdog and lanecheck) helped write and check the code. Apache-2.0 licence.
+Designed by Tomás Ezequiel Arancibia, Universidad Nacional de San Luis and [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. AI assistants (Gemini for v1 to v5.0, Claude for the review, v5.1 to v5.3, the watchdog and lanecheck) helped write and check the code. Apache-2.0 licence. The chips in `examples/published` belong to their authors, and each folder has its licence.

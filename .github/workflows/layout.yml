@@ -6,7 +6,7 @@ on:
   push:
     branches: ["v[0-9]*"]
     paths: [.github/workflows/layout.yml, pnr/parts_flow.py, "pnr/part_*.tcl", pnr/run_v53.py, pnr/local/config_v53.json, pnr/local/part_buffers.tcl, "watchdog/pnr/**"]
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
   layout:
     runs-on: ubuntu-latest
@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { chip: wdt, script: watchdog/pnr/run_wdt.py }
-          - { chip: v53, script: pnr/run_v53.py }
+          - { chip: wdt, script: watchdog/pnr/run_wdt.py, published: watchdog/results/wdt_top.nl.v.gz }
+          - { chip: v53, script: pnr/run_v53.py, published: pnr/resultados/v5.3.nl.v.gz }
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -43,12 +43,13 @@ jobs:
                     "route__wirelength", "route__antenna_violation__count", "design__max_slew_violation__count", "design__max_cap_violation__count",
                     "magic__drc_error__count", "klayout__drc_error__count", "design__lvs_error__count"): print(f"{m.get(k)!s:>14}  {k}")
           PY
-      - name: Results, to a branch of their own
+      - name: Is it the published layout?
+        run: zcat ${{ matrix.published }} | cmp - out/runs/*/final/nl/*.nl.v && echo "the same gates, one by one" || echo "::warning::other gates than in the published layout"
+      - name: Pack the results
         if: always()
         run: |
           mkdir -p /tmp/r && cp layout.log /tmp/r/ && (cd out/runs/* && tar -czf /tmp/r/reports.tar.gz $(find . -name "*.log" -size -3M -o -name "*.rpt" -size -3M) || true)
           (cd out/runs/*/final && cp metrics.json /tmp/r/ && for f in nl/*.v def/*.def gds/*.gds; do gzip -9 -c "$f" > /tmp/r/$(basename "$f").gz; done) || true
-          cp out/runs/*/*klayout-render/*.png /tmp/r/ || true
-          cd /tmp/r && git init -q -b layout-${{ matrix.chip }}-${{ github.run_number }} && git add -A
-          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Layout of ${{ matrix.chip }} at ${{ github.sha }}"
-          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "layout-${{ matrix.chip }}", path: /tmp/r }

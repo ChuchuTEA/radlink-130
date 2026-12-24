@@ -1,40 +1,43 @@
 # RadLink-130
 
-Chips tolerantes a fallas para satélites pequeños, desde el Verilog hasta el GDS en el proceso abierto SKY130, y una herramienta que demuestra sobre las compuertas finales que pueden perder un tercio de su lógica.
+Chips tolerantes a fallas para satélites pequeños, desde el Verilog hasta el GDS en el proceso abierto SKY130, y una herramienta que demuestra sobre las compuertas finales que cualquiera de sus partes se puede perder, reloj incluido.
 
 [English](README.md) · [Cuaderno del concurso](notebook/lanecheck.ipynb) · [Hoja de datos](docs/datasheet.md) · [Cambios](CHANGELOG.md) · [Informe técnico](docs/Informe_RadLink-130.pdf)
 
-![Layout del RadLink-130 v5.2](docs/layouts/v5.2.png)
+![Layout del RadLink-130 v5.3](docs/layouts/v5.3.png)
 
-| Parte | Qué es | Estado |
+| | Qué es | Estado |
 |---|---|---|
-| [RadLink-130 v5.2](docs/datasheet.md) | Transmisor de telemetría: entra SPI, salen símbolos CCSDS | Con layout, 0 DRC / 0 LVS |
-| [Watchdog](watchdog/README.md) | Reinicia una computadora que dejó de responder | Con layout, todos los controles en 0 |
-| [lanecheck](tools/README.md) | Demuestra sobre el circuito de compuertas que se puede perder una rama triplicada | Sirve para circuitos de celdas estándar con un solo reloj |
+| [RadLink-130 v5.3](docs/datasheet.md) | Transmisor de telemetría: entra SPI, salen símbolos CCSDS | Con layout, 0 DRC / 0 LVS |
+| [Watchdog](watchdog/README.md) | Reinicia una computadora que dejó de responder | Con layout, 0 DRC / 0 LVS |
+| [lanecheck](tools/README.md) | Demuestra sobre el circuito de compuertas que se puede perder una parte entera del chip | Sirve para circuitos de celdas estándar con un solo reloj |
 
 No está fabricado ni ensayado bajo radiación.
 
 ## ¿Alcanza con verificar el código?
 
-Un chip triplicado guarda tres copias de su lógica y vota. Sacar lo repetido es justamente el trabajo del sintetizador, así que las copias pueden no llegar al final. Este es el mismo watchdog, sintetizado de tres maneras. Las pruebas del código dan bien en los tres casos:
+Un chip triplicado guarda tres copias de su lógica y vota. Sacar lo repetido es justamente el trabajo del sintetizador, así que las copias pueden no llegar al final. Revisamos 13 chips abiertos que sus autores habían triplicado y publicado. En seis, la síntesis había unido copias, y cuatro de esos seis fueron a una corrida de fabricación. Estos cinco [publicaron sus compuertas](examples/published/README.md):
 
-| Qué se le pidió al sintetizador | Registros | Compuertas que solas hicieron daño en la simulación |
-|---|---:|---:|
-| Sintetizar cada rama por separado | 153 | 0 |
-| Conservar solo los registros | 153 | 100 de 572 |
-| Nada | 50 | el chip dejó de estar triplicado |
+| Chip publicado | Copias que quedan en las compuertas | Un bit mal, en el Verilog | El mismo bit, en las compuertas |
+|---|---|---|---|
+| ALU con voto y SECDED | 1 de 3 ALU | 0 + 42 = 42, y avisa | 0 + 42 = 43, sin aviso |
+| Detector de fallas mecánicas | 127 de 381 flip-flops | nada | se reinicia el chip entero |
+| Votador SPI | 8 de 24 flip-flops | se corrige | queda mal hasta que alguien lo reinicie |
+| Seguidor solar | 32 de 96 flip-flops | ángulo correcto, y avisa | otro ángulo, con CRC válido |
+| Controlador espacial | 1099 de 1101. El que lee el pin serie quedó solo | nada | las tres copias pierden la orden |
 
-`lanecheck` hace la pregunta sobre las compuertas, después del ruteo: se reemplazan todas las salidas de una rama por valores cualesquiera, en todos los ciclos, para siempre. ¿Puede cambiar algún pin?
+Dos de los cinco marcan las copias con `(* keep *)`. En Yosys eso conserva el nombre de un registro, no su flip-flop.
 
-| Después del ruteo | Celdas | Ramas que se pueden perder | Dentro de la demostración | Celdas más cercanas de dos ramas |
+`lanecheck` hace una pregunta sobre las compuertas que salen del ruteo: si una parte entera del chip entrega cualquier cosa, en cualquier momento, desde el encendido y para siempre, ¿pueden los pines diferir de los de un chip sano? Una parte es una rama, o cualquier otra pieza que tenga que poder fallar sola, con su árbol de reloj. La respuesta es una demostración, sin límite de ciclos.
+
+| Después del ruteo | Celdas | Partes que se pueden perder | Celdas de reloj de ninguna parte | Celdas más cercanas de dos partes |
 |---|---:|---|---:|---:|
-| Watchdog | 1017 | cualquiera | 97,8 % | 23,9 µm |
-| RadLink-130 v5.2 | 9297 | cualquiera | 79,5 % | 29,4 µm |
-| RadLink-130 v5.2, segundo layout (LibreLane) | 11161 | cualquiera | 81,5 % | 29,9 µm |
+| Watchdog | 1031 | cualquiera de 6 | 0 de 42 | 22,0 µm |
+| RadLink-130 v5.3 | 10165 | cualquiera de 20 | 0 de 156 | 22,1 µm |
 
-También se corrió sobre [un RISC-V triplicado público](examples/riscv/riscv.py) que no diseñamos (unas 27 000 celdas). Encontró una salida que viene de un solo núcleo, sin voto, y que nada trae de vuelta a un núcleo que falla, porque los núcleos no leen las instrucciones del control de recuperación.
+Lo que queda afuera está listado con nombre: el voto final de cada salida y los amplificadores de los pines. Los pines que avisan de un desacuerdo tienen que cambiar, y por eso quedan fuera de la afirmación. En el watchdog, la respuesta se comprobó con [un programa que no comparte nada con la herramienta](notebook/second_opinion.py). Hizo fallar cada una de las 1031 celdas, también las del reloj: hacen daño seis, las mismas seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió.
 
-El resto queda listado con nombre: el tronco del árbol de reloj, un amplificador por pin, el voto final de cada salida y, en el RadLink-130, la memoria FIFO, que tiene su propio código corrector.
+La herramienta también nos encontró un problema a nosotros. En el layout que hace el flujo público de Tiny Tapeout con este mismo watchdog, 8 de los 108 amplificadores de reloj alimentan varias partes ([fab](fab/README.md)).
 
 ## RadLink-130
 
@@ -42,18 +45,18 @@ El host escribe bytes por SPI. El chip arma la trama y entrega pares de símbolo
 
 `SPI → FIFO (ECC) → ASM 1ACFFC1D + CRC-16 → aleatorizador → codificador convolucional K=7, tasa 1/2`
 
-Cada rama es un transmisor completo. Lee los registros de las tres, vota por su cuenta y calcula su próximo estado solo a partir de ese voto.
+Tiene 20 partes, y cada una cuelga del pin de reloj con su propio árbol: tres ramas, cada una un transmisor completo que vota los registros de las tres; tres muestreadores que leen los pines para ellas; y las 14 columnas de la memoria. Cada columna guarda un bit de todas las palabras, así que perderla cuesta un bit por palabra, y el código lo repara.
 
-| Control (v5.2) | Resultado |
+| Control (v5.3) | Resultado |
 |---|---|
-| Funcional | 41/41; 26 millones de ciclos comparados con la v5.1 sin diferencias |
-| Golpes en el código | 2050 sobre los 1025 flip-flops: 0 símbolos errados, 0 sin reparar, 0 mal contados |
-| Golpes en el circuito ruteado | 1025000 golpes sobre los 1025 flip-flops: 0 tramas alteradas |
-| Pulsos en el circuito ruteado | 1621600 pulsos sobre 8108 compuertas: 1204 (0,07 %) alteran una trama, el chip avisa de todos y solo 13 compuertas pueden hacerlo (votos finales y amplificadores de los pines). En la v5.1: 0,57 %, sin aviso |
-| Árbol de reloj, circuito ruteado | 328000 flancos de más o de menos en los 164 amplificadores del reloj: 1816 (0,55 %) alteran una trama. El chip avisó de todos menos 4. v5.1: 0,18 % |
-| Formal, sin límite de ciclos | Una rama perdida, en el código y en el circuito ruteado; reparación en un ciclo; FIFO; cadena de transmisión |
-| Calidad de las pruebas | 23 errores a propósito, 23 detectados |
-| Setup a 50 MHz | +3,69 ns en el peor caso (ss, 100 °C, 1,60 V), +9,92 ns en el nominal |
+| Funcional | 45/45; 189 131 ciclos comparados con la v5.2 sin diferencias |
+| Fallas en el código | 2164 golpes sobre los 1082 flip-flops y 400 fallas de reloj en las 20 partes: 0 símbolos errados, 0 sin reparar, 0 mal contadas |
+| Golpes en el circuito ruteado | 1082000 golpes sobre los 1082 flip-flops: ninguna trama alterada |
+| Pulsos en el circuito ruteado | 1785400 pulsos sobre 8927 compuertas: 245 (0,01 %) alteran una trama, y el chip avisa de todos. Solo 3 compuertas pueden hacerlo: el último voto de cada uno de los tres pines. En la v5.2 eran 14, y avisaba de 455 de 1182 |
+| Árbol de reloj, circuito ruteado | 312000 flancos de más o de menos en 156 amplificadores del reloj: ninguna trama alterada. En la v5.2: 0,41 % |
+| Formal, sin límite de ciclos | Cualquier rama o muestreador perdido, aunque le diga una cosa distinta a cada lector y los pines cambien en el flanco; cualquier columna de la memoria perdida; reparación en un ciclo; arranque limpio desde cualquier estado de encendido, con una parte ya perdida; cadena de transmisión. En el circuito ruteado, cualquiera de las 20 partes con su reloj |
+| Calidad de las pruebas | 26 errores a propósito, 26 detectados |
+| Setup a 50 MHz | +1,63 ns en el peor caso (ss, 100 °C, 1,60 V), +8,96 ns en el nominal |
 | DRC / LVS / antenas | 0 / 0 / 0 |
 
 Lo que cuesta cada versión y los avisos que quedan están en [pnr/resultados](pnr/resultados/README.md).
@@ -63,31 +66,38 @@ Lo que cuesta cada versión y los avisos que quedan están en [pnr/resultados](p
 Con [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build) y Python 3.10 o posterior:
 
 ```bash
-python tools/tests/test_lanecheck.py      # la herramienta: 4 circuitos, 30 trampas y 5 sanos
-python watchdog/run_wdt.py --mutants      # el watchdog: pruebas, demostraciones y 13 errores a propósito
-python sim/run_v52.py --mutantes          # RadLink-130: pruebas y 23 errores a propósito
-python gen/run_formal.py --only v52
+python tools/tests/test_lanecheck.py        # la herramienta: 6 circuitos, 53 trampas y 12 sanos
+python tools/tests/fuzz/fuzz.py 0 1000      # la herramienta contra fuerza bruta, en circuitos al azar
+python examples/published/published.py      # los cinco chips de la tabla
+python watchdog/run_wdt.py --mutants        # el watchdog: pruebas, demostraciones y 14 errores a propósito
+python sim/run_v53.py                       # RadLink-130; también con --gates y --mutants
+python gen/run_formal.py --only v53
 ```
 
-El cuaderno corre solo en Colab, desde el código hasta el layout del watchdog, en 15 a 30 minutos. Flujo físico en Linux: `bash pnr/local/setup.sh`.
+El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, en unos 30 minutos. Los layouts salen de LibreLane 3.0.19: `python pnr/run_v53.py` y `python watchdog/pnr/run_wdt.py`, o la acción `layout` de este repositorio, en una máquina limpia.
 
 ## Carpetas
 
 | Carpeta | Contenido |
 |---|---|
-| `tools/`, `examples/` | lanecheck y sus pruebas; lanecheck sobre un chip de otro autor |
+| `tools/`, `examples/` | lanecheck y sus pruebas; lanecheck sobre chips de otros autores |
 | `watchdog/` | Código, pruebas, demostraciones y layout del watchdog |
-| `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. Los archivos terminados en `_v52` son la versión vigente |
-| `pnr/` | Colocación y ruteo: colocador de ramas, amplificadores a su rama, medidas |
+| `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. `_v53` es la versión vigente, con los bloques de `_v52` que no cambiaron |
+| `pnr/` | Colocación y ruteo por partes: una caja y un árbol de reloj para cada una, medidas |
+| `fab/` | Lo que tiene que estar listo antes de un chip en la mesa. No se encargó nada |
 | `notebook/`, `docs/` | Cuaderno del concurso; hoja de datos, layouts, informe |
 
 ## Límites
 
-- Quedan puntos únicos: el árbol de reloj, el voto final de cada pin de salida y los amplificadores de los pines. El reloj es el más grande que todavía se puede sacar: 12 de sus amplificadores alimentan más de una rama y, en la memoria, uno solo puede alimentar varios bits de la misma palabra. La próxima versión necesita un árbol por rama.
-- Dos golpes en ramas distintas en el mismo ciclo vencen a cualquier voto por mayoría.
+- Todas las partes comparten todavía el pin de reloj y su cable, la alimentación y el voto final de cada pin de salida, con su amplificador en los cuatro pines que no llevan la trama.
+- El pin de reloj alimenta de forma directa los 20 árboles. Necesita una fuente fuerte, como una `clkbuf_16`: son 0,45 pF.
+- Las autopruebas (comandos SPI `0x0C` y `0x0D`) gastan la protección a propósito, y las demostraciones las dejan afuera. No usarlas en medio de una trama.
+- Dos partes golpeadas en el mismo momento pueden vencer a cualquier voto por mayoría.
+- Las demostraciones suponen que las partes sanas cumplen sus tiempos y que un registro que lee una señal en movimiento se decide antes del flanco siguiente.
+- El layout cumple sus tiempos y pasa DRC y LVS, pero quedan 1854 pines con transición lenta en el peor caso. Hay que resolverlo antes de fabricarlo.
 - No se estudiaron latch-up ni dosis total.
 - Triplicar es caro: el watchdog ocupa 5 veces el área de celdas de una sola rama.
 
 ## Créditos
 
-Diseño de Tomás Ezequiel Arancibia, Universidad Nacional de San Luis y [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. Asistentes de IA (Gemini en v1 a v5.0; Claude en la revisión, la v5.1, la v5.2, el watchdog y lanecheck) ayudaron a escribir y revisar el código. Licencia Apache-2.0.
+Diseño de Tomás Ezequiel Arancibia, Universidad Nacional de San Luis y [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. Asistentes de IA (Gemini en v1 a v5.0; Claude en la revisión, las v5.1 a v5.3, el watchdog y lanecheck) ayudaron a escribir y revisar el código. Licencia Apache-2.0. Los chips de `examples/published` son de sus autores, y cada carpeta tiene su licencia.

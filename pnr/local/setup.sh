@@ -25,5 +25,6 @@ cat > env.sh <<X
 export PATH=$D/bin:\$PATH PDK_ROOT=$D/pdk/share/pdk PDK=sky130A
 export PLACE_TMR_BIN=$D/bin/place_tmr PLACE_TMR_TCL=$HERE/place_tmr.tcl PLACE_PARTS_BIN=$D/bin/place_parts
 X
-echo "Listo. Para correr la v5.3:  source $D/env.sh && $D/ol/bin/python $HERE/run_pnr.py v53 $HERE/config_v53.json"
+echo "Listo. Para correr la v5.2:  source $D/env.sh && $D/ol/bin/python $HERE/run_pnr.py v52 $HERE/config_v52.json"
+echo "La v5.3 se hace con LibreLane: pnr/run_v53.py"
 echo "Si quedan antenas despues del ruteo: diodos_finales.py arma la lista de diodos y diodos_finales.tcl la aplica (la usada: diodos_v52.txt)"

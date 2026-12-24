@@ -27,16 +27,22 @@ python watchdog/run_wdt.py --mutants     # tests, fault injection, proofs and 14
 python watchdog/pnr/run_wdt.py            # RTL to GDS in LibreLane
 ```
 
-`results/` holds the layout made with `pnr/local`: GDS, DEF, netlist, metrics and what `lanecheck` says of it.
+`results/` holds the layout that LibreLane 3.0.19 makes with that command on a clean machine (the `layout` action of this repository): GDS, DEF, netlist, metrics and what `lanecheck` says of it.
 
 | | |
 |---|---|
-| Cells, registers | 1,044, 156 |
-| Setup slack at 50 MHz in the slowest corner, hold slack in the worst one | +10.93 ns, +0.17 ns |
-| DRC, LVS, antenna, slew and capacitance errors | 0 |
+| Cells, registers | 1,031, 156 |
+| Setup slack at 50 MHz in the slowest corner, hold slack in the worst one | +10.07 ns, +0.14 ns |
+| DRC (Magic, KLayout), LVS and antenna errors | 0 |
+| Pins with a slow transition in the slowest corner | 13 |
 | Die | 266 × 182 µm |
-| Distance between cells of different parts | 24.8 µm or more |
-| Cells of the clock trees in no part | 0 of 30 |
+| Distance between cells of different parts | 22.0 µm or more |
+| Cells of the clock trees in no part | 0 of 42 |
+| Largest difference in clock arrival between two registers that talk, slowest corner | 0.35 ns |
 | Cells that can do harm on their own | 6: the final votes and the output buffers of three pins, while the pulse lasts |
 
-`results/before` is the previous layout, with the three samplers inside the lanes and one clock tree for everybody. There, 8 clock buffers fed the three lanes.
+<img src="results/layout.png" width="49%"> <img src="results/parts.png" width="49%">
+
+Left, the GDS. Right, the same layout with each cell in the colour of its part, and the six clock trees.
+
+`results/before` is the previous layout, made with OpenLane 2, with the three samplers inside the lanes and one clock tree for everybody. There, 8 clock buffers fed the three lanes.

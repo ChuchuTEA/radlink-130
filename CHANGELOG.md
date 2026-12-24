@@ -1,5 +1,58 @@
 # Cambios
 
+## v5.3 — 23 de diciembre de 2026
+**Con layout cerrado** (medidas en `pnr/resultados/README.md`).
+
+El reloj era el punto débil más grande que quedaba: un solo árbol para todo el chip, con amplificadores que alimentaban a varias ramas a la vez. En la v5.3 el chip se divide en 20 partes que pueden fallar solas, y cada una tiene su propio árbol, desde el pin.
+
+| Cambio | Para qué |
+|---|---|
+| Un árbol de reloj por parte: 3 ramas, 3 muestreadores y 14 columnas de memoria | Un flanco equivocado en un amplificador del reloj toca una sola parte |
+| Los pines los leen tres muestreadores, y los votan las ramas | Corrige la falla de la v5.2 que se explica abajo |
+| La palabra que sale de la memoria se guarda como viene y se corrige después, dentro de cada rama | Una columna que se mueve a mitad de ciclo no puede dejar un valor distinto en cada rama |
+| Cada rama guarda los avisos antes de contarlos | Ninguna cuenta queda a merced de una señal que se mueve. El contador de golpes cambia dos ciclos más tarde |
+| Los pines de la trama no llevan ningún amplificador después del último voto | El chip lee el pin mismo. En la v5.2 leía antes del amplificador y no veía los pulsos de ahí |
+
+**Falla de la v5.2.** Cada rama leía los pines por su cuenta. Si un pin cambiaba justo en el flanco y una rama estaba perdida, las otras dos podían leer distinto y quedar en desacuerdo para siempre. La demostración suponía que todas leen lo mismo. Con las tres ramas sanas no pasa nada: el voto lo resuelve.
+
+**Error nuestro en la v5.2.** Decíamos que el chip avisaba de todos los pulsos que alteran una trama. Avisa de 455 de 1182. La campaña cargaba la trama mientras la transmitía, la salida se cortaba y el aviso quedaba en alto también en el chip sano. Ahora comprueba primero que el chip sano no avise, y se repitió para las tres versiones.
+
+**Para quien lo usa:** mismos pines, mismos comandos y la misma salida, ciclo por ciclo (189 131 comparados). Los errores en la memoria se avisan hasta 48 ciclos más tarde. El pin de reloj necesita una fuente fuerte: alimenta 20 árboles, 0,45 pF. `0x06` responde `0x53`. La hoja de datos corrige siete detalles; el que más importa es que `spi_cs_n` tiene que quedar en alto 3 ciclos, no 2.
+
+**Demostrado sin límite de ciclos, con las autopruebas apagadas:** con una rama o un muestreador reemplazado por basura, distinta para cada lector, y con pines que cambian en cualquier momento, el chip transmite lo mismo que uno sano. Y sobre el circuito ruteado, cualquiera de las 20 partes, con su reloj, desde el encendido.
+
+**Layout** (LibreLane 3.0.19, en una máquina limpia de GitHub):
+
+| |v5.2|v5.3|
+|---|---|---|
+| Setup a 50 MHz, peor caso | +1,28 ns | +1,63 ns |
+| DRC, LVS, antenas | 0 | 0 |
+| Área | 421 509 µm² | 398 040 µm² |
+| Cable | 910 mm | 900 mm |
+| Celdas del árbol de reloj, y cuántas no son de ninguna parte | 138, 61 | 156, ninguna |
+| Pines con transición lenta en el peor caso | 806 | 1854 |
+
+**Fallas simuladas sobre el circuito ruteado:** 312 000 flancos de reloj equivocados no alteraron ninguna trama (en la v5.2, 1348 de 328 000). De 1 785 400 pulsos en las compuertas, 245 alteran una, y el chip avisa de los 245. Solo tres compuertas pueden hacerlo: el último voto de cada pin de la trama. En la v5.2 eran 14.
+
+### La herramienta
+`lanecheck` tenía tres límites: fallas de un valor por ciclo, el reloj afuera y solo ramas.
+- **La parte perdida se mueve:** cualquier valor, en cualquier momento, con su árbol de reloj. Lógica de tres valores (Eichelberger, 1965).
+- **Partes** (`--part`): muestreadores, columnas de memoria con código corrector.
+- **Encuentra solo** las relaciones entre registros que siempre valen, también las del código corrector.
+- **Avisa si las copias se unieron** y solo quedaron los nombres.
+- **Dice si vale desde el encendido:** con la parte ya muerta, las demás salen del reset como las de un chip sano. También dice si algún pin puede parpadear mientras un registro se decide.
+- Un tercer agente de IA, con el encargo de engañarla, encontró doce maneras, todas alrededor de la demostración. Están corregidas. Las pruebas son ahora 6 circuitos, 53 trampas y 12 sanos.
+- **`tools/tests/fuzz`:** la herramienta contra fuerza bruta. Un programa en C++ que no comparte código con ella prueba todos los estados, todas las entradas y todos los valores de la parte perdida. En 6500 circuitos chicos al azar no aprobó nada por error. Con nueve errores puestos a propósito en la herramienta, los encuentra a los nueve.
+- **Set y reset a la vez:** ese programa mostró que Yosys 0.38 lee al revés los flip-flops en los que gana el set. Ahora la herramienta lo detecta y se niega a trabajar con esa versión.
+
+### Lo demás
+- **`examples/published`:** cinco chips triplicados que publicaron otras personas y que perdieron copias en la síntesis, y dos que las conservan, con un programa que lo repite.
+- **`examples/voters`:** dos votadores simulados con los transistores de SKY130. Uno, publicado y de uso común, deja pasar a la rama perdida si se mueve justo antes del flanco.
+- **Watchdog:** la misma arquitectura, con seis partes y seis árboles. Un programa que no comparte nada con la herramienta (`notebook/second_opinion.py`) hizo fallar sus 1031 celdas, también las del reloj, y hacen daño las seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió de los de un chip sano.
+- **`pnr/parts_flow.py`:** el flujo por partes para LibreLane, con una caja y un árbol por parte. Los dos layouts que se publican salen de ahí, en una máquina limpia de GitHub (acción `layout`). Repetir la corrida dio las mismas compuertas.
+- **`fab/`:** proyecto de banco para Tiny Tapeout, con interruptores que rompen una rama o le paran el reloj. Su herramienta pública cierra el layout en el proceso de IHP y pasa sus controles (`.github/workflows/tt.yml`). No se encargó nada.
+- Cuaderno del concurso e informe rehechos.
+
 ## v5.2 — 20 dic 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
 
@@ -36,7 +89,7 @@ El layout quedó cerrado: DRC, LVS y antenas en 0, +3,69 ns en el peor caso. Hub
 | Cinco antenas después del ruteo; volver a rutear creaba otras | `pnr/local/diodos_finales.py` y `.tcl`: un diodo junto a cada una y un tramo corto de cable, sin mover el resto |
 
 ## Fallas en el reloj y un chip ajeno — 20 dic 2026
-- **Campaña de fallas nueva** (`gen/fault_campaign.py`): 512 chips a la vez, en C. En la v5.2, 1 621 600 pulsos sobre las 8108 compuertas: 1204 (0,07 %) alteran una trama, el chip avisa de todos y solo 13 compuertas pueden hacerlo. En la v5.1, 0,57 % sin aviso. Los datos completos están en `pnr/resultados/faults/`. Reemplaza a la campaña de un pulso por compuerta, y da las mismas cinco compuertas con los mismos momentos.
+- **Campaña de fallas nueva** (`gen/fault_campaign.py`): 512 chips a la vez, en C. En la v5.2, 1 621 600 pulsos sobre las 8108 compuertas: 1204 (0,07 %) alteran una trama y solo 13 compuertas pueden hacerlo. En la v5.1, 0,57 %. (Decía que el chip avisa de todos. No es así: ver la v5.3.) Los datos completos están en `pnr/resultados/faults/`. Reemplaza a la campaña de un pulso por compuerta, y da las mismas cinco compuertas con los mismos momentos.
 - **El árbol de reloj, medido por primera vez:** 1816 de 328 000 flancos de más o de menos alteran una trama (0,55 %; en la v5.1, 0,18 %). Es el punto débil más grande que todavía se puede sacar. 12 de los 164 amplificadores alimentan más de una rama y, en la memoria, uno solo puede alimentar varios bits de la misma palabra.
 - **`lanecheck`, motor nuevo:** un segundo por rama en el RadLink, antes 70, con el mismo resultado. Acepta los dos flancos de un reloj, distingue “roto” (visto desde el reset) de “no demostrado” y cuenta los amplificadores de reloj que alimentan más de una rama. Otra revisión, hecha por un agente de IA que no la había escrito, encontró nueve formas de que aprobara un circuito malo, entre ellas una rama cuyo amplificador de reloj alimenta a las otras. Están corregidas y quedaron como pruebas. Ninguna cambia los resultados de los dos chips.
 - **Layout de la v5.2 en LibreLane, guardado:** +1,28 ns en el peor caso, DRC, LVS y antenas en 0. La pérdida de una rama se demostró también sobre ese circuito, con las ramas a 29,9 µm o más contando los amplificadores.
