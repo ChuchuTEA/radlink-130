@@ -55,6 +55,38 @@ def crc16(data):
     return c
 
 
+def tramas(sym, largo=80, fijo=None):
+    """Lo que hay en una lista de simbolos: (tramas, errores de canal). Cada trama es sus bytes, o None si el CRC no da.
+    fijo: cuantos bytes trae cada una. Si no se dice, son de largo variable: se prueba con cada ASM siguiente como final, y despues de `largo` bytes se la da por perdida."""
+    bits, fixed = viterbi(sym)
+    txt = "".join(map(str, bits))
+    asm = f"{0x1ACFFC1D:032b}"
+    seq = pn(8 * (fijo or largo) + 128)
+
+    def bytes_de(desde, hasta):
+        raw = [int(b) ^ p for b, p in zip(txt[desde:hasta], seq)]
+        return bytes(int("".join(map(str, raw[i:i + 8])), 2) for i in range(0, len(raw) - 7, 8))
+
+    out, pos = [], txt.find(asm)
+    while pos >= 0:
+        body = pos + 32
+        good, end = None, body
+        ends = [body + 8 * (fijo + 2)] if fijo else []
+        while not ends or ends[-1] < len(txt) and not fijo:
+            nxt = txt.find(asm, ends[-1] + 1 if ends else body)
+            ends.append(nxt if nxt >= 0 else len(txt))
+            if ends[-1] - body > 8 * (largo + 2):
+                break
+        for e in ends:
+            data = bytes_de(body, e) if (e - body) % 8 == 0 and e <= len(txt) else b""
+            if len(data) > 2 and crc16(data) == 0:
+                good, end = data[:-2], e
+                break
+        out.append(good)
+        pos = txt.find(asm, end)
+    return out, fixed
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("archivo")
@@ -64,32 +96,10 @@ def main() -> int:
     sym = [(int(x[0]), int(x[1])) for x in open(a.archivo, encoding="ascii").read().split()]
     rnd = random.Random(a.semilla)
     sym = [tuple(b ^ (rnd.random() < a.error) for b in s) for s in sym]
-    bits, fixed = viterbi(sym)
-    txt = "".join(map(str, bits))
-    asm = f"{0x1ACFFC1D:032b}"
-    seq = pn(4096)
-    good = bad = 0
-    pos = txt.find(asm)
-    while pos >= 0:
-        body = pos + 32
-        # Las tramas de la prueba son de largo variable: se prueba con cada ASM siguiente como final
-        nxt, done = txt.find(asm, body), False
-        while True:
-            end = nxt if nxt >= 0 else len(txt)
-            raw = [int(b) ^ p for b, p in zip(txt[body:end], seq)]
-            data = bytes(int("".join(map(str, raw[i:i + 8])), 2) for i in range(0, len(raw) - 7, 8))
-            if len(raw) % 8 == 0 and len(data) > 2 and crc16(data) == 0:
-                good, done = good + 1, True
-                break
-            if nxt < 0 or len(data) > 80:
-                break
-            nxt = txt.find(asm, nxt + 1)
-        if not done:
-            bad += 1
-            end = txt.find(asm, body)
-        pos = end if 0 <= end < len(txt) else -1
+    hay, fixed = tramas(sym)
+    bad = hay.count(None)
     print(f"Receptor: {len(sym)} simbolos, {fixed} errores de canal vistos por Viterbi, "
-          f"{good} tramas con CRC correcto, {bad} rechazadas")
+          f"{len(hay) - bad} tramas con CRC correcto, {bad} rechazadas")
     return 1 if bad else 0
 
 

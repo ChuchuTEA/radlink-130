@@ -1,0 +1,13 @@
+{
+  "name": "RadLink-130",
+  "version": "1.0.0",
+  "description": "Driver of the RadLink-130 v5.3, a CCSDS telemetry transmitter with an SPI port",
+  "keywords": "ccsds, telemetry, cubesat, spi",
+  "repository": { "type": "git", "url": "https://github.com/ChuchuTEA/radlink-130.git" },
+  "authors": { "name": "Tomás Ezequiel Arancibia", "url": "https://github.com/ChuchuTEA" },
+  "license": "Apache-2.0",
+  "frameworks": "*",
+  "platforms": "*",
+  "headers": "radlink.h",
+  "build": { "srcDir": "src", "includeDir": "src" }
+}

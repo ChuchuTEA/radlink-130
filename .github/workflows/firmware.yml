@@ -1,0 +1,38 @@
+name: firmware
+# The driver in C: against the Verilog, against the gates that left the router, with each of the 20 parts of the chip lost, and compiled for the boards of the examples
+on:
+  workflow_dispatch:
+  push:
+    branches: ["v[0-9]*", main]
+    paths: [.github/workflows/firmware.yml, "firmware/**", "rtl/*_v52.v", "rtl/*_v53.v", sim/receptor_ccsds.py, notebook/second_opinion.py, pnr/resultados/v5.3.1.nl.v.gz]
+permissions: { contents: read }
+jobs:
+  chip:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Against the Verilog
+        run: python3 firmware/test/run.py ${{ github.run_number }}      # other programs at random in each run
+      - name: SKY130A
+        run: |
+          python3 -m venv ~/venv && ~/venv/bin/pip install -q ciel
+          ~/venv/bin/ciel enable --pdk-family sky130 "$(curl -sSf https://raw.githubusercontent.com/librelane/librelane/3.0.19/librelane/pdk_hashes.yaml | sed -n 's/^sky130: *//p')"
+          echo "PDK_VERILOG=$(dirname "$(find -L ~/.ciel -path '*sky130A*' -name sky130_fd_sc_hd.v -print -quit)")" >> "$GITHUB_ENV"
+      - name: Against the gates that left the router
+        run: python3 firmware/test/run.py --gates
+      - name: The same, with each part of the chip turned into noise since the power comes on
+        run: python3 firmware/test/run.py --gates --lost all
+  boards:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv ~/venv && ~/venv/bin/pip install -q platformio
+      - name: ESP32 and ESP32-S3, Arduino
+        run: ~/venv/bin/pio run -d firmware/examples/ESP32 -e esp32 -e esp32s3
+      - name: STM32H743, HAL of ST
+        run: ~/venv/bin/pio run -d firmware/examples/STM32
