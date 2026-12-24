@@ -241,6 +241,15 @@ class Board:
         return frames, pauses
 
 
+class Late(random.Random):
+    """Every pause, as long as it can be."""
+    def uniform(self, _, most):
+        return most
+
+    def choice(self, _):
+        return 1
+
+
 def rules(sck, rate):
     return max((ratio, most) for ratio, most in RULES.items() if sck >= ratio * rate)[1]
 
@@ -296,13 +305,6 @@ def anything(desk, seed, runs):
 
 def always_late(desk):
     """The longest pauses that radlink.h accepts, every time. Frames of every size, each one with the chip at rest, and then one after the other."""
-    class Late(random.Random):
-        def uniform(self, _, most):
-            return most
-
-        def choice(self, _):
-            return 1
-
     good, frames, stops = True, 0, 0
     for ratio, (pause, _) in RULES.items():
         for poll in (True, False):
@@ -318,6 +320,32 @@ def always_late(desk):
             good &= not any(e) and got == sent * 2
             frames, stops = frames + len(got), stops + pauses
     return good and not stops, f"programs that always take as long as they may, {frames} frames of 1 to 60 bytes: {stops} pauses in the middle of one"
+
+
+def right_behind(desk):
+    """A frame right after another one, whose CRC still waits for room in a full memory. When a word leaves there is room for two cycles, until the CRC takes it, and a
+    driver that looks right then would begin too soon: the chip drops that frame. It looks at each cycle around that moment."""
+    good, frames = True, [bytes(range(20)), bytes(range(5))]
+
+    def after(k):
+        b = Board(*desk, gap=(60, 60))
+        b.rnd = Late(1)
+        ok = b.init(200_000) == b.send(frames[0]) == OK
+        b.order("t", 20_000 * k)
+        return b, ok, b.order("c"), len(b.orders)
+
+    b, _, start, _ = after(0)
+    word = b.order("d")
+    while b.order("d") == word:
+        b.order("t", 20_000)
+    leaves = b.order("c") - start
+    b, _, start, first = after(0)
+    b.send(frames[1])
+    look = b.when[b.orders.index(READ_STATUS, first)][0] - start + 110              # its first byte is in: 8 bits of 12.5 cycles, and the pauses
+    for k in range(max(0, leaves - look - 20), max(0, leaves - look) + 20):
+        b, ok, *_ = after(k)
+        good &= ok and b.send(frames[1]) == b.flush() == OK and b.received()[0] == frames
+    return good, "one frame right after another: the second one waits until the CRC of the first one is in the memory"
 
 
 def counts(desk):
@@ -623,7 +651,7 @@ def lost_part(work, lib, netlist, part):
 
 def against_the_verilog(desk, seed, runs):
     return [(arguments, desk), (self_test, desk), (silent, desk), (by_others, desk), (between_two_reads, desk), (bad_start, desk), (counts, desk), (reset_by_others, desk),
-            (everyday, desk, [1, 2, 13, 14, 15, 16, 17, 23, 24, 25, 40, 223, 255]), (slow_clock, desk), (always_late, desk), (damaged, desk, seed), (slow_host, desk, seed),
+            (everyday, desk, [1, 2, 13, 14, 15, 16, 17, 23, 24, 25, 40, 223, 255]), (slow_clock, desk), (right_behind, desk), (always_late, desk), (damaged, desk, seed), (slow_host, desk, seed),
             (nobody, desk), (one_wrong_bit, desk, seed, False), (one_wrong_bit, desk, seed, True), (anything, desk, seed, runs), (timing, desk, seed)]
 
 

@@ -62,6 +62,7 @@ long chip_order(Chip *c, char op, long n)
     case 't': until(c, c->now + n); break;
     case 'n': answer = (long)c->symbols.size(); break;
     case 'c': answer = (long)c->cycle; break;
+    case 'd': answer = p.p_gen__tmr_2e_u__lane__b_2e_u__fifo_2e_rd__ptr.get<uint32_t>(); break; // where the next word comes out of the memory
     case 'f': answer = (long)c->bits; c->wrong = n; c->bits = 0; break;            // the bit that arrives wrong, counted from here
     case 'g': answer = (long)c->answers; c->answers_wrong = n; c->answers = 0; break; // the bit that comes back wrong
     case 'u': spoil(c, p.p_gen__tmr_2e_u__lane__b_2e_u__fifo_2e_rd__ptr.get<uint32_t>() + n); break; // the word that goes out n places later

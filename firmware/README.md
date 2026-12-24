@@ -77,7 +77,7 @@ If the `hits` of `radlink_health` keep growing by hundreds from one call to the 
 
 | Against | Result |
 |---|---|
-| The Verilog, 2,500 programs at random, with any clock, rate and pause up to the limits of the rules | some 39,000 frames, all of them arrive |
+| The Verilog, 2,500 programs at random, with any clock, rate and pause up to the limits of the rules | some 38,000 frames, all of them arrive |
 | The Verilog, with one wrong bit in the SPI, in each place of a frame and of what follows: some 2,000 on the way to the chip and as many on the way back | The receiver never takes a wrong frame, and none is lost without an error, except in the 8 bits of the order that closes it |
 | The Verilog, with somebody else who resets the chip, a chip that loses its power, words that cannot be repaired, and programs that are too slow | Each frame that is lost has its error, and there is no error without a reason |
 | The driver with a mistake on purpose, 40 of them, one at a time | The tests notice all of them |
