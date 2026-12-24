@@ -1,37 +1,89 @@
 {
+ "cost": {
+  "RadLink-130 v5.3": {
+   "three_lanes_um2": 83880.448,
+   "one_lane_um2": 25921.1104,
+   "times": 3.236
+  },
+  "watchdog": {
+   "three_lanes_um2": 9684.288,
+   "one_lane_um2": 1821.7472,
+   "times": 5.3159
+  }
+ },
  "v5.1": {
   "power": {
    "wait_mW": 3.39,
    "clock_mW": 1.33,
-   "send_mW": 3.58
+   "send_mW": 3.63
   }
  },
  "v5.2": {
   "power": {
    "wait_mW": 4.87,
    "clock_mW": 1.84,
-   "send_mW": 5.01
+   "send_mW": 5.3
   }
  },
  "v5.2_librelane": {
   "power": {
    "wait_mW": 5.43,
    "clock_mW": 2.01,
-   "send_mW": 5.55
+   "send_mW": 5.8
   }
  },
  "v5.3": {
   "tables": {
-   "nets": 10163,
-   "largest_load_pF": 0.4442,
-   "closest_to_its_end": 0.3929,
-   "nets_outside": 0,
-   "slowest_edge_ns": 1.99,
-   "pins_over_0.75_ns": 1854,
-   "in_nets": 343,
-   "pins_over_1.5_ns": 53,
-   "in_those_nets": 11,
-   "slowest_edge_in_the_tables_ns": 5.0
+   "ss_100C_1v60 max": {
+    "nets": 10163,
+    "largest_load_pF": 0.4442,
+    "closest_to_its_end": 0.3929,
+    "nets_outside": 0,
+    "slowest_edge_ns": 1.9936,
+    "slowest_edge_in_the_tables_ns": 5.0,
+    "pins_over_0.75_ns": 1854,
+    "in_nets": 354,
+    "pins_over_1.5_ns": 53,
+    "in_those_nets": 11,
+    "slow_nets_inside_one_part": 40,
+    "pins_of_those": 143
+   },
+   "tt_025C_1v80 nom": {
+    "nets": 10163,
+    "largest_load_pF": 0.4034,
+    "closest_to_its_end": 0.772,
+    "nets_outside": 0,
+    "slowest_edge_ns": 1.1699,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 114,
+    "in_nets": 23,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0
+   },
+   "ff_n40C_1v95 min": {
+    "nets": 10163,
+    "largest_load_pF": 0.3657,
+    "closest_to_its_end": 0.5214,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.7884,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 6,
+    "in_nets": 1,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0
+   },
+   "ff_n40C_1v95 max": {
+    "nets": 10163,
+    "largest_load_pF": 0.4441,
+    "closest_to_its_end": 0.6321,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.9735,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 45,
+    "in_nets": 9,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0
+   }
   },
   "coupling": {
    "all_the_neighbours": {
@@ -71,20 +123,55 @@
     "ff_n40C_1v95 min": 40,
     "ff_n40C_1v95 max": 39
    },
+   "percent_using_the_reserve_and_with_half_of_the_neighbours_against": {
+    "ss_100C_1v60 max": 24,
+    "tt_025C_1v80 nom": 27,
+    "ff_n40C_1v95 min": 25,
+    "ff_n40C_1v95 max": 24
+   },
    "hold_ns": {
     "ss_100C_1v60 max": 1.236,
     "tt_025C_1v80 nom": 0.4748,
     "ff_n40C_1v95 min": 0.1815,
     "ff_n40C_1v95 max": 0.2464
+   },
+   "setup_and_hold_with_a_slow_edge_at_the_clock_pin": {
+    "ss_100C_1v60 max": [
+     1.4411,
+     1.1855
+    ],
+    "tt_025C_1v80 nom": [
+     8.8521,
+     0.4289
+    ],
+    "ff_n40C_1v95 min": [
+     11.8114,
+     0.1608
+    ],
+    "ff_n40C_1v95 max": [
+     11.4667,
+     0.2384
+    ]
+   },
+   "slow_corner_with_clkbuf_16_at_the_clock_pin": {
+    "setup_ns": 1.6327,
+    "setup_between_registers_ns": 3.0114,
+    "hold_between_registers_ns": 1.236
+   },
+   "slow_corner_with_inv_2_at_the_clock_pin": {
+    "setup_ns": -0.8161,
+    "setup_between_registers_ns": 2.7706,
+    "hold_between_registers_ns": 0.9837
    }
   },
   "power": {
    "wait_mW": 4.92,
    "clock_mW": 2.1,
-   "send_mW": 4.95
+   "send_mW": 5.13
   },
   "trunk": {
    "first_gates": 20,
+   "length_mm": 2.1911,
    "capacitance_fF": 407.6118,
    "to_neighbours_fF": 192.3706,
    "largest_bump_V": 0.7903,
@@ -92,14 +179,36 @@
   },
   "flipflop": {
    "ss_100C_1v60": {
-    "tau_ps": 139.2016,
-    "time_to_decide_ns": 13.6744,
-    "log10_of_the_seconds_between_failures": 37.0888
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 229.6523
+    },
+    "pins": {
+     "registers": 18,
+     "time_to_decide_ns": 13.6744,
+     "log10_of_the_seconds_between_failures": 21.3715
+    },
+    "a column lost": {
+     "registers": 6,
+     "time_to_decide_ns": 6.389,
+     "log10_of_the_chance_in_one_change": -14.2964,
+     "log10_of_the_seconds_between_failures": 6.5974
+    }
    },
    "tt_025C_1v80": {
-    "tau_ps": 45.0004,
-    "time_to_decide_ns": 16.9583,
-    "log10_of_the_seconds_between_failures": 158.0893
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 69.5905
+    },
+    "pins": {
+     "registers": 18,
+     "time_to_decide_ns": 16.9583,
+     "log10_of_the_seconds_between_failures": 101.3924
+    },
+    "a column lost": {
+     "registers": 6,
+     "time_to_decide_ns": 13.6746,
+     "log10_of_the_chance_in_one_change": -87.6265,
+     "log10_of_the_seconds_between_failures": 79.9275
+    }
    }
   },
   "wires": {
@@ -107,6 +216,190 @@
    "median_fF": 2.0053,
    "over_10_fF": 0.1152,
    "over_20_fF": 0.0526
+  }
+ },
+ "v5.3.1": {
+  "tables": {
+   "ss_100C_1v60 max": {
+    "nets": 10163,
+    "largest_load_pF": 0.4439,
+    "closest_to_its_end": 0.2336,
+    "nets_outside": 0,
+    "slowest_edge_ns": 1.188,
+    "slowest_edge_in_the_tables_ns": 5.0,
+    "pins_over_0.75_ns": 146,
+    "in_nets": 25,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0
+   },
+   "tt_025C_1v80 nom": {
+    "nets": 10163,
+    "largest_load_pF": 0.4024,
+    "closest_to_its_end": 0.4587,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.6972,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 0,
+    "in_nets": 0,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0
+   },
+   "ff_n40C_1v95 min": {
+    "nets": 10163,
+    "largest_load_pF": 0.3648,
+    "closest_to_its_end": 0.3176,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.4822,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 0,
+    "in_nets": 0,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0
+   },
+   "ff_n40C_1v95 max": {
+    "nets": 10163,
+    "largest_load_pF": 0.4419,
+    "closest_to_its_end": 0.3741,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.5675,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 0,
+    "in_nets": 0,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0
+   }
+  },
+  "coupling": {
+   "all_the_neighbours": {
+    "ss_100C_1v60 max": {
+     "setup_ns": 0.1366,
+     "hold_ns": 0.2235
+    },
+    "tt_025C_1v80 nom": {
+     "setup_ns": 8.1172,
+     "hold_ns": -0.1187
+    },
+    "ff_n40C_1v95 min": {
+     "setup_ns": 11.0869,
+     "hold_ns": -0.1708
+    },
+    "ff_n40C_1v95 max": {
+     "setup_ns": 10.7505,
+     "hold_ns": -0.1768
+    }
+   },
+   "setup_ns_with_quiet_neighbours": 2.1964,
+   "hold_ns_with_quiet_neighbours": 0.234,
+   "share_with_which_setup_still_holds": 0.9922,
+   "share_with_which_hold_still_holds": 0.5781,
+   "share_of_wire_capacitance_to_neighbours": 0.5349
+  },
+  "clocks": {
+   "percent_with_the_reserve_untouched": {
+    "ss_100C_1v60 max": 38,
+    "tt_025C_1v80 nom": 30,
+    "ff_n40C_1v95 min": 21,
+    "ff_n40C_1v95 max": 21
+   },
+   "percent_using_the_reserve_of_0.25_ns": {
+    "ss_100C_1v60 max": 44,
+    "tt_025C_1v80 nom": 42,
+    "ff_n40C_1v95 min": 39,
+    "ff_n40C_1v95 max": 37
+   },
+   "percent_using_the_reserve_and_with_half_of_the_neighbours_against": {
+    "ss_100C_1v60 max": 31,
+    "tt_025C_1v80 nom": 26,
+    "ff_n40C_1v95 min": 25,
+    "ff_n40C_1v95 max": 24
+   },
+   "hold_ns": {
+    "ss_100C_1v60 max": 1.3561,
+    "tt_025C_1v80 nom": 0.5388,
+    "ff_n40C_1v95 min": 0.2282,
+    "ff_n40C_1v95 max": 0.2539
+   },
+   "setup_and_hold_with_a_slow_edge_at_the_clock_pin": {
+    "ss_100C_1v60 max": [
+     2.1184,
+     1.3407
+    ],
+    "tt_025C_1v80 nom": [
+     9.151,
+     0.533
+    ],
+    "ff_n40C_1v95 min": [
+     11.9522,
+     0.2429
+    ],
+    "ff_n40C_1v95 max": [
+     11.6955,
+     0.2615
+    ]
+   },
+   "slow_corner_with_clkbuf_16_at_the_clock_pin": {
+    "setup_ns": 2.2825,
+    "setup_between_registers_ns": 4.523,
+    "hold_between_registers_ns": 1.3561
+   },
+   "slow_corner_with_inv_2_at_the_clock_pin": {
+    "setup_ns": -0.164,
+    "setup_between_registers_ns": 4.287,
+    "hold_between_registers_ns": 1.123
+   }
+  },
+  "power": {
+   "wait_mW": 4.91,
+   "clock_mW": 2.11,
+   "send_mW": 5.12
+  },
+  "trunk": {
+   "first_gates": 20,
+   "length_mm": 2.1729,
+   "capacitance_fF": 396.2454,
+   "to_neighbours_fF": 175.9975,
+   "largest_bump_V": 0.7089,
+   "largest_bump_after_the_first_gate_V": 0.001
+  },
+  "flipflop": {
+   "ss_100C_1v60": {
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 229.6523
+    },
+    "pins": {
+     "registers": 18,
+     "time_to_decide_ns": 13.6744,
+     "log10_of_the_seconds_between_failures": 21.3715
+    },
+    "a column lost": {
+     "registers": 6,
+     "time_to_decide_ns": 6.389,
+     "log10_of_the_chance_in_one_change": -14.2964,
+     "log10_of_the_seconds_between_failures": 6.5974
+    }
+   },
+   "tt_025C_1v80": {
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 69.5905
+    },
+    "pins": {
+     "registers": 18,
+     "time_to_decide_ns": 16.9583,
+     "log10_of_the_seconds_between_failures": 101.3924
+    },
+    "a column lost": {
+     "registers": 6,
+     "time_to_decide_ns": 13.6746,
+     "log10_of_the_chance_in_one_change": -87.6265,
+     "log10_of_the_seconds_between_failures": 79.9275
+    }
+   }
+  },
+  "wires": {
+   "nets": 4824,
+   "median_fF": 2.0534,
+   "over_10_fF": 0.1211,
+   "over_20_fF": 0.0522
   }
  }
 }

@@ -1,4 +1,4 @@
-# RadLink-130 v5.3 — hoja de datos preliminar
+# RadLink-130 v5.3.1 — hoja de datos preliminar
 
 Transmisor de telemetría CCSDS para SKY130. Recibe bytes por SPI, arma la trama (ASM, CRC, aleatorizador y código convolucional) y entrega pares de símbolos a un modulador externo.
 
@@ -8,7 +8,7 @@ Transmisor de telemetría CCSDS para SKY130. Recibe bytes por SPI, arma la trama
 
 | Pin | Dir. | Función |
 |---|---|---|
-| `clk` | E | Reloj, 50 MHz. El pin alimenta directamente los 20 árboles: son 0,45 pF. La fuente tiene que ser fuerte, al menos como una celda `clkbuf_16`; el análisis de tiempos la supone así |
+| `clk` | E | Reloj, 50 MHz. El pin alimenta directamente los 20 árboles: son 0,44 pF. La fuente tiene que ser fuerte, al menos como una celda `clkbuf_16`; el análisis de tiempos la supone así. Con una débil, `tx_busy` sale tarde en la esquina más lenta |
 | `rst_n` | E | Reset activo en bajo. Mantenerlo al menos 8 ciclos, con `spi_cs_n` en alto antes de soltarlo: si queda en bajo, los bits que siguen se toman como un comando nuevo. Puede cambiar en cualquier momento. Un pulso de una sola muestra se ignora |
 | `tx_en` | E | Habilita la salida. Puede cambiar en cualquier momento; actúa entre bytes |
 | `spi_cs_n`, `spi_sck`, `spi_mosi` | E | SPI Modo 0, MSB primero. `f_sck` hasta `f_clk`/10 para escribir y `f_clk`/12 para leer; `spi_cs_n` en alto al menos 3 ciclos de `clk` entre transacciones |
@@ -73,8 +73,8 @@ No cuenta los bytes perdidos por desborde, que se avisan en `0x0E`, ni las trama
 
 | | Valor calculado |
 |---|---|
-| Consumo a 50 MHz, 25 °C, 1,80 V | 4,95 mW al transmitir, 4,92 mW en espera; el reloj se lleva 2,1. Sale de simular el circuito ruteado, sin retardos: no cuenta los pulsos espurios |
-| Un pin que cambia justo en el flanco | El primer registro tiene 13,7 ns para decidirse en la esquina más lenta, 98 veces su constante de tiempo (139 ps). Con los cinco pines cambiando 5 millones de veces por segundo, una falla cada 10³⁷ s |
+| Consumo a 50 MHz, 25 °C, 1,80 V | 5,12 mW al transmitir, 4,91 mW en espera; el reloj se lleva 2,1. Sale de simular el circuito ruteado, sin retardos: no cuenta los pulsos espurios |
+| Un pin que cambia justo en el flanco | El primer registro tiene 13,7 ns para decidirse en la esquina más lenta, 60 veces su constante de tiempo (230 ps). Con los cinco pines cambiando 5 millones de veces por segundo, una falla cada 10²¹ s |
 
 Son simulaciones: no hay chip para medir. Cómo se hicieron está en [`pnr/margins`](../pnr/margins/margins.py).
 

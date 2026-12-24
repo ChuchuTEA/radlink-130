@@ -59,10 +59,14 @@
    },
    "never_heal_alone": [],
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
+   "change_only_through_the_counts": [
+    "seu"
+   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.2
+   "seconds": 0.3
   },
   {
    "part": "b",
@@ -103,10 +107,14 @@
    },
    "never_heal_alone": [],
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
+   "change_only_through_the_counts": [
+    "seu"
+   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.1
+   "seconds": 0.3
   },
   {
    "part": "c",
@@ -147,10 +155,14 @@
    },
    "never_heal_alone": [],
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
+   "change_only_through_the_counts": [
+    "seu"
+   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.1
+   "seconds": 0.3
   },
   {
    "part": "smp_a",
@@ -185,10 +197,14 @@
    ],
    "invariants": 253,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
+   "change_only_through_the_counts": [
+    "seu"
+   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "part": "smp_b",
@@ -223,10 +239,14 @@
    ],
    "invariants": 253,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
+   "change_only_through_the_counts": [
+    "seu"
+   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "part": "smp_c",
@@ -261,10 +281,14 @@
    ],
    "invariants": 253,
    "dead_since_power_on": true,
+   "even_if_they_never_settle": true,
+   "change_only_through_the_counts": [
+    "seu"
+   ],
    "proved": "any value at any time",
    "verdict": "PASS",
    "broken": false,
-   "seconds": 0.1
+   "seconds": 0.2
   }
  ],
  "relations": 107,

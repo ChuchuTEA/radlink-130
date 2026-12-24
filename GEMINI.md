@@ -1,17 +1,18 @@
 # RadLink-130 — Contexto de Ingeniería RTL / ASIC
 
-> **Estado vigente: v5.3 (dic 2026), con layout cerrado.** Leé esto antes que el resto, que describe la v5.0 y quedó como historia.
+> **Estado vigente: v5.3.1 (dic 2026), con layout cerrado.** Leé esto antes que el resto, que describe la v5.0 y quedó como historia.
 >
 > - **Top:** `rtl/radlink_soc_v53_top.v`, `CHIP_ID = 0x53`, mismo pinout. Archivos `*_v53.v`, los `*_v52.v` que no cambiaron, `tmr_maj_v51.v` y `ecc_secded_14_9_v5.v`.
 > - **Estructura:** 20 partes que pueden fallar solas, cada una con su árbol de reloj desde el pin. Tres ramas (`radlink_lane_v53.v`): cada una es un transmisor entero, vota los registros de las tres y calcula su próximo estado solo a partir de ese voto. Tres muestreadores (`io_sync_v53.v`), que leen los pines. Catorce columnas de memoria (`ecc_mem_v53.v`), una por bit de la palabra.
 > - **Lo que no se puede romper:** los que leen los pines y los que votan son partes distintas. Ninguna señal sale de una parte sin que las otras la voten o la corrijan. No agregar lógica ni amplificadores de reloj que no sean de ninguna parte.
 > - **Documentos:** `docs/datasheet.md` (comandos y registros), `CHANGELOG.md` (qué cambió y por qué), `pnr/resultados/README.md` (medidas).
 > - **Verificar:** `python sim/run_v53.py`, lo mismo con `--gates` y con `--mutants`, y `python gen/run_formal.py --only v53`. Todo cambio de RTL exige las cuatro.
-> - **No tocar** v1 a v5.3. Lo nuevo va con versión propia y en una rama nueva; a `main`, solo lo que pasa las pruebas de GitHub. Nada de force-push.
-> - **Demostración en compuertas:** `tools/lanecheck.py` sobre el circuito ruteado (opciones en `gen/gates_v53.py`). Se corre después de todo cambio de P&R; hay que informar también lo que deja afuera. Si se cambia la herramienta: `python tools/tests/test_lanecheck.py` y `python tools/tests/fuzz/fuzz.py 0 1000`.
+> - **v5.3 y v5.3.1** tienen el mismo RTL. La 5.3.1 es otro layout: 655 celdas de otro tamaño en los cables lentos (`pnr/local/bigger_v531.txt`, la hace `pnr/margins/bigger.py`), el cable del pin de reloj en met3 o más arriba y un último ruteo con menos reserva.
+> - **No tocar** v1 a v5.3.1. Lo nuevo va con versión propia y en una rama nueva; a `main`, solo lo que pasa las pruebas de GitHub. Nada de force-push.
+> - **Demostración en compuertas:** `python gen/routed.py radlink` corre `tools/lanecheck.py` sobre el circuito ruteado (opciones en `gen/gates_v53.py`). `python gen/noise_v53.py` lo comprueba sin la herramienta: cada parte, convertida en ruido. Se corre después de todo cambio de P&R; hay que informar también lo que deja afuera. Si se cambia la herramienta: `python tools/tests/test_lanecheck.py` y `python tools/tests/fuzz/fuzz.py 0 1000`.
 > - **Pines asíncronos y márgenes:** `python gen/pins_apart.py radlink` repite esa demostración sin suponer que todas las partes leen igual los pines. `pnr/margins/margins.py` mide lo que el informe de tiempos no dice: cables vecinos, deriva entre relojes, consumo, ruido en el pin de reloj y metaestabilidad.
 > - **Watchdog:** `watchdog/`, misma arquitectura. `python watchdog/run_wdt.py --mutants`.
-> - **P&R:** LibreLane 3.0.19, `pnr/run_v53.py` o la acción `layout` de GitHub. `pnr/parts_flow.py` pone una caja y un árbol de reloj por parte, y devuelve a su parte los amplificadores que agrega el flujo. Excluir `clkdlybuf4s25` y `clkdlybuf4s50`.
+> - **P&R:** LibreLane 3.0.19, `pnr/run_v531.py` o la acción `layout` de GitHub. `pnr/parts_flow.py` pone una caja y un árbol de reloj por parte, y devuelve a su parte los amplificadores que agrega el flujo. Excluir `clkdlybuf4s25` y `clkdlybuf4s50`.
 > - **Cuaderno del concurso:** `notebook/lanecheck.ipynb`. Usa la rama fija `lanecheck-2.0`, que no se mueve.
 > - **Corrige lo que dice más abajo:** la v5.0 no eliminaba todos los puntos únicos de falla ni curaba todos los registros, y "19/19 PASS" es verificación acotada en casi todas las suites. El chip está *diseñado para tolerar SEU*; no está calificado como rad-hard, ni fabricado, ni ensayado.
 > - **Al informar resultados:** siempre el peor caso (`max_ss_100C_1v60`) junto al nominal, y toda violación que quede.

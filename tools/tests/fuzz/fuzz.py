@@ -4,7 +4,7 @@ with a brute force in C++ that shares no code with it: every state, every input,
 
     python tools/tests/fuzz/fuzz.py 0 1000              circuits 0 to 999, a few minutes. It needs yosys, yices and g++
     python tools/tests/fuzz/fuzz.py 0 1000 --pulses     only circuits with sets and resets that see an input move between two clock edges
-    python tools/tests/fuzz/fuzz.py 0 180 --seeded      is the brute force able to see an error? One by one, it puts thirteen of them in lanecheck
+    python tools/tests/fuzz/fuzz.py 0 180 --seeded      is the brute force able to see an error? One by one, it puts fourteen of them in lanecheck
 
 A line that starts with UNSOUND is a false approval, FALSE_SEEN is a failure that lanecheck says it saw and does not exist, and both make it return 1.
 `cautious` counts the answers "not proven" for an output that cannot change: the tool is allowed to say that it does not know."""
@@ -33,6 +33,7 @@ SEEDED = {  # errors that somebody could make in lanecheck: (what the line says,
     "the clock of the lost part keeps going": ("stopped = {n for n in nl.ff if part in nl.clocked_by.get(n, ())}", "stopped = set()"),
     "a signal that may move counts as right if it can have the right value": ("**({(*k, 0): (x ^ 1, y[1])} if y[1] != y[0] ^ 1 else {})", ""),
     "the induction stops after one round": ("        if not bad:\n            break\n        keep -= bad", "        if not bad or rounds > 1:\n            break\n        keep -= bad"),
+    "a register that never settles counts as settled": ("free=cells if settles else cells | (set(nl.ff) - keep)", "free=cells"),
     "only the states right after the reset": ("    # one step from any state of the space, with every input free", "    return S"),
     "an asynchronous reset does nothing": ("return self.set_reset(g, p, w, g.mux(g.lift(tick), w[p[\"ff\"][\"d\"]], vis))", "return g.mux(g.lift(tick), w[p[\"ff\"][\"d\"]], vis)"),
     "a part that is dead when the power comes on is always harmless": ("    return sorted(bad)\n", "    return []\n"),
@@ -115,6 +116,8 @@ def claims(seed, f, out, must):
         say("seenM", r.get("seen_wrong_with_glitches", ()))
         if r.get("dead_since_power_on") and r["proved"] == "any value at any time":
             say("claimOn", (o for o in r["outputs_unchanged"] if o in must) if must else r["outputs_unchanged"])
+        if r.get("even_if_they_never_settle"):
+            say("claimNever", must or r["outputs_unchanged"])
         if "never_heal_alone" in r:
             say("healed1" if r["fault"] == "one value per cycle" else "healed", (n for n in nl.ff if nl.lane(n) == p and n not in r["never_heal_alone"]))
     if "single_points" in out:
@@ -197,6 +200,7 @@ def main():
     print(f"{n['circuits']} circuits in {time.time() - t0:.0f} s, {n['refused']} refused, {n['part']} parts lost. " + ", ".join(f"{k}: {v}" for k, v in sorted(n.items()) if k.startswith("verdict")))
     print(f"outputs that never change, for lanecheck: {n['cMgood'] + n['cMbad']}, and brute force finds {n['cMbad']} that do")
     print(f"parts that can be lost since the power came on, for lanecheck: {n['onok'] + n['UNSOUND_ON']}, and {n['UNSOUND_ON']} cannot ({n['onbig']} more were too big for the brute force)")
+    print(f"parts whose neighbours may never settle, for lanecheck: {n['neverok'] + n['UNSOUND_NEVER']}, and {n['UNSOUND_NEVER']} have to ({n['neverbig']} more were too big for the brute force)")
     print(f"outputs that may change: {n['nMbad'] + n['nMgood']}, and {n['nMbad']} do (cautious in {n['nMgood']})")
     print(f"cells of no part that are harmless, for lanecheck: {n['cellok'] + n['cellBAD']}, and {n['cellBAD']} are not. Clock buffers: {n['clockok'] + n['clockBAD']}, and {n['clockBAD']}")
     print("no false approval" if not wrong else f"{len(wrong)} WRONG ANSWERS")

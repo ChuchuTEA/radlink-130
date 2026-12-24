@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Which cells have to be bigger so that no wire of the finished layout is slow, without spending the hold margin. It makes ../local/bigger_v531.txt.
+
+    python pnr/margins/bigger.py [--slew 0.65] [--hold 0.19] [--out FILE]
+
+It changes cells on paper and measures again with the wires of the layout, corner by corner. Each round takes the next size of every cell that drives a
+slow pin. The delay cells that protect the hold are part of the problem: they are weak, and some of them drive long wires. A bigger buffer in their place
+would be faster and would spend the hold margin, so they become clkdlybuf4s18_2, which takes about the same time with 0.1 pF and has half the slew.
+
+The tree of a sampler is shorter than the one of a lane, so its clock arrives earlier, and the paths from the samplers to the lanes have the least hold
+margin of the chip. The first cell of those three trees becomes clkdlybuf4s50_2, which evens the arrival. In the end, the changes that leave some path with
+less hold than --hold are undone. It never uses the cells that the PDK leaves out because of DRC, such as buf_16.
+
+--trunk: in v5.3.1 the wire of the clock pin goes in met3 and up, which have a fifth of the resistance of met1 and met2, so it is measured like that.
+"""
+import argparse
+import collections
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+from margins import CORNERS, HD, PDK, ROOT, SS, Chip
+
+OUT = {"X", "Y", "Q", "Q_N", "HI", "LO", "COUT", "SUM"}
+DELAY, LONG = "clkdlybuf4s18_2", "clkdlybuf4s50_2"
+HOLD = [c for c in ((x, w) for x, w in CORNERS if x != SS)]
+
+
+def weaker(spef, factor):
+    """The same wires, with the resistance of the one of the clock pin multiplied by factor."""
+    names, clock, inside, out = {}, False, False, []
+    for line in spef.read_text().split("\n"):
+        w = line.split()
+        if len(w) == 2 and re.fullmatch(r"\*\d+", w[0]):
+            names[w[0]] = w[1]
+        elif line.startswith("*D_NET"):
+            clock, inside = names.get(w[1], w[1]) == "clk", False
+        elif line.startswith(("*RES", "*END")):
+            inside = line.startswith("*RES")
+        elif clock and inside and len(w) == 4:
+            line = " ".join(w[:3] + [f"{float(w[3]) * factor:.6g}"])
+        out.append(line)
+    spef.write_text("\n".join(out))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--slew", type=float, default=0.65)
+    ap.add_argument("--hold", type=float, default=0.21)
+    ap.add_argument("--trunk", type=float, default=0.2)
+    ap.add_argument("--netlist", default=ROOT / "pnr/resultados/v5.3.nl.v.gz")
+    ap.add_argument("--def", dest="layout", default=ROOT / "gds/radlink_v53.def.gz")
+    ap.add_argument("--out", default=ROOT / "pnr/local/bigger_v531.txt")
+    a = ap.parse_args()
+    never = {l.split("__")[1].strip() for l in (PDK / "libs.tech/openlane/sky130_fd_sc_hd/drc_exclude.cells").read_text().split("\n") if "__" in l}
+    cells = set(re.findall(r'cell \("sky130_fd_sc_hd__([^"]+)"\)', (HD / f"lib/sky130_fd_sc_hd__{SS}.lib").read_text())) - never
+
+    with tempfile.TemporaryDirectory() as work:
+        chip = Chip("radlink_soc_v53_top", a.netlist, a.layout, work)
+        for wires in ("min", "nom", "max"):
+            weaker(chip.spef(wires), a.trunk)
+        kind, driver, net = {}, {}, {}
+        for m in re.finditer(r"\n\s*sky130_fd_sc_hd__(\S+)\s+(\\\S+ |\S+)\s*\((.*?)\);", chip.nl.read_text(), re.S):
+            name = m[2].strip().lstrip("\\")
+            kind[name] = m[1]
+            for pin, wire in re.findall(r"\.(\w+)\s*\(\s*(.*?)\s*\)", m[3]):
+                net[f"{name}/{pin}"] = wire = wire.lstrip("\\").strip()
+                if pin in OUT:
+                    driver[wire] = name
+        first = {n for n in kind if re.search(r"u_smp_[abc]\.u_ck$", n)}
+        change, fixed = {n: LONG for n in first}, set(first)
+        assert len(first) == 3
+
+        def bigger(name):
+            now = change.get(name, kind[name])
+            if name.startswith("hold") and now not in (DELAY, "clkbuf_4"):
+                return DELAY
+            family, _, size = now.rpartition("_")
+            return None if "dly" in now else next((f"{family}_{s}" for s in (2, 4, 6, 8, 12) if s > int(size) and f"{family}_{s}" in cells), None)
+
+        def measure(corner, wires, body):
+            swap = "".join("replace_cell [get_cells {%s}] sky130_fd_sc_hd__%s\n" % (re.sub(r"[][]", lambda m: "\\" + m[0], n), c) for n, c in change.items())
+            return chip.sta(corner, chip.spef(wires), f'{swap}set_max_transition {a.slew} [current_design]\nputs "== [worst_slack -max] [worst_slack -min]"\n{body}')
+
+        def slow():
+            """{driver: its slowest pin}"""
+            worst = collections.defaultdict(float)
+            for w in (l.split() for l in measure(SS, "max", "report_check_types -max_slew -violators").split("\n") if "(VIOLATED)" in l):
+                wire = net.get(w[0], w[0])
+                worst[driver.get(wire, wire)] = max(worst[driver.get(wire, wire)], float(w[2]))
+            return worst
+
+        def grow():
+            for _ in range(9):
+                worst = slow()
+                print(f"{len(change)} changes: {len(worst)} slow nets, the worst {max(worst.values()):.2f} ns", flush=True)
+                new = {n: c for n in worst if n in kind and n not in fixed and (c := bigger(n))}
+                if not new:
+                    return
+                change.update(new)
+
+        def keep_hold():
+            for _ in range(14):
+                guilty = set()
+                for corner, wires in HOLD:
+                    o = measure(corner, wires, f"report_checks -path_delay min -format full -group_count 600 -endpoint_count 600 -slack_max {a.hold}")
+                    for path in o.split("Startpoint:")[1:]:
+                        guilty |= {m[1] for m in re.finditer(r"[v^] (\S+)/(\w+) \(", path.split("data arrival time")[0]) if m[2] in OUT and m[1] in change and m[1] not in first and "clk" not in m[1]}
+                if not guilty:
+                    return
+                print(f"  {len(guilty)} changes take hold margin away", flush=True)
+                for n in guilty:
+                    fixed.add(n)
+                    if n.startswith("hold") and change[n] != DELAY:
+                        change[n] = DELAY
+                    else:
+                        del change[n]
+
+        for _ in range(2):
+            grow()
+            keep_hold()
+        for corner, wires in CORNERS:
+            s = re.search(r"== (\S+) (\S+)", measure(corner, wires, ""))
+            print(f"{corner} {wires}: setup {float(s[1]):+.3f} hold {float(s[2]):+.3f}")
+        Path(a.out).write_text("".join(f"{n} {c}\n" for n, c in sorted(change.items())))
+        print(f"{len(change)} changes in {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

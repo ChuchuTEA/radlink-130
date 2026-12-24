@@ -1,12 +1,26 @@
 name: campaign
-# Breaks the final netlists one cell at a time, without using anything of the proof (gen/fault_campaign.py). It runs by hand, or when one of them changes.
+# Breaks the final netlists one cell at a time (gen/fault_campaign.py), and turns each part into noise (gen/noise_v53.py). It runs by hand, or when one of them changes.
 on:
   workflow_dispatch:
   push:
     branches: ["v[0-9]*"]
-    paths: [.github/workflows/campaign.yml, gen/fault_campaign.py, "pnr/resultados/*.nl.v.gz"]
+    paths: [.github/workflows/campaign.yml, gen/fault_campaign.py, gen/noise_v53.py, notebook/second_opinion.py, "pnr/resultados/*.nl.v.gz"]
 permissions: { contents: read }
 jobs:
+  noise:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: SKY130A
+        run: |
+          python3 -m venv ~/venv && ~/venv/bin/pip install -q ciel
+          ~/venv/bin/ciel enable --pdk-family sky130 "$(curl -sSf https://raw.githubusercontent.com/librelane/librelane/3.0.19/librelane/pdk_hashes.yaml | sed -n 's/^sky130: *//p')"
+          echo "PDK_VERILOG=$(dirname "$(find -L ~/.ciel -path '*sky130A*' -name sky130_fd_sc_hd.v -print -quit)")" >> "$GITHUB_ENV"
+      - name: Each part of the two chips is noise since the power comes on, and the pins must not notice
+        run: python3 gen/noise_v53.py && python3 notebook/second_opinion.py
   campaign:
     runs-on: ubuntu-26.04
     timeout-minutes: 350
@@ -18,6 +32,7 @@ jobs:
           - { version: v5.2, top: radlink_soc_v52_top }
           - { version: v5.2_librelane, top: radlink_soc_v52_top }
           - { version: v5.3, top: radlink_soc_v53_top, parts: "--part 'u_(smp_[abc])\\b' --part 'gen_(col\\[\\d+\\])'" }
+          - { version: v5.3.1, top: radlink_soc_v53_top, parts: "--part 'u_(smp_[abc])\\b' --part 'gen_(col\\[\\d+\\])'" }
     steps:
       - uses: actions/checkout@v4
       - uses: YosysHQ/setup-oss-cad-suite@v3

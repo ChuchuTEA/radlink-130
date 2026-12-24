@@ -2,9 +2,9 @@
 
     python pnr/run_v53.py [work folder] ['{"SETTING": value}']
 
-This makes the published layout, gds/radlink_v53.gds.gz, in a bit more than an hour. Two lines of local/config_v53.json need a word:
-* The clock pin feeds the 20 trees through 3 mm of wire, 0.45 pF. The analysis takes a source as strong as clkbuf_16. The default one, inv_2,
-  needs 2.3 ns to move that in the slowest corner, and then one path misses by 1 to 2 ns: the one from the FIFO to tx_busy.
+This makes gds/radlink_v53.gds.gz in a bit more than an hour. The current layout, v5.3.1, comes from run_v531.py. Two lines of local/config_v53.json need a word:
+* The clock pin feeds the 20 trees through 2.2 mm of wire, 0.44 pF in all. The analysis takes a source as strong as clkbuf_16. With the default one,
+  inv_2, the clock gets to the whole chip more than 2 ns later in the slowest corner. The registers do not mind, but tx_busy comes out too late.
 * tx_valid, tx_c1 and tx_c2 get no buffer after the last vote. The chip reads them back, and this way it reads the pin itself.
   The input pins get none either: it would be shared by the three samplers.
 """

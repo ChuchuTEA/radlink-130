@@ -28,15 +28,21 @@ Needs yosys and one of yices-smt2 / bitwuzla / z3. It refuses netlists it cannot
 gating, latches, inout or tri-state pins, floating nets. Both edges of the same clock are fine. Limits: the input pins
 hold the same value for everybody at each clock edge (between two edges they can move, and an asynchronous set or reset
 sees it), the healthy part of the chip meets its timing, a healthy register that samples a moving signal settles to 0
-or 1 before the next edge, and each cell is built like its function in the Liberty file (a voter written there as three
-ANDs and an OR holds its output with two equal inputs).
+or 1 before the next edge (it says for which parts this one is not needed), and each cell is built like its function in
+the Liberty file (a voter written there as three ANDs and an OR holds its output with two equal inputs).
 """
 
-import argparse, hashlib, heapq, json, random, re, shutil, subprocess, sys, tempfile, time
+import argparse, gzip, hashlib, heapq, json, random, re, shutil, subprocess, sys, tempfile, time
 from collections import Counter, defaultdict
 from functools import reduce
 from itertools import combinations
 from pathlib import Path
+
+
+def content(file):
+    """The bytes of a file, which may be compressed."""
+    b = Path(file).read_bytes()
+    return gzip.decompress(b) if str(file).endswith(".gz") else b
 
 
 def bit_name(name, wire, i):
@@ -1146,10 +1152,11 @@ def registers_fixed(nl, assume):
     return fixed
 
 
-def lose(nl, S, cells, keep, outs, fixed, solver, moving):
+def lose(nl, S, cells, keep, outs, fixed, solver, moving, settles=True, held=frozenset()):
     """The proof for one part. `cells` fail. Suppose that the registers in `keep` hold the healthy value and the others anything, look for what can
-    break, drop it, and repeat. Returns (outputs that never change, those that hold even while a register settles, registers that never change,
-    rounds)."""
+    break, drop it, and repeat. settles: the others hold a 0 or a 1 during each cycle; if False, they move all the time like the lost part.
+    held: registers that are taken as right in every cycle, to see what the lost part can do without them.
+    Returns (outputs that never change, those that hold even while a register settles, registers that never change, rounds)."""
     g = Aig()
     st = S.literals(g)
     tick = Clock(nl, g, order=False)(0)
@@ -1170,12 +1177,12 @@ def lose(nl, S, cells, keep, outs, fixed, solver, moving):
         rounds += 1
         st2 = {n: st[n] if n in keep else g.var() for n in nl.ff}
         changed = [n for n in nl.ff if st2[n] != st[n]]
-        diff = settle_diff(nl, e, st2, good, changed=changed, free=cells)
+        diff = settle_diff(nl, e, st2, good, changed=changed, free=cells if settles else cells | (set(nl.ff) - keep))
         regs = {}
         for n, x in step_diff(nl, e, st2, st, nxt, diff, good, tick).items():
             if n in keep:
                 regs.update(both((n,), nxt[n], x))
-        bad = {b[0] for b in false_goals(g, regs, given, solver)}
+        bad = {b[0] for b in false_goals(g, regs, given, solver)} - held
         if not bad:
             break
         keep -= bad
@@ -1266,8 +1273,8 @@ def dead_since_power_on(nl, S, cells, keep, reset, fixed, solver):
     return sorted(bad)
 
 
-def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=60):
-    """The whole check for one part. Returns a dictionary with the verdict."""
+def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=60, counts=frozenset()):
+    """The whole check for one part. Returns a dictionary with the verdict. counts: registers that count faults, and that are meant to differ."""
     t0 = time.time()
     name, outs = nl.pin_name, [o for o in nl.pins.values() if nl.ports[o[0]]["direction"] == "output"]
     want = {name(o) for x in must for o in nl.pins_of(x)} if must else {name(o) for o in outs}
@@ -1307,6 +1314,11 @@ def check(nl, S, part, fixed=(), reset=None, solver="yices", must=None, cycles=6
         res.update(heal(nl, S, part, keep, fixed, solver))
     if reset and good:
         res["dead_since_power_on"] = not dead_since_power_on(nl, S, cells, keep, reset, fixed, solver)
+    if good and res["fault"] == "any value at any time":  # a register that sampled something in motion may take a while to decide. And if it never did?
+        res["even_if_they_never_settle"] = want <= {name(o) for o in lose(nl, S, cells, others, outs, fixed, solver, True, False)[0]}
+        if counts:
+            same = lose(nl, S, cells, others, outs, fixed, solver, True, True, counts - cells)[0]
+            res["change_only_through_the_counts"] = [name(o) for o in lost_outs if o in same]
     res["proved"] = res["fault"] if good else None
     res["verdict"] = "PASS" if good else "FAIL"
     res["broken"] = bool(want & set(res.get("outputs_seen_wrong", ())))
@@ -1540,7 +1552,7 @@ def placement(def_file, lef_files):
         for f in lef_files
         for m in re.finditer(r"^MACRO (\S+).*?SIZE\s+([\d.]+)\s+BY\s+([\d.]+)", Path(f).read_text(), re.S | re.M)
     }
-    t = Path(def_file).read_text()
+    t = content(def_file).decode()
     u = float(re.search(r"UNITS DISTANCE MICRONS (\d+)", t)[1])
     box = {}
     for n, c, x, y in re.findall(
@@ -1624,6 +1636,10 @@ def options(argv):
         "--assume",
         help="NET=0: regular expression over names of registers, nets or cell pins (cell.PIN); the registers that drive them are assumed to hold that value (to leave out a self-test mode)",
     )
+    a.add_argument(
+        "--counts",
+        help="regular expression, like the one of --assume: the registers that count the faults, which are meant to differ. It says which outputs change only because of them",
+    )
     a.add_argument("--attack", action="store_true", help="also look for cells of no part that can do harm on their own")
     a.add_argument("--limit", type=int, default=1000, help="stop that search after this many")
     a.add_argument(
@@ -1660,6 +1676,9 @@ def main(argv=None):
             raise SystemExit(f"--only {a.only}: the parts are {', '.join(nl.parts)}")
         check_reset(nl, a.reset)
         fixed = registers_fixed(nl, a.assume)
+        counts = frozenset(n for n, _ in nl.registers(a.counts)) if a.counts else frozenset()
+        if a.counts and not counts:
+            raise SystemExit(f"--counts: no register drives a net or a pin that matches {a.counts}")
         copies, ck, sh = nl.twins(), nl.clock_reach(), nl.shared()
         out = describe(nl, a, copies, ck, sh, fixed)
         t0 = time.time()
@@ -1679,7 +1698,7 @@ def main(argv=None):
         for l in [a.only] if a.only else nl.parts:
             if l in out["lanes_merged"]:
                 continue
-            r = check(nl, S, l, fixed, a.reset, a.solver, must, a.cycles)
+            r = check(nl, S, l, fixed, a.reset, a.solver, must, a.cycles, counts)
             out["parts"].append(r)
             say(r, l in nl.lanes, a.brief)
         spof, bad_clock, role = {}, {}, {}
@@ -1765,7 +1784,7 @@ def describe(nl, a, copies, ck, sh, fixed):
         )
     return {
         "top": a.top,
-        "netlist_sha256": [hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in a.netlist],
+        "netlist_sha256": [hashlib.sha256(content(f)).hexdigest() for f in a.netlist],
         "cells": total,
         "registers": len(nl.ff),
         "covered_percent": round(100 * inpart / total, 1),
@@ -1908,6 +1927,9 @@ def say(r, lane, brief=False):
                 else "   (not proved, and not seen in any run either: it may need a state that the chip never reaches)"
             )
         )
+    if "change_only_through_the_counts" in r and r["outputs_that_differ"]:
+        only = r["change_only_through_the_counts"]
+        print(f"  only because of --counts: {short(only, 12) or 'none'}" + ("" if len(only) == len(r["outputs_that_differ"]) else "   (the others, for other reasons too)"))
     if r["may_flicker"]:
         print(
             f"  may flicker right after a clock edge, while a register that sampled the lost part settles: {short(r['may_flicker'], 12)}"
@@ -1926,6 +1948,8 @@ def say(r, lane, brief=False):
         )
     if r["registers_that_differ"]:
         print(f"  registers outside that can differ: {short(r['registers_that_differ'])}")
+        if "even_if_they_never_settle" in r:
+            print("  " + ("it holds even if those registers never settle to 0 or 1" if r["even_if_they_never_settle"] else "it supposes that those registers settle to 0 or 1 before the next edge"))
     if lane and "never_heal_alone" not in r:
         print(f"  recovery: {NOT_LOOKED}")
     elif lane:

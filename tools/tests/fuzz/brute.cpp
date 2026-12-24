@@ -279,7 +279,7 @@ struct Table {  // indexed by state | input << nbits
   int nst, nin; vector<u32> o1, o0, e1, e0, v1, v0;  // outputs, next state at an edge (all registers as if they had the edge), visible state
 };
 
-struct Claims { map<string, vector<string>> parts; vector<string> part_order; map<string, set<string>> cm, c1, cb, s1, sm; map<string, vector<string>> healed; set<string> heal_once; vector<string> ckok, cellok; vector<string> must; vector<pair<int, vector<string>>> rel; vector<pair<string, int>> assume; string id, file, top, reset; int rval = 0; bool has_heal = false; };
+struct Claims { map<string, vector<string>> parts; vector<string> part_order; map<string, set<string>> cm, c1, cb, cn, s1, sm; map<string, vector<string>> healed; set<string> heal_once; vector<string> ckok, cellok; vector<string> must; vector<pair<int, vector<string>>> rel; vector<pair<string, int>> assume; string id, file, top, reset; int rval = 0; bool has_heal = false; };
 
 static vector<string> split(const string &s) { vector<string> r; stringstream ss(s); string w; while (ss >> w) r.push_back(w); return r; }
 
@@ -463,6 +463,34 @@ static void run(Claims &q, ostream &os) {
       for (u32 z = 0; z < F0.size(); z++) if (F0[z]) { bool some = false; for (u32 h = 0; h < S && !some; h++) some = A00[h | (z >> nb) << n] && st[idx(z >> nb, h, z & (F - 1))] == 1; if (!some) return 1; }
       return 0;
     };
+    // The registers that sampled something in motion may stay so for ever: each one is then 0, 1 or moving, and there is only one next state for each input.
+    // 0: those outputs never change, 1: some of them can, 2: too big to see
+    auto never_settle = [&](u32 claim) -> int {
+      unordered_set<u64> was; vector<u64> go;
+      auto push = [&](u32 ph, u32 h, u32 f, u32 x) { u64 z = (u64)ph << (n + 2 * nb) | (u64)h << 2 * nb | (u64)f << nb | x; if (was.insert(z).second) go.push_back(z); };
+      for (u32 z = 0; z < 2 * S; z++) if (A[z] || A0[z]) push(z >> n, z & (S - 1), proj(z & (S - 1)), 0);
+      Model::Res r; vector<V> in(k), st(n, VM);
+      while (go.size()) {
+        if (was.size() > 40000) return 2;
+        u64 z = go.back(); go.pop_back(); u32 x = z & (F - 1), f = z >> nb & (F - 1), h = z >> 2 * nb & (S - 1), ph = z >> (n + 2 * nb);
+        for (int j = 0; j < nb; j++) st[bits[j]] = x >> j & 1 ? VM : f >> j & 1 ? V1 : V0;
+        for (u32 b = 0; b < I; b += 64) {
+          for (int j = 0; j < k; j++) in[j] = bitvar(j, b);
+          m.eval(in, st, isfree, [&](int, const string &) { return VM; }, r);
+          for (u32 i = b; i < min(I, b + 64); i++) {
+            u32 one = 0, zero = 0; for (int j = 0; j < no; j++) { V v = r.net[m.c.out[j].second]; one |= (v.p >> (i - b) & 1) << j; zero |= (v.n >> (i - b) & 1) << j; }
+            if (((one & zero) | (one ^ H.o1[h | (u64)i << n])) & claim) return 1;
+            for (int e = 0; e < (m.async ? 2 : 1); e++) {
+              u32 g = hnext(h, i, e ? 0 : mask_of(ph)), mk = e ? 0 : fmask(ph), nf = 0, nx = 0; if (!good(g)) continue;
+              for (int j = 0; j < nb; j++) { V v = mk >> j & 1 ? r.next[bits[j]] : r.vis[bits[j]]; bool p = v.p >> (i - b) & 1, o = v.n >> (i - b) & 1; (p && o ? nx : nf) |= (u32)p << j; }
+              push(e ? ph : phases == 2 ? ph ^ 1 : 0, g, nf, nx);
+            }
+          }
+        }
+      }
+      return 0;
+    };
+    if (q.cn.count(pn)) { u32 c = 0; for (int j = 0; j < no; j++) if (q.cn[pn].count(m.c.out[j].first)) c |= 1u << j; int w = never_settle(c); os << (w == 1 ? "UNSOUND_NEVER " + q.id + " " + q.file + " part " + pn : string(w ? "count neverbig" : "count neverok")) << "\n"; }
     if (q.cb.count(pn)) { u32 c = 0; for (int j = 0; j < no; j++) if (q.cb[pn].count(m.c.out[j].first)) c |= 1u << j; int w = power_on(c); os << (w == 1 ? "UNSOUND_ON " + q.id + " " + q.file + " part " + pn : string(w ? "count onbig" : "count onok")) << "\n"; }
     set<u64> pairs; bool heal = q.healed.count(pn), h1 = q.heal_once.count(pn);
     u32 wm = search(true, heal && !h1 ? &pairs : nullptr), w1 = search(false, heal && h1 ? &pairs : nullptr);
@@ -520,6 +548,7 @@ int main(int argc, char **argv) {
     else if (c == "claimM") for (auto &s : tail(1)) q.cm[w[0]].insert(s);
     else if (c == "claim1") for (auto &s : tail(1)) q.c1[w[0]].insert(s);
     else if (c == "claimOn") for (auto &s : tail(1)) q.cb[w[0]].insert(s);
+    else if (c == "claimNever") for (auto &s : tail(1)) q.cn[w[0]].insert(s);
     else if (c == "seen1") for (auto &s : tail(1)) q.s1[w[0]].insert(s);
     else if (c == "seenM") for (auto &s : tail(1)) q.sm[w[0]].insert(s);
     else if (c == "healed") q.healed[w[0]] = tail(1);

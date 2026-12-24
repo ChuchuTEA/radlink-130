@@ -664,6 +664,41 @@ library ("sky130_fd_sc_hd__tt_025C_1v80") {
       function : "(A1&A2) | (B1)";
     }
   }
+  cell ("sky130_fd_sc_hd__a21o_4") {
+    area : 15.014400000;
+    pg_pin ("VGND") {
+      pg_type : "primary_ground";
+      voltage_name : "VGND";
+    }
+    pg_pin ("VNB") {
+      pg_type : "pwell";
+      voltage_name : "VNB";
+    }
+    pg_pin ("VPB") {
+      pg_type : "nwell";
+      voltage_name : "VPB";
+    }
+    pg_pin ("VPWR") {
+      pg_type : "primary_power";
+      voltage_name : "VPWR";
+    }
+    pin ("A1") {
+      clock : "false";
+      direction : "input";
+    }
+    pin ("A2") {
+      clock : "false";
+      direction : "input";
+    }
+    pin ("B1") {
+      clock : "false";
+      direction : "input";
+    }
+    pin ("X") {
+      direction : "output";
+      function : "(A1&A2) | (B1)";
+    }
+  }
   cell ("sky130_fd_sc_hd__a21oi_1") {
     area : 5.0048000000;
     pg_pin ("VGND") {
@@ -2945,6 +2980,33 @@ library ("sky130_fd_sc_hd__tt_025C_1v80") {
       function : "(A)";
     }
   }
+  cell ("sky130_fd_sc_hd__clkdlybuf4s18_2") {
+    area : 10.009600000;
+    pg_pin ("VGND") {
+      pg_type : "primary_ground";
+      voltage_name : "VGND";
+    }
+    pg_pin ("VNB") {
+      pg_type : "pwell";
+      voltage_name : "VNB";
+    }
+    pg_pin ("VPB") {
+      pg_type : "nwell";
+      voltage_name : "VPB";
+    }
+    pg_pin ("VPWR") {
+      pg_type : "primary_power";
+      voltage_name : "VPWR";
+    }
+    pin ("A") {
+      clock : "false";
+      direction : "input";
+    }
+    pin ("X") {
+      direction : "output";
+      function : "(A)";
+    }
+  }
   cell ("sky130_fd_sc_hd__clkdlybuf4s25_1") {
     area : 10.009600000;
     pg_pin ("VGND") {
@@ -2974,6 +3036,33 @@ library ("sky130_fd_sc_hd__tt_025C_1v80") {
   }
   cell ("sky130_fd_sc_hd__clkdlybuf4s50_1") {
     area : 10.009600000;
+    pg_pin ("VGND") {
+      pg_type : "primary_ground";
+      voltage_name : "VGND";
+    }
+    pg_pin ("VNB") {
+      pg_type : "pwell";
+      voltage_name : "VNB";
+    }
+    pg_pin ("VPB") {
+      pg_type : "nwell";
+      voltage_name : "VPB";
+    }
+    pg_pin ("VPWR") {
+      pg_type : "primary_power";
+      voltage_name : "VPWR";
+    }
+    pin ("A") {
+      clock : "false";
+      direction : "input";
+    }
+    pin ("X") {
+      direction : "output";
+      function : "(A)";
+    }
+  }
+  cell ("sky130_fd_sc_hd__clkdlybuf4s50_2") {
+    area : 11.260800000;
     pg_pin ("VGND") {
       pg_type : "primary_ground";
       voltage_name : "VGND";

@@ -1,5 +1,47 @@
 # Cambios
 
+## v5.3.1 — 24 de diciembre de 2026
+**El mismo circuito, con otro layout.** No cambian el Verilog, los pines, los comandos ni `WHO_AM_I` (`0x53`). Las medidas están en `pnr/resultados/README.md`.
+
+La v5.3 cerraba con 1854 pines de transición lenta en el peor caso, y 53 pasaban de los 1,5 ns que la biblioteca recomienda como máximo. El flujo acelera un cable largo con un amplificador a mitad de camino. Aquí, un paso propio lo devuelve a la zona de su parte, y el cable quedaba otra vez entero sin que nada lo volviera a mirar.
+
+| Cambio en el layout | Para qué |
+|---|---|
+| 655 celdas de otro tamaño antes del último ruteo (`pnr/local/bigger_v531.txt`; la lista la hace `pnr/margins/bigger.py`) | Mueven los cables lentos sin agregar celdas |
+| El cable del pin de reloj, en met3 o más arriba | En las capas de abajo, el reloj llegaba a unas partes hasta 0,1 ns antes que a otras, según el camino que eligiera el ruteador |
+| Una primera celda más lenta en los árboles de los tres muestreadores | Su reloj llegaba antes que el de las ramas, y ahí estaban los caminos con menos hold |
+| El último ruteo reserva el 25 % del espacio, no el 30 | Da menos rodeos: 4 % menos de cable |
+
+| |v5.3|v5.3.1|
+|---|---|---|
+| Setup a 50 MHz, peor caso / nominal (ns) | +1,63 / +8,96 | +2,28 / +9,24 |
+| Hold, peor caso (ns) | +0,18 | +0,23 |
+| Pines con transición lenta, peor caso / nominal | 1854 / 114 | 146 / 0 |
+| Pines de más de 1,5 ns | 53 | 0 |
+| Redes sobre el límite de capacitancia | 18 | 2 |
+| Setup con todos los cables vecinos en contra, peor caso (ns) | −1,84 | +0,14 |
+| Consumo al transmitir (mW) | 5,13 | 5,12 |
+| DRC / LVS / antenas | 0 / 0 / 0 | 0 / 0 / 0 |
+
+**El margen de hold de la v5.3 era en parte suerte:** con el cable del reloj en las capas de arriba y nada más, sus 0,18 ns quedan en 0,12.
+
+Sobre las compuertas nuevas se volvió a demostrar que cualquiera de las 20 partes se puede perder con su reloj, también con pines que cada parte lee a su manera, y se repitió la campaña de fallas. Da lo mismo que en la v5.3, como tenía que ser: la lógica es la misma.
+
+### La herramienta
+- **De qué partes vale aunque nada se decida.** `lanecheck` suponía que un registro sano que lee algo en movimiento se decide antes del flanco siguiente. Ahora dice dónde no hace falta: la demostración se repite con esos registros en movimiento para siempre. En el watchdog vale para las seis partes. En el RadLink, para las ramas, los muestreadores y una columna de la memoria; en las otras trece hace falta.
+- **`--counts`:** los registros que cuentan golpes. Con eso queda demostrado que `seu_detected` y `spi_miso` cambian solo por los contadores. Lo demás que el chip informa, como la cuenta de tramas dañadas, es correcto con una parte perdida.
+- **`gen/routed.py`** repite la demostración sobre los dos circuitos ruteados, sin el PDK.
+- **`gen/noise_v53.py`:** las 20 partes del RadLink convertidas en ruido, una por vez, en Icarus Verilog y con los modelos de SkyWater. No usa nada de `lanecheck`. En 399 000 miradas a los pines por parte, ninguna diferencia. Con dos ramas o dos columnas a la vez, más del 90 %.
+- La fuerza bruta (`tools/tests/fuzz`) comprueba también lo primero, y encuentra los catorce errores puestos a propósito.
+
+### Errores nuestros, corregidos
+Un agente de IA leyó el informe con el encargo de encontrarle errores. Se comprobaron uno por uno:
+- **Consumo.** La simulación cortaba las tramas, y la salida estaba ocupada el 10 % del tiempo. Con tramas enteras y sin huecos son 5,13 mW en la v5.3, y no 4,95.
+- **Superficie.** El chip de la v5.3 es un 6 % más chico que el de la v5.2 porque la caja se eligió así. No es una ventaja de la arquitectura.
+- **Metaestabilidad.** La constante de tiempo del flip-flop en la esquina lenta es de 230 ps, y no de 139: faltaban las capacitancias del cableado de la celda. Y faltaba un caso, el de una columna de la memoria perdida: los registros que la leen tienen unos 6 ns para decidirse, y no 13,7. Para un golpe aislado no cuenta. Una columna rota que cambiara en todos los ciclos daría una falla cada 46 días en esa esquina.
+- **Tablas de la biblioteca.** Llegan a 5 ns en la esquina lenta y a 1,5 en las otras. Se revisaron todas y ninguna red se sale.
+- **Menores.** Las redes lentas de la v5.3 son 354 y no 343; el cable del pin de reloj mide 2,2 mm y no 3; a las celdas de las versiones 1 a 5.2 les faltaban los últimos diodos.
+
 ## v5.3 — 24 de diciembre de 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
 
@@ -59,8 +101,8 @@ Gemini leyó el informe y cada observación se comprobó con los datos del chip.
 - **`gen/pins_apart.py`:** la demostración sobre las compuertas ya no supone que todas las partes leen igual los pines. Era la suposición que escondía la falla de la v5.2, y en las compuertas seguía en pie. Pasan las 20 partes de la v5.3 y las 6 del watchdog, también desde el encendido; la v5.2 falla en sus tres ramas, como tiene que ser.
 - **`pnr/margins`:** lo que el informe de tiempos no dice, medido sobre el layout. Cables vecinos moviéndose en contra, deriva entre los árboles de reloj, consumo con actividad real, ruido en el cable del pin de reloj y metaestabilidad de los pines.
 - **`fab/`:** en el layout de IHP, el flujo habitual había puesto un tronco de reloj común a todas las partes. Ahora recibe un reloj por parte (`fab/tt/src/clocks.sdc`) y no comparte ninguna de sus 100 celdas de reloj. Pasa los mismos controles y la prueba sobre las compuertas.
-- **Error nuestro corregido:** decíamos que la biblioteca está medida hasta 1,5 ns y que 53 pines quedaban afuera. Está medida hasta 5; 1,5 es el máximo que recomienda. Ningún retardo sale de una extrapolación.
-- **Otro:** "separar los relojes no costó superficie" era engañoso. La lógica creció un 3,9 %, y el área bajó porque el flujo agregó la mitad de los amplificadores. Por eso hay más pines lentos.
+- **Error nuestro corregido:** decíamos que la biblioteca está medida hasta 1,5 ns y que 53 pines quedaban afuera. En la esquina lenta está medida hasta 5; 1,5 es el máximo que recomienda. Ningún retardo sale de una extrapolación.
+- **Otro:** "separar los relojes no costó superficie" era engañoso. La lógica creció un 8 % en celdas. Entró en una caja más chica porque el flujo agregó menos amplificadores, y por eso hay más pines lentos.
 - **Informe:** el resultado físico pasó a su lugar, cada columna de la tabla de fallas es un solo circuito, los costos son los de la v5.3 y las pruebas hechas por agentes de IA ya no se llaman "revisión independiente". Dice además qué no puede responder la herramienta: chips con memorias que el reset no carga, o con bloques cerrados.
 ## v5.2 — 20 dic 2026
 **Con layout cerrado** (medidas en `pnr/resultados/README.md`).
@@ -79,7 +121,7 @@ Hasta la v5.1 cada bloque estaba triplicado, pero su resultado viajaba al bloque
 
 **Demostrado sin límite de ciclos:** con una rama cualquiera reemplazada por basura, el chip transmite lo mismo que uno sano. Lo mismo con una columna de la memoria perdida.
 
-La v5.2 se comparó con la v5.1 durante 26 millones de ciclos con estímulo al azar, sin diferencias fuera del ciclo de atraso. (Antes decía 41 millones: el banco leía la semilla y no la usaba, así que repetía la misma secuencia. Está corregido.) Una revisión independiente encontró esto, y ya está corregido:
+La v5.2 se comparó con la v5.1 durante 26 millones de ciclos con estímulo al azar, sin diferencias fuera del ciclo de atraso. (Antes decía 41 millones: el banco leía la semilla y no la usaba, así que repetía la misma secuencia. Está corregido.) Otro agente de IA, con el encargo de romperla, encontró esto, y ya está corregido:
 
 | Defecto del borrador | Arreglo |
 |---|---|
@@ -105,7 +147,7 @@ El layout quedó cerrado: DRC, LVS y antenas en 0, +3,69 ns en el peor caso. Hub
 - **`examples/riscv`**: la herramienta sobre un RISC-V triplicado de otro autor. Encontró una salida que viene de un solo núcleo, sin voto, y que nada trae de vuelta a un núcleo que falla, porque los núcleos no leen las instrucciones del control de recuperación. También mostró un límite de la herramienta: lo que no puede demostrar no siempre está mal.
 
 ## Herramientas y familia — 19 dic 2026
-- **`tools/lanecheck.py`**: demuestra sobre el circuito de compuertas, ya ruteado, que se puede perder una rama entera. Antes esa demostración solo existía para el código. Una revisión independiente encontró 15 formas de que aprobara un circuito malo; están corregidas y quedaron como pruebas (`tools/tests/traps`).
+- **`tools/lanecheck.py`**: demuestra sobre el circuito de compuertas, ya ruteado, que se puede perder una rama entera. Antes esa demostración solo existía para el código. Otro agente de IA encontró 15 formas de que aprobara un circuito malo; están corregidas y quedaron como pruebas (`tools/tests/traps`).
 - **`watchdog/`**: segundo chip con la misma arquitectura, con pruebas, demostraciones y layout.
 - **`notebook/lanecheck.ipynb`**: cuaderno del concurso. El anterior, `RadLink130.ipynb`, queda como recorrido del RadLink.
 
@@ -121,7 +163,7 @@ Corrige lo que encontró la revisión de la v5.0. Mismos pines; comandos `0x01`�
 | El contador de MBU sumaba en cada vuelta del scrubber | Un solo error doble lo llevaba a 255 | Cuenta palabras dañadas que salen hacia TX |
 | `tx_en` y `rst_n` entraban directo a la lógica | Si `tx_en` cambiaba junto al flanco de reloj, se podía perder el comienzo de la trama | Sincronizadores por rama; el reset también quedó triplicado |
 
-Una revisión independiente del primer borrador encontró cinco defectos más, corregidos antes del ruteo:
+Otro agente de IA encontró cinco defectos más en el primer borrador, corregidos antes del ruteo:
 
 | Defecto del borrador | Arreglo |
 |---|---|

@@ -11,9 +11,10 @@ and the faults that raise seu_detected (noticed).
 There are no delays. A real pulse is shorter and often is not stored, so this is the worst case. The healthy chip is compared
 with a CCSDS encoder written apart (`symbols`) in every batch.
 
-    python gen/fault_campaign.py <netlist.v[.gz]> <tt.lib> <top> <output folder> [--moments 100] [--kind gate,register]
+    python gen/fault_campaign.py                                            v5.3.1, less than an hour
+    python gen/fault_campaign.py <netlist.v[.gz]> <tt.lib> <top> <folder>   another one [--moments 200] [--kind gate,register]
 
-Writes <kind>.csv.gz, one line per cell, and summary.json. Needs yosys and gcc.
+Writes <kind>.csv.gz, one line per cell, and summary.json. Needs yosys, gcc and numpy, and PDK_ROOT if no library is given.
 """
 
 import argparse
@@ -22,6 +23,7 @@ import ctypes
 import gzip
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -40,17 +42,20 @@ COLUMNS = ["cell", "type", "net", "lane", "faults", "frame_corrupted", "next_fra
 ONES = np.uint64(0xFFFFFFFFFFFFFFFF)
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-parser.add_argument("netlist")
-parser.add_argument("liberty")
-parser.add_argument("top")
-parser.add_argument("output")
-parser.add_argument("--moments", type=int, default=100, help="faults per cell")
+ROOT = Path(__file__).resolve().parents[1]
+PARTS = [r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"]  # of v5.3 and v5.3.1, besides the lanes
+parser.add_argument("netlist", nargs="?", default=ROOT / "pnr/resultados/v5.3.1.nl.v.gz")
+parser.add_argument("liberty", nargs="?", default=Path(os.environ.get("PDK_ROOT", ".")) / "sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib")
+parser.add_argument("top", nargs="?", default="radlink_soc_v53_top")
+parser.add_argument("output", nargs="?", default="faults")
+parser.add_argument("--moments", type=int, default=200, help="faults per cell")
 parser.add_argument("--kind", default=",".join(KINDS))
 parser.add_argument("--seed", type=int, default=1)
 parser.add_argument("--only", default="", help="only the cells whose name matches this expression")
 parser.add_argument("--lane", default=r"u_(?:lane|pipe)_([abc])\b")
-parser.add_argument("--part", action="append", default=[], help="the other parts of the chip, as in lanecheck. For v5.3, samplers and columns")
+parser.add_argument("--part", action="append", default=[], help="the other parts of the chip, as in lanecheck")
 args = parser.parse_args()
+args.part = args.part or (PARTS if "v53" in args.top else [])
 
 tmp, out, source = Path(tempfile.mkdtemp()), Path(args.output), Path(args.netlist)
 out.mkdir(parents=True, exist_ok=True)

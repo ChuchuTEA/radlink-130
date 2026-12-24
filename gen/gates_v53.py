@@ -23,7 +23,9 @@ module clk_root_v53 (input a, output y); BUF _TECHMAP_REPLACE_ (.A(a), .Y(y)); e
 # The options of lanecheck for this chip. The self-test commands, 0x0C and 0x0D, are left out: they inject faults on purpose
 PARTS = ["--part", r"u_(smp_[abc])\b", "--part", r"gen_(col\[\d+\])"]
 SELF_TEST = ["--assume", r"u_local_vote\.gen_bit\[(79|164|165)\]\.u_maj\.[ABC]=0"]
-OPTIONS = ["--top", TOP, "--reset", "rst_n=0", *PARTS, *SELF_TEST, "--must", "tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"]
+# seu_detected and spi_miso report the faults, so they change. Everything that they show comes from two counters, of hits and of words repaired, and their flags
+COUNTS = ["--counts", r"st_[abc]\[(24[89]|25[0-5]|26[4-9]|27[01])\]$|\bseu_(q|reg)$|\bscrub_q$|\bdis_q\[|\bs1_(val|sec)$"]
+OPTIONS = ["--top", TOP, "--reset", "rst_n=0", *PARTS, *SELF_TEST, *COUNTS, "--must", "tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"]
 
 
 def gates(rtl=ROOT / "rtl", only=None, quiet=False):
@@ -44,7 +46,8 @@ def gates(rtl=ROOT / "rtl", only=None, quiet=False):
             return False
         j = json.loads((d / "r.json").read_text())
     clock = j["clock_cells_in_no_part"] == 0 and not j["clock_cells_that_feed_other_parts"]
-    return j["verdict"] == "PASS" and clock and len(j["parts"]) == (1 if only else 20) and all(p["dead_since_power_on"] for p in j["parts"])
+    return j["verdict"] == "PASS" and clock and len(j["parts"]) == (1 if only else 20) and all(
+        p["dead_since_power_on"] and set(p["change_only_through_the_counts"]) == set(p["outputs_that_differ"]) for p in j["parts"])
 
 
 if __name__ == "__main__":

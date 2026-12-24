@@ -1,6 +1,6 @@
 """lanecheck on a triplicated chip that we did not write: a public RISC-V with three whole cores and a voter.
 
-    python examples/riscv/riscv.py [work folder]        needs yosys, yices and iverilog on the PATH, and LIB = SKY130 hd Liberty file
+    python examples/riscv/riscv.py [work folder]        needs yosys, yices and iverilog on the PATH, and PDK_ROOT (or LIB, the Liberty file of SKY130 hd)
 
 Source: https://github.com/StackedArchitect/Fault-Tolerant-RISCV (MIT, Copyright (c) 2025 Arvind), downloaded at a fixed commit. We take
 `tmr_risc_v_system`: the three cores, the voter and the recovery controller, without the wrapper that adds SECDED memories around them.
@@ -140,7 +140,7 @@ if __name__ == "__main__":
 
     work = Path(sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp()).resolve()
     work.mkdir(parents=True, exist_ok=True)
-    lib = os.environ["LIB"]
+    lib = os.environ.setdefault("LIB", f"{os.environ.get('PDK_ROOT', '.')}/sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib")
     net = gates(work, lib)
     lanecheck.main(
         [

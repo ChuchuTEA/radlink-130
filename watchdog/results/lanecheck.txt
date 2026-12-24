@@ -4,40 +4,52 @@ wdt_top: 1031 cells, 156 registers
   covered by the claim: 99.2 % of the cells. In no part: output vote and buffers 8
   clock tree: 42 cells, each of them inside the only part that it feeds
   distance between parts: 22.0 um at the closest point (gen_tmr.u_smp_c.u_ck - hold53); 0 cells closer than 20 um, 0 of them buffers added by the tools
-  healthy states: 156 registers, and 107 relations between them that always hold; 135 of 135 pairs of copies agree (0.1 s)
+  healthy states: 156 registers, and 107 relations between them that always hold; 135 of 135 pairs of copies agree (0.3 s)
 
-lane a lost: PASS, any value at any time   (325 signals, 3 rounds, 0.2 s)
+lane a lost: PASS, any value at any time   (325 signals, 3 rounds, 0.3 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
+  only because of --counts: seu
   registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_smp_a._0_
+  it holds even if those registers never settle to 0 or 1
   recovery: 44 registers after 1 cycle(s), 1 registers after 3 cycle(s)
 
-lane b lost: PASS, any value at any time   (325 signals, 3 rounds, 0.1 s)
+lane b lost: PASS, any value at any time   (325 signals, 3 rounds, 0.3 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
+  only because of --counts: seu
   registers outside that can differ: gen_tmr.u_lane_c._431_, gen_tmr.u_smp_b._0_, u_lane_a._431_
+  it holds even if those registers never settle to 0 or 1
   recovery: 44 registers after 1 cycle(s), 1 registers after 3 cycle(s)
 
-lane c lost: PASS, any value at any time   (326 signals, 3 rounds, 0.1 s)
+lane c lost: PASS, any value at any time   (326 signals, 3 rounds, 0.3 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
+  only because of --counts: seu
   registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_smp_c._0_, u_lane_a._431_
+  it holds even if those registers never settle to 0 or 1
   recovery: 44 registers after 1 cycle(s), 1 registers after 3 cycle(s)
 
-part smp_a lost: PASS, any value at any time   (14 signals, 2 rounds, 0.1 s)
+part smp_a lost: PASS, any value at any time   (14 signals, 2 rounds, 0.2 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
+  only because of --counts: seu
   registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_lane_a._431_
+  it holds even if those registers never settle to 0 or 1
 
-part smp_b lost: PASS, any value at any time   (18 signals, 2 rounds, 0.1 s)
+part smp_b lost: PASS, any value at any time   (18 signals, 2 rounds, 0.2 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
+  only because of --counts: seu
   registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_lane_a._431_
+  it holds even if those registers never settle to 0 or 1
 
-part smp_c lost: PASS, any value at any time   (15 signals, 2 rounds, 0.1 s)
+part smp_c lost: PASS, any value at any time   (15 signals, 2 rounds, 0.2 s)
   never change: pwr_cut, sys_rst_n, warn
   change:       seu   (seen in a run from reset)
+  only because of --counts: seu
   registers outside that can differ: gen_tmr.u_lane_b._431_, gen_tmr.u_lane_c._431_, u_lane_a._431_
+  it holds even if those registers never settle to 0 or 1
 
 cells in no part: a pulse, at any time of one cycle, is harmless in 2 of the 8 gates. In 6 it changes a pin while it lasts, and in 0 it may do harm that lasts
   output vote and buffers: 6   e.g. gen_tmr.u_pad_vote.gen_bit[1].u_maj (maj3_2) -> warn; gen_tmr.u_pad_vote.gen_bit[2].u_maj (maj3_2) -> pwr_cut; gen_tmr.u_pad_vote.gen_bit[3].u_maj (maj3_2) -> sys_rst_n

@@ -12,19 +12,24 @@ Classic = Flow.factory.get("Classic")
 step = {s.id: s for s in Classic.Steps}
 
 
-def parts_flow(parts, placer):
-    """parts: [[name, text that appears in the names of its cells, x0, y0, x1, y1, density], ...], in microns. placer: local/place_parts.c, compiled."""
-    def with_parts(base, ident, title, tcl):
+def parts_flow(parts, placer, bigger=None, last=None):
+    """parts: [[name, text that appears in the names of its cells, x0, y0, x1, y1, density], ...], in microns. placer: local/place_parts.c, compiled.
+    bigger: a list of cells to change for a bigger size of the same one, see local/bigger_cells.tcl. last: settings only for the last global routing."""
+    def with_parts(base, ident, title, tcl=None, **settings):
         class Step(base):
             id, name = ident, title
 
             def get_script_path(self):
-                return str(HERE / tcl)
+                return str(HERE / tcl) if tcl else super().get_script_path()
 
             def run(self, state_in, **kw):
                 kw, env = self.extract_env(kw)
                 env["PARTS"], env["PLACE_PARTS_BIN"], env["PART_MARGIN"] = " ".join(str(x) for p in parts for x in p), str(placer), "8"
+                env["BIGGER_CELLS"] = str(bigger)
                 return super().run(state_in, env=env, **kw)
+
+            def prepare_env(self, env, state):
+                return {**super().prepare_env(env, state), **settings}
 
         return Step
 
@@ -32,11 +37,13 @@ def parts_flow(parts, placer):
     new = {"OpenROAD.GlobalPlacement": with_parts(step["OpenROAD.GlobalPlacement"], "Custom.PlaceParts", "One box for each part", "local/place_parts.tcl"),
            "OpenROAD.CTS": with_parts(step["OpenROAD.CTS"], "Custom.PartClocks", "One clock tree for each part", "part_clocks.tcl")}
     back = with_parts(OpenROADStep, "Custom.PartBuffers", "Buffers back to their part", "local/part_buffers.tcl")
+    size = [with_parts(OpenROADStep, "Custom.BiggerCells", "Bigger drivers for the slow wires", "local/bigger_cells.tcl")] if bigger else []
+    route = with_parts(step["OpenROAD.GlobalRouting"], "Custom.LastRouting", "Global routing, the last one", **last) if last else step["OpenROAD.GlobalRouting"]
     steps = []
     for s in Classic.Steps:
         steps.append(new.get(s.id, s))
         steps += [back] if s.id in ("OpenROAD.RepairDesignPostGPL", "OpenROAD.ResizerTimingPostCTS") else []
-        steps += [back, step["OpenROAD.GlobalRouting"]] if s.id == "OpenROAD.RepairDesignPostGRT" else []       # moved, so routed again
+        steps += [back, *size, route] if s.id == "OpenROAD.RepairDesignPostGRT" else []       # moved, so routed again
 
     class PartsFlow(Classic):
         Steps = steps
@@ -45,7 +52,7 @@ def parts_flow(parts, placer):
     return PartsFlow
 
 
-def run(config_file, work, tag, pdk_root=None, to=None, **extra):
+def run(config_file, work, tag, pdk_root=None, to=None, bigger=None, last=None, **extra):
     """config_file: the one of pnr/local/run_pnr.py. The keys that LibreLane needs different go in `extra`. Returns the folder with the results."""
     config_file, work = Path(config_file).resolve(), Path(work).resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -63,5 +70,5 @@ def run(config_file, work, tag, pdk_root=None, to=None, **extra):
                DESIGN_REPAIR_MAX_SLEW_PCT=50, DESIGN_REPAIR_MAX_CAP_PCT=50, RUN_POST_GRT_DESIGN_REPAIR=True,
                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=40, GRT_DESIGN_REPAIR_MAX_CAP_PCT=40)
     cfg.update(extra)
-    parts_flow(base["_parts"], work / "place_parts")(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
+    parts_flow(base["_parts"], work / "place_parts", bigger, last)(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
     return work / "runs" / tag / "final"

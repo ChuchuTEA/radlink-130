@@ -3,16 +3,17 @@
 
     tables      is any delay outside of what the library measured?
     coupling    what if the neighbours of every wire switch against it, all of them, at the same time?
-    clocks      how far apart can two of the twenty clock trees drift before a path fails?
+    clocks      how far apart can two of the twenty clock trees drift before a path fails? And with the neighbours moving too?
     power       how much does it take while it waits, and while it sends frames?
     trunk       the wire of the clock pin is common to every part. Can its neighbours fake a clock edge?
-    flipflop    a pin may change right at the clock edge. How long does a flip-flop stay undecided?
+    flipflop    a pin, or a part that is lost, may change right at the clock edge. How long does a flip-flop stay undecided?
     wires       how long is the wire between two gates of the same part?
+    cost        how much more area does the chip take than the same one with a single lane and no votes? The watchdog too
 
     python pnr/margins/margins.py [--only coupling,clocks,...] [--json FILE]
     python pnr/margins/margins.py --top NAME --netlist chip.nl.v --def chip.def        another layout with the same pins
 
-It needs openroad, sta, iverilog and ngspice in the PATH, and PDK_ROOT with sky130A. `trunk` and `flipflop` use the transistors of the PDK.
+It needs openroad, sta, iverilog, magic, ngspice and yosys in the PATH, and PDK_ROOT with sky130A. `trunk` and `flipflop` use the transistors of the PDK.
 """
 import argparse
 import gzip
@@ -40,13 +41,15 @@ create_clock -name clk -period 20 [get_ports clk]
 set ins {}; foreach p [all_inputs] { if {[get_property $p full_name] ne "clk"} { lappend ins $p } }
 set_input_delay 4 -clock clk $ins; set_output_delay 4 -clock clk [all_outputs]
 set_driving_cell -lib_cell sky130_fd_sc_hd__inv_2 -pin Y $ins
-set_driving_cell -lib_cell sky130_fd_sc_hd__clkbuf_16 -pin X [get_ports clk]
+CLOCK_SOURCE
 set_load 0.033442 [all_outputs]
 set_max_transition 0.75 [current_design]; set_max_capacitance 0.2 [current_design]
 set_clock_uncertainty 0.25 [get_clocks clk]; set_clock_transition 0.15 [get_clocks clk]
 set_timing_derate -early 0.95; set_timing_derate -late 1.05
 set_propagated_clock [get_clocks clk]
 """
+SOURCE = "set_driving_cell -lib_cell sky130_fd_sc_hd__%s -pin %s [get_ports clk]"
+SDC, WEAK, SLOW_EDGE = (SDC.replace("CLOCK_SOURCE", x) for x in (SOURCE % ("clkbuf_16", "X"), SOURCE % ("inv_2", "Y"), "set_input_transition 3.0 [get_ports clk]"))
 
 
 def run(cmd, cwd, **kw):
@@ -85,9 +88,9 @@ class Chip:
             self.done[f"coupled_{wires}"] = coupled / total
         return out
 
-    def sta(self, corner, spef, body, slow=None):
+    def sta(self, corner, spef, body, slow=None, sdc=SDC):
         """slow: other wires for the paths whose delay is the largest one."""
-        (self.work / "sta.tcl").write_text(f"read_liberty {HD}/lib/sky130_fd_sc_hd__{corner}.lib\nread_verilog {self.nl}\nlink_design {self.top}\n{SDC}\n"
+        (self.work / "sta.tcl").write_text(f"read_liberty {HD}/lib/sky130_fd_sc_hd__{corner}.lib\nread_verilog {self.nl}\nlink_design {self.top}\n{sdc}\n"
                                            + (f"read_spef -min {spef}\nread_spef -max {slow}\n" if slow else f"read_spef {spef}\n") + f"{body}\nexit\n")
         return run(["sta", "-exit", "sta.tcl"], self.work)
 
@@ -152,36 +155,41 @@ def library(corner):
 
 
 def tables(c):
-    """A delay table has two sides: how slow the input is, and how much the output has to move. Outside of them the program can only guess."""
-    lib, names, net_of, r, load, net = library(SS), {}, {}, {"nets": 0, "largest_load_pF": 0.0, "closest_to_its_end": 0.0, "nets_outside": 0}, 0.0, None
-    for line in c.spef("max").read_text().split("\n"):
-        w = line.split()
-        if len(w) == 2 and re.fullmatch(r"\*\d+", w[0]):
-            names[w[0]] = w[1]
-        elif line.startswith("*D_NET"):
-            net, load, end = w[1], float(w[2]), None
-        elif net and line.startswith("*I "):
-            cell, pin = w[1].split(":")
-            net_of[f"{names[cell]}/{pin}".replace("\\", "")] = net
-            out, cap, most, _ = lib[w[-1]][pin]
-            load, end = load + (0 if out else cap), most if out else end
-        elif net and line.startswith("*P "):
-            port = names.get(w[1], w[1])
-            net_of[port] = net
-            end = lib["sky130_fd_sc_hd__clkbuf_16"]["X"][2] if port == "clk" else end
-        elif net and line.startswith("*CAP"):
-            if end:
-                r["nets"] += 1
-                r["largest_load_pF"] = max(r["largest_load_pF"], load)
-                r["closest_to_its_end"] = max(r["closest_to_its_end"], load / end)
-                r["nets_outside"] += load > end
-            net = None
-    o = c.sta(SS, c.spef("max"), "report_check_types -max_slew -violators")
-    slow = {m[0]: float(m[1]) for m in re.findall(r"^(\S+)\s+0\.75\s+([\d.]+)\s+\S+ \(VIOLATED\)", o, re.M)}
-    used = set(re.findall(r"^\s*(sky130_fd_sc_hd__\w+) ", c.nl.read_text(), re.M)) & set(lib)
-    nets = [{net_of[p.replace("\\", "")] for p, x in slow.items() if x > limit} for limit in (0.75, 1.5)]
-    r.update({"slowest_edge_ns": max(slow.values()), "pins_over_0.75_ns": len(slow), "in_nets": len(nets[0]), "pins_over_1.5_ns": sum(x > 1.5 for x in slow.values()), "in_those_nets": len(nets[1]),
-              "slowest_edge_in_the_tables_ns": min(p[3] for n in used for p in lib[n].values() if p[3])})
+    """A delay table has two sides: how slow the input is, and how much the output has to move. Outside of them the program can only guess.
+    Each corner has its own library, and the tables of the slow one reach further than the others."""
+    used, r = set(re.findall(r"^\s*(sky130_fd_sc_hd__\w+) ", c.nl.read_text(), re.M)), {}
+    for corner, wires in CORNERS:
+        lib, names, net_of, load, net, t = library(corner), {}, {}, 0.0, None, {"nets": 0, "largest_load_pF": 0.0, "closest_to_its_end": 0.0, "nets_outside": 0}
+        for line in c.spef(wires).read_text().split("\n"):
+            w = line.split()
+            if len(w) == 2 and re.fullmatch(r"\*\d+", w[0]):
+                names[w[0]] = w[1]
+            elif line.startswith("*D_NET"):
+                net, load, end = w[1], float(w[2]), None
+            elif net and line.startswith("*I "):
+                cell, pin = w[1].split(":")
+                net_of[f"{names[cell]}/{pin}".replace("\\", "")] = net
+                out, cap, most, _ = lib[w[-1]][pin]
+                load, end = load + (0 if out else cap), most if out else end
+            elif net and line.startswith("*P "):
+                port = names.get(w[1], w[1])
+                net_of[port] = net
+                end = lib["sky130_fd_sc_hd__clkbuf_16"]["X"][2] if port == "clk" else end
+            elif net and line.startswith("*CAP"):
+                if end:
+                    t["nets"] += 1
+                    t["largest_load_pF"] = max(t["largest_load_pF"], load)
+                    t["closest_to_its_end"] = max(t["closest_to_its_end"], load / end)
+                    t["nets_outside"] += load > end
+                net = None
+        # every pin, with the limit that only a wire without any delay meets
+        o = c.sta(corner, c.spef(wires), "set_max_transition 0.01 [current_design]\nreport_check_types -max_slew -violators -digits 5")
+        slow = {m[0].replace("\\", ""): float(m[1]) for m in re.findall(r"^(\S+)\s+0\.01000\s+([\d.]+)\s+\S+ \(VIOLATED\)", o, re.M)}
+        over = [{p for p, x in slow.items() if x > limit} for limit in (0.75, 1.5)]
+        nets = [{net_of[p] for p in pins} for pins in over]
+        t.update({"slowest_edge_ns": max(slow.values()), "slowest_edge_in_the_tables_ns": min(p[3] for n in used & set(lib) for p in lib[n].values() if p[3]),
+                  "pins_over_0.75_ns": len(over[0]), "in_nets": len(nets[0]), "pins_over_1.5_ns": len(over[1]), "in_those_nets": len(nets[1])})
+        r[f"{corner} {wires}"] = t
     return r
 
 
@@ -205,18 +213,28 @@ def coupling(c):
 
 
 def clocks(c):
-    """Every clock path a bit faster if that hurts, and a bit slower if that hurts. Two trees have nothing in common but the pin, so this is two trees that drift apart."""
+    """Every clock path a bit faster if that hurts, and a bit slower if that hurts. Two trees have nothing in common but the pin, so this is two trees that drift apart.
+    The 0.25 ns that the analysis keeps in reserve are there for this and for the neighbours, so there is an answer with both: half of the neighbours against every path.
+    The last ones are about whatever moves the clock pin: an edge that takes 3 ns, and an inverter instead of the clkbuf_16 that we ask for."""
     loop = """
-foreach u {0.25 0.0} { set_clock_uncertainty $u [get_clocks clk]
+foreach u {%s} { set_clock_uncertainty $u [get_clocks clk]
   for {set x 5} {$x <= 60} {incr x} { set_timing_derate -clock -early [expr 1-$x/100.0]; set_timing_derate -clock -late [expr 1+$x/100.0]
     if {[worst_slack -min] < 0 || [worst_slack -max] < 0} break }
   puts "== $u [expr $x-1]" }"""
-    r = {"percent_with_the_reserve_untouched": {}, "percent_using_the_reserve_of_0.25_ns": {}, "hold_ns": {}}
+    whole, reserve, both = "percent_with_the_reserve_untouched", "percent_using_the_reserve_of_0.25_ns", "percent_using_the_reserve_and_with_half_of_the_neighbours_against"
+    r = {whole: {}, reserve: {}, both: {}, "hold_ns": {}, "setup_and_hold_with_a_slow_edge_at_the_clock_pin": {}}
     for corner, wires in CORNERS:
-        o, k = c.sta(corner, c.spef(wires), f'puts "hold [worst_slack -min]"\n{loop}'), f"{corner} {wires}"
+        o, k = c.sta(corner, c.spef(wires), f'puts "hold [worst_slack -min]"\n{loop % "0.25 0.0"}'), f"{corner} {wires}"
         for u, x in re.findall(r"== (\S+) (\d+)", o):
-            r["percent_with_the_reserve_untouched" if float(u) else "percent_using_the_reserve_of_0.25_ns"][k] = int(x)
+            r[whole if float(u) else reserve][k] = int(x)
         r["hold_ns"][k] = float(re.search(r"hold (\S+)", o)[1])
+        o = c.sta(corner, c.neighbours(wires, 0.5), loop % "0.0", c.neighbours(wires, 1.5))
+        r[both][k] = int(re.search(r"== \S+ (\d+)", o)[1])
+        r["setup_and_hold_with_a_slow_edge_at_the_clock_pin"][k] = [float(x) for x in re.search(r"== (\S+) (\S+)", c.sta(corner, c.spef(wires), 'puts "== [worst_slack -max] [worst_slack -min]"', sdc=SLOW_EDGE)).groups()]
+    inside = "\n".join('puts "== [get_property [lindex [find_timing_paths -from [all_registers -clock_pins] -to [all_registers -data_pins] -path_delay %s] 0] slack]"' % x for x in ("max", "min"))
+    for name, sdc in (("clkbuf_16", SDC), ("inv_2", WEAK)):
+        o = c.sta(SS, c.spef("max"), 'puts "== [worst_slack -max]"\n' + inside, sdc=sdc)
+        r[f"slow_corner_with_{name}_at_the_clock_pin"] = dict(zip(("setup_ns", "setup_between_registers_ns", "hold_between_registers_ns"), map(float, re.findall(r"== (\S+)", o))))
     return r
 
 
@@ -226,8 +244,8 @@ def power(c):
     run(["iverilog", "-g2012", "-DFUNCTIONAL", "-DUNIT_DELAY=#0", f"-DTOP={c.top}", "-s", "bench", "-o", "bench.vvp", Path(__file__).with_name("bench.v"),
          c.nl, v / "primitives.v", v / "sky130_fd_sc_hd.v"], c.work)
     for use, arg in (("wait", "+wait"), ("send", "+send")):
-        symbols = int(run(["vvp", "bench.vvp", arg], c.work).split(" symbols")[0].split()[-1])
-        assert (symbols > 0) == (use == "send"), symbols
+        pairs, gap = re.search(r"(\d+) pairs of symbols, the longest gap (\d+) cycles", run(["vvp", "bench.vvp", arg], c.work)).groups()
+        assert (int(pairs) > 300 and gap == "13") if use == "send" else pairs == "0", (pairs, gap)
         o = c.sta(TT, c.spef("nom"), f"read_power_activities -scope bench/dut -vcd {use}.vcd\nreport_power")
         r[use + "_mW"] = 1000 * float(re.search(r"^Total\s+\S+\s+\S+\s+\S+\s+(\S+)", o, re.M)[1])
         r["clock_mW"] = 1000 * float(re.search(r"^Clock\s+\S+\s+\S+\s+\S+\s+(\S+)", o, re.M)[1])
@@ -242,6 +260,20 @@ def spice(c, name, deck):
 def models(corner):
     k, temp, v = SPICE[corner]
     return f"* {corner}\n.lib {PDK}/libs.tech/ngspice/sky130.lib.spice {k}\n.include {HD}/spice/sky130_fd_sc_hd.spice\n.temp {temp}\nVdd vdd 0 {v}\n", v
+
+
+def length(c, net):
+    """Microns of wire of a net, from the DEF."""
+    text = c.df.read_text()
+    units, body = int(re.search(r"UNITS DISTANCE MICRONS (\d+)", text)[1]), re.search(rf"\n\s*- {re.escape(net)} \(.*?;", text, re.S)[0]
+    total = 0
+    for piece in re.split(r"\b(?:ROUTED|NEW)\b", body)[1:]:
+        x = y = None
+        for a, b in re.findall(r"\(\s*(\S+)\s+(\S+)(?:\s+\d+)?\s*\)", piece.split("RECT")[0]):
+            a, b = int(a) if a != "*" else x, int(b) if b != "*" else y
+            total += abs(a - x) + abs(b - y) if x is not None else 0
+            x, y = a, b
+    return total / units
 
 
 def trunk(c, edge=0.05):
@@ -268,7 +300,7 @@ def trunk(c, edge=0.05):
             rows["x"].append((mine, float(w[3])))
     n = lambda x: "n_" + re.sub(r"\W", "_", x)
     first = [i for i in rows["i"] if "diode" not in i[1]]
-    r = {"first_gates": len(first), "capacitance_fF": 1000 * sum(v for _, v in rows["c"] + rows["x"]), "to_neighbours_fF": 1000 * sum(v for _, v in rows["x"]),
+    r = {"first_gates": len(first), "length_mm": length(c, "clk") / 1000, "capacitance_fF": 1000 * sum(v for _, v in rows["c"] + rows["x"]), "to_neighbours_fF": 1000 * sum(v for _, v in rows["x"]),
          "largest_bump_V": 0.0, "largest_bump_after_the_first_gate_V": 0.0}
     for corner in (TT, FF):
         for level in (0, 1):
@@ -288,32 +320,70 @@ def trunk(c, edge=0.05):
     return r
 
 
-def flipflop(c, rate=5e6, pins=5, window=1e-10):
+def with_its_wires(c, cell):
+    """The transistors of a cell with the capacitance of its own wires, extracted from its layout. The netlist that comes with the PDK leaves them out, and here they count."""
+    out = c.work / f"{cell}.spice"
+    if not out.exists():
+        (c.work / "cell.tcl").write_text(f"drc off\ncrashbackups stop\ngds read {HD}/gds/sky130_fd_sc_hd.gds\nload {cell}\nselect top cell\nextract all\n"
+                                         f"ext2spice lvs\next2spice cthresh 0\next2spice -o {out}\nquit -noprompt\n")
+        run(["magic", "-dnull", "-noconsole", "-rcfile", PDK / "libs.tech/magic/sky130A.magicrc", "cell.tcl"], c.work, stdin=subprocess.DEVNULL)
+    text = out.read_text()
+    return text, re.search(rf"\.subckt {cell} (.*)", text)[1].split()
+
+
+def tau(c, corner, cell):
     """Bisection of the moment at which D changes, until the flip-flop does not know what to do. The time that it takes to decide grows with the logarithm of how
-    close that moment is, and the slope is tau. rate: how many times per second a pin changes; window: a generous guess of the time in which it is at risk."""
-    r = {}
+    close that moment is, and the slope is tau."""
+    head, v = models(corner)
+    sub, order = with_its_wires(c, cell)
+    head = head.replace(f".include {HD}/spice/sky130_fd_sc_hd.spice\n", sub)
+    drive, _ = with_its_wires(c, "sky130_fd_sc_hd__buf_2")
+    at = {"CLK": "ck", "D": "d", "Q": "q", "VGND": "0", "VNB": "0", "VPWR": "vdd", "VPB": "vdd", "A": "din", "X": "d"}
+    buf = " ".join(at[p] for p in with_its_wires(c, "sky130_fd_sc_hd__buf_2")[1])
+    lo, hi, points = 5.0e-9, 6.3e-9, []
+    while hi - lo > 4e-22 and len(points) < 46:
+        t = (lo + hi) / 2
+        deck = head + drive + (f".option method=gear reltol=1e-5 abstol=1e-14 vntol=1e-8\nVd din 0 PWL(0 0 {t:.21e} 0 {t + 1e-10:.21e} {v})\n"
+                               f"Vk ck 0 PWL(0 0 1n 0 1.1n {v} 3n {v} 3.1n 0 6n 0 6.1n {v} 16n {v})\nXb {buf} sky130_fd_sc_hd__buf_2\n"
+                               f"Xq {' '.join(at[p] for p in order)} {cell}\nCq q 0 20f\n.tran 2p 14n\n.control\nrun\nlinearize v(q)\nwrdata q.dat v(q)\nquit\n.endc\n.end\n")
+        spice(c, "flipflop", deck)
+        wave = [tuple(map(float, l.split()[:2])) for l in (c.work / "q.dat").read_text().splitlines()]
+        took = [x for (x, y), (_, z) in zip(wave, wave[1:]) if x > 6e-9 and (y - v / 2) * (z - v / 2) <= 0]
+        one = wave[-1][1] > v / 2
+        points.append((t, took[-1] - 6.05e-9 if one and took else None))
+        lo, hi = (t, hi) if one else (lo, t)
+    edge = (lo + hi) / 2
+    xy = [(math.log(edge - t), d) for t, d in points if d and 1e-17 < edge - t < 3e-12]
+    mx, my = (statistics.mean(z) for z in zip(*xy))
+    return -sum((x - mx) * (y - my) for x, y in xy) / sum((x - mx) ** 2 for x, _ in xy)
+
+
+def flipflop(c, rate=5e6, window=1e-10):
+    """How long do the registers that may read a signal in motion have to decide, and how often is that too short? Two kinds of them matter (tools/lanecheck.py proves that
+    the others may stay undecided forever): the first flip-flops of the samplers, that read the pins, and the ones of the lanes that read a column of the memory, when that
+    column is lost. The time is the slack of the paths that start in each one.
+    rate: how many times per second a pin changes. The lost column changes in every cycle. window: a generous guess of the time in which a flip-flop is at risk."""
+    types = {n.strip().lstrip("\\"): t for t, n in re.findall(r"\n\s*(sky130_fd_sc_hd__\w+)\s+(\\\S+ |\w+)\s*\(", c.nl.read_text())}
+    quote = lambda n: re.sub(r"[][]", lambda m: "\\" + m[0], n)
+    ffs = [n for n in types if "__df" in types[n]]
+    pins, columns, r = [n for n in ffs if "u_smp_" in n], {}, {}
+    for n in ffs:
+        if "gen_col[" in n:
+            columns.setdefault(PART.search(n)[0], []).append(n)
+    ask = "\n".join("puts \"== %s [lmap p [get_fanout -flat -endpoints_only -from [get_pins {%s}]] {get_full_name $p}]\"" % (k, " ".join(quote(n) + "/Q" for n in v)) for k, v in columns.items())
+    readers = {k: sorted({p.rpartition("/")[0].replace("\\", "") for p in v.split() if "u_lane_" in p}) for k, v in re.findall(r"== (\S+) (.*)", c.sta(TT, c.spef("nom"), ask))}
+    assert len(readers) == 14 and all(readers.values())
+    regs = sorted(set(pins).union(*readers.values()))
     for corner, wires in ((SS, "max"), (TT, "nom")):
-        head, v = models(corner)
-        lo, hi, points = 5.0e-9, 6.3e-9, []
-        while hi - lo > 4e-22 and len(points) < 46:
-            t = (lo + hi) / 2
-            deck = head + (f".option method=gear reltol=1e-5 abstol=1e-14 vntol=1e-8\nVd din 0 PWL(0 0 {t:.21e} 0 {t + 1e-10:.21e} {v})\n"
-                           f"Vk ck 0 PWL(0 0 1n 0 1.1n {v} 3n {v} 3.1n 0 6n 0 6.1n {v} 16n {v})\nXb din 0 0 vdd vdd d sky130_fd_sc_hd__buf_2\n"
-                           "Xq ck d 0 0 vdd vdd q sky130_fd_sc_hd__dfxtp_2\nCq q 0 20f\n.tran 2p 14n\n.control\nrun\nlinearize v(q)\nwrdata q.dat v(q)\nquit\n.endc\n.end\n")
-            spice(c, "flipflop", deck)
-            wave = [tuple(map(float, l.split()[:2])) for l in (c.work / "q.dat").read_text().splitlines()]
-            took = [x for (x, y), (_, z) in zip(wave, wave[1:]) if x > 6e-9 and (y - v / 2) * (z - v / 2) <= 0]
-            one = wave[-1][1] > v / 2
-            points.append((t, took[-1] - 6.05e-9 if one and took else None))
-            lo, hi = (t, hi) if one else (lo, t)
-        edge = (lo + hi) / 2
-        xy = [(math.log(edge - t), d) for t, d in points if d and 1e-17 < edge - t < 3e-12]
-        mx, my = (statistics.mean(z) for z in zip(*xy))
-        tau = -sum((x - mx) * (y - my) for x, y in xy) / sum((x - mx) ** 2 for x, _ in xy)
-        # the time that is left for it to decide: the slack of the paths that start in the first flip-flop of each pin
-        o = c.sta(corner, c.spef(wires), 'puts "== [get_property [lindex [find_timing_paths -from [get_cells -hierarchical *u_smp_*] -path_delay max] 0] slack]"')
-        left = float(re.search(r"== (\S+)", o)[1]) * 1e-9
-        r[corner] = {"tau_ps": tau * 1e12, "time_to_decide_ns": left * 1e9, "log10_of_the_seconds_between_failures": (left / tau) / math.log(10) - math.log10(window * 50e6 * rate * 3 * pins)}
+        k = {t: tau(c, corner, t) for t in sorted({types[n] for n in regs})}
+        o = c.sta(corner, c.spef(wires), "\n".join('puts "== %d [get_property [lindex [find_timing_paths -from [get_cells {%s}] -path_delay max] 0] slack]"' % x for x in enumerate(map(quote, regs))))
+        left = {regs[int(i)]: float(x) * 1e-9 for i, x in re.findall(r"== (\d+) (\S+)", o)}
+        risk = lambda names: sum(window / 20e-9 * math.exp(-left[n] / k[types[n]]) for n in names)       # that one change, at any moment of the cycle, is not decided in time
+        worst = max(readers.values(), key=risk)
+        r[corner] = {"tau_ps": {t: 1e12 * x for t, x in k.items()},
+                     "pins": {"registers": len(pins), "time_to_decide_ns": 1e9 * min(left[n] for n in pins), "log10_of_the_seconds_between_failures": -math.log10(risk(pins) * rate)},
+                     "a column lost": {"registers": len(worst), "time_to_decide_ns": 1e9 * min(left[n] for v in readers.values() for n in v),
+                                       "log10_of_the_chance_in_one_change": math.log10(risk(worst)), "log10_of_the_seconds_between_failures": -math.log10(risk(worst) * 50e6)}}
     return r
 
 
@@ -336,7 +406,25 @@ def wires(c):
     return {"nets": len(caps), "median_fF": statistics.median(caps), "over_10_fF": sum(x > 10 for x in caps) / len(caps), "over_20_fF": sum(x > 20 for x in caps) / len(caps)}
 
 
-ALL = {f.__name__: f for f in (tables, coupling, clocks, power, trunk, flipflop, wires)}
+def cost(c):
+    """Area of the cells after the synthesis. The memory of RadLink-130 has its error-correcting code in both. With one lane there is nothing to keep apart, so everything is flat."""
+    lib, r = HD / f"lib/sky130_fd_sc_hd__{TT}.lib", {}
+    never = " ".join(f"-dont_use {x}" for x in json.loads((ROOT / "pnr/local/config_v53.json").read_text())["EXTRA_EXCLUDED_CELLS"])
+    rtl = ROOT / "rtl"
+    dog = [*sorted((ROOT / "watchdog/rtl").glob("*.v")), rtl / "tmr_maj_v51.v", rtl / "clk_root_v53.v", rtl / "io_sync_v53.v"]
+    chip = [(ROOT / "pnr/local" / f).resolve() for f in json.loads((ROOT / "pnr/local/config_v53.json").read_text())["VERILOG_FILES"]]
+    for name, top, files in (("RadLink-130 v5.3", "radlink_soc_v53_top", chip), ("watchdog", "wdt_top", dog)):
+        area = []
+        for lanes in (1, 0):
+            flat = "" if lanes else "setattr -mod -unset keep_hierarchy *\nsetattr -unset keep_hierarchy */*\nflatten\n"
+            (c.work / "cost.ys").write_text(f"read_verilog -sv {' '.join(map(str, files))}\nhierarchy -check -top {top} -chparam TMR {lanes}\nproc\n{flat}synth -top {top}\n"
+                                            f"techmap -map {ROOT}/pnr/map_v53.v\ndfflibmap {never} -liberty {lib}\nabc {never} -liberty {lib} -D 20000\nopt_clean -purge\nstat -liberty {lib}\n")
+            area.append(float(re.findall(r"Chip area for .*: ([\d.]+)", run(["yosys", "cost.ys"], c.work))[-1]))
+        r[name] = {"three_lanes_um2": area[0], "one_lane_um2": area[1], "times": area[0] / area[1]}
+    return r
+
+
+ALL = {f.__name__: f for f in (tables, coupling, clocks, power, trunk, flipflop, wires, cost)}
 
 
 def main():

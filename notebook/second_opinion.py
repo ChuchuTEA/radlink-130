@@ -1,11 +1,14 @@
 """A second opinion on the laid-out watchdog that shares nothing with lanecheck: not its reader, not the functions of the cells, not its idea of which cell belongs
 to which part. Icarus Verilog simulates the netlist as place-and-route wrote it, with the Verilog models of the cells that SkyWater publishes in the PDK.
 
+    python notebook/second_opinion.py [netlist]        both things, on watchdog/results/wdt_top.nl.v.gz if it does not say another
+
     hits(netlist)      each cell is wrong for one cycle, one at a time, clock buffers too. Which ones do harm?
     lost(netlist)      every output of every cell of a part is noise since the power comes on. Do the pins ever differ from those of a healthy chip?
 
-PDK_VERILOG: the folder of the PDK with primitives.v and sky130_fd_sc_hd.v
+It needs iverilog, and PDK_ROOT, or PDK_VERILOG with the folder of the PDK that has primitives.v and sky130_fd_sc_hd.v
 """
+import gzip
 import os
 import re
 import subprocess
@@ -22,7 +25,7 @@ LOOK = ["sys_rst_n", "pwr_cut", "warn"]  # `seu` says that a part disagrees, so 
 
 def read(netlist):
     """The text, and {cell: (type, [(pin, net), ...])} of the cells that drive something. Diodes, taps and fill are out."""
-    text = Path(netlist).read_text()
+    text = (gzip.open(netlist) if str(netlist).endswith(".gz") else open(netlist, "rb")).read().decode()
     cells = {}
     for m in CELL.finditer(text):
         pins = [(p, n.strip()) for p, n in re.findall(r"\.(\w+)\s*\((.*?)\)", m[3], re.S)]
@@ -31,10 +34,10 @@ def read(netlist):
     return text, cells
 
 
-def module(text, cells, name, broken=(), how="", more=""):
+def module(text, cells, name, broken=(), how="", more="", top="wdt_top"):
     """The netlist again. The outputs of the cells in `broken` go through `how`, a Verilog expression of w, what the cell says, and k, its number. more: the
     declarations that `how` needs, with N where the number of cells goes."""
-    head, body = CELL.sub("", text).rstrip().removesuffix("endmodule").replace("module wdt_top", f"module {name}", 1).split(";", 1)
+    head, body = CELL.sub("", text).rstrip().removesuffix("endmodule").replace(f"module {top}", f"module {name}", 1).split(";", 1)
     out, k = [head + ";", more.replace("N", str(len(broken))), body], 0
     for i, (cell, (kind, pins)) in enumerate(cells.items()):
         nets = []
@@ -88,7 +91,7 @@ endmodule""")
     return dict(count), n
 
 
-def parts(cells):
+def parts(cells, names=r"u_lane_([abc])\b|u_(smp_[abc])\b", chip=(*PINS, *LOOK, "seu")):
     """{part: its cells}. By name, and the buffers that the flow added go with the only part that reads them or, if several do, with the only one that drives them."""
     drives, reads, mine = {}, defaultdict(set), {}
     for c, (_, pins) in cells.items():
@@ -97,9 +100,9 @@ def parts(cells):
                 drives[n] = c
             else:
                 reads[n].add(c)
-        if m := re.search(r"u_lane_([abc])\b|u_(smp_[abc])\b", c):
-            mine[c] = m[1] or m[2]
-    inside = lambda n: n.startswith("\\") or re.fullmatch(r"\w+", n) and n not in {*PINS, *LOOK, "seu"}  # not a pin of the chip
+        if m := re.search(names, c):
+            mine[c] = m[m.lastindex]
+    inside = lambda n: n.startswith("\\") or re.fullmatch(r"\w+", n) and n not in chip  # not a pin of the chip
     while True:
         new = {}
         for look in (lambda pins: {mine.get(u) for p, n in pins if p in OUT for u in (reads[n] if inside(n) and reads[n] else {None})},
@@ -114,6 +117,13 @@ def parts(cells):
         mine.update(new)
 
 
+def noise(n):
+    """Declarations for `module`: v, a bit of noise for each one of n cells. Every 0.05 to 2 ns something changes: all of them at random, one, or all at once, by turns."""
+    return f"""reg [{n - 1}:0] v = 0; integer s = 7, j, mode = 0; always #20000 mode = mode + 1;
+ always begin #((1 + $unsigned($random(s)) % 40) * 0.05); j = $unsigned($random(s)) % {n};
+  case (mode % 3) 0: v = {{{", ".join(["$random(s)"] * (n // 32 + 1))}}}; 1: v[j] = ~v[j]; 2: v = ~v; endcase end"""
+
+
 def lost(netlist, cycles=20000, control=("a", "b")):
     """One line for each part, and a last one with two lanes lost, which has to go wrong: (parts lost, cells turned into noise, looks at the pins, differences)."""
     text, cells = read(netlist)
@@ -121,11 +131,7 @@ def lost(netlist, cycles=20000, control=("a", "b")):
 
     def run(names):
         gone = set().union(*(who[n] for n in names))
-        # Every 0.05 to 2 ns something changes: all the outputs at random, one of them, or all at once, by turns
-        noise = f"""reg [N-1:0] v = 0; integer s = 7, j, mode = 0; always #20000 mode = mode + 1;
- always begin #((1 + $unsigned($random(s)) % 40) * 0.05); j = $unsigned($random(s)) % N;
-  case (mode % 3) 0: v = {{{", ".join(["$random(s)"] * (len(gone) // 32 + 1))}}}; 1: v[j] = ~v[j]; 2: v = ~v; endcase end"""
-        out = simulate(module(text, cells, "good") + module(text, cells, "test", gone, "v[{k}]", noise) + f"""
+        out = simulate(module(text, cells, "good") + module(text, cells, "test", gone, "v[{k}]", noise(len(gone))) + f"""
 {BENCH}{CHIP('good', 'g')}{CHIP('test', 't')}
  integer c = 0, s = 3, next = 100, looks = 0, bad = 0, resets = 0; reg on = 0;
  always @(negedge clk) begin c = c + 1; if (c == next) kick = 1; if (c == next + 6) begin kick = 0; next = c + 20 + $unsigned($random(s)) % (c / 4000 % 2 ? 2500 : 400); end
@@ -145,7 +151,8 @@ endmodule""")
 if __name__ == "__main__":
     import sys
 
-    harm, n = hits(sys.argv[1])
+    chip = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "watchdog/results/wdt_top.nl.v.gz"
+    harm, n = hits(chip)
     print(f"{n} cells, one hit at a time: {len(harm)} do harm:", ", ".join(sorted(harm)))
-    for names, k, looks, bad, resets in lost(sys.argv[1]):
+    for names, k, looks, bad, resets in lost(chip):
         print(f"lost: {' and '.join(names):8s} {k:4d} cells of noise, {looks:,} looks at the pins, {bad:,} differences. The healthy chip gave {resets} resets meanwhile")

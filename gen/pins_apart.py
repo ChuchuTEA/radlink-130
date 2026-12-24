@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The proof of tools/lanecheck.py on the final gates, without one of its assumptions: that the input pins look the same to everybody.
 
-    python gen/pins_apart.py radlink          the 20 parts of v5.3, about two minutes
+    python gen/pins_apart.py radlink          the 20 parts of v5.3.1, about two minutes
     python gen/pins_apart.py watchdog         its six parts
     python gen/pins_apart.py v5.2             the three lanes of v5.2, which read the pins on their own: it has to fail
 
@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lanecheck as lc  # noqa: E402
 
 CHIPS = {
-    "radlink": dict(netlist="pnr/resultados/v5.3.nl.v.gz", top="radlink_soc_v53_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"],
+    "radlink": dict(netlist="pnr/resultados/v5.3.1.nl.v.gz", top="radlink_soc_v53_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"],
                     assume=r"u_local_vote\.gen_bit\[(79|164|165)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"),
     "watchdog": dict(netlist="watchdog/results/wdt_top.nl.v.gz", top="wdt_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b"], assume=None, must="sys_rst_n,pwr_cut,warn"),
     "v5.2": dict(netlist="pnr/resultados/v5.2_librelane.nl.v.gz", top="radlink_soc_v52_top", reset="rst_n=0", parts=[],
