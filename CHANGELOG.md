@@ -9,7 +9,7 @@ La v5.3 cerraba con 1854 pines de transición lenta en el peor caso, y 53 pasaba
 |---|---|
 | 655 celdas cambiadas antes del último ruteo (`pnr/local/bigger_v531.txt`; la lista la hace `pnr/margins/bigger.py`): 620 por la misma en un tamaño mayor y 32 de demora por otra más fuerte | Mueven los cables lentos sin agregar celdas |
 | Las otras 3: una primera celda más lenta en los árboles de los tres muestreadores | Su reloj llegaba antes que el de las ramas, y ahí estaban los caminos con menos hold |
-| Se pidió el cable del pin de reloj en met3 o más arriba | En la v5.3 el reloj llega a unas partes 0,12 ns antes que a otras. Se cumplió a medias: el paso que repara las antenas lo vuelve a rutear sin conocer el pedido, y quedó arriba el 45 %. La diferencia bajó a 0,08 ns |
+| Se pidió el cable del pin de reloj en met3 o más arriba | En la v5.3 el reloj llega a unas partes 0,12 ns antes que a otras. Se cumplió a medias: quedó arriba el 45 %, y todavía no sabemos por qué. La diferencia bajó a 0,08 ns |
 | El último ruteo reserva el 25 % del espacio, no el 30 | Da menos rodeos: 4 % menos de cable |
 
 | |v5.3|v5.3.1|

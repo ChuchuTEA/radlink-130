@@ -4,6 +4,7 @@
   {
    "variante": "v5.3",
    "celdas_que_se_pidio_cambiar": 0,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": false,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 18,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.122,
@@ -19,6 +20,7 @@
   {
    "variante": 9,
    "celdas_que_se_pidio_cambiar": 883,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": false,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 35,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.082,
@@ -34,6 +36,7 @@
   {
    "variante": 11,
    "celdas_que_se_pidio_cambiar": 363,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": false,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 60,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.052,
@@ -49,6 +52,7 @@
   {
    "variante": 12,
    "celdas_que_se_pidio_cambiar": 667,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": false,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 35,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.135,
@@ -64,6 +68,7 @@
   {
    "variante": 13,
    "celdas_que_se_pidio_cambiar": 373,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 24,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.07,
@@ -79,6 +84,7 @@
   {
    "variante": 14,
    "celdas_que_se_pidio_cambiar": 663,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 38,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.053,
@@ -94,6 +100,7 @@
   {
    "variante": 15,
    "celdas_que_se_pidio_cambiar": 0,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 11,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.125,
@@ -109,6 +116,7 @@
   {
    "variante": 16,
    "celdas_que_se_pidio_cambiar": 663,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 97,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.02,
@@ -124,6 +132,7 @@
   {
    "variante": 20,
    "celdas_que_se_pidio_cambiar": 1134,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 32,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.088,
@@ -139,6 +148,7 @@
   {
    "variante": 22,
    "celdas_que_se_pidio_cambiar": 655,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 19,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.073,
@@ -154,6 +164,7 @@
   {
    "variante": 24,
    "celdas_que_se_pidio_cambiar": 655,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 25,
    "reloj_en_met3_o_mas_arriba_porciento": 45,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.081,
@@ -169,6 +180,7 @@
   {
    "variante": 27,
    "celdas_que_se_pidio_cambiar": 1110,
+   "se_pidio_el_reloj_en_met3_o_mas_arriba": true,
    "reserva_del_ultimo_ruteo_porciento": 30,
    "reloj_en_met3_o_mas_arriba_porciento": 76,
    "diferencia_de_llegada_a_los_20_arboles_ns": 0.031,
@@ -181,5 +193,6 @@
    "LVS": 0,
    "antenas": 0
   }
- ]
+ ],
+ "sobre_el_cable_del_reloj": "Se pidio con RT_CLOCK_MIN_LAYER en ocho variantes, y quedo en met3 o mas arriba entre el 11 y el 97 %. No sabemos por que. No es el paso que repara las antenas despues del ruteo global: con el mismo pedido ahi, la variante 24 sale igual, byte por byte (DEF)"
 }
