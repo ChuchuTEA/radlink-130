@@ -28,7 +28,7 @@ Setup y avisos: transistores lentos, 100 °C, 1,60 V y cableado máximo. Hold: l
 
 **El pin de reloj** alimenta los 20 árboles: 2,2 mm de cable, 0,44 pF en total. El análisis supone una fuente como `clkbuf_16`. Con `inv_2`, la que el flujo pone por defecto, el reloj llega a todo el chip más de 2 ns después en el peor caso. Entre registros casi no cambia nada (4,29 ns de setup contra 4,52), pero `tx_busy` sale tarde por 0,16 ns. Un flanco lento no molesta: con 3 ns de transición en el pin, todo cumple.
 
-`v5.3.1.nl.v.gz` es el circuito de compuertas ruteado y `v5.3.1_partes.json`, la demostración de que se puede perder cada una de sus 20 partes con su reloj (`python gen/routed.py radlink`). Lo mismo está para la v5.3. `v5.2_librelane.nl.v.gz` y `v5.2_librelane_rama.json`, para cada rama de la v5.2, con el reloj afuera.
+`v5.3.1.nl.v.gz` es el circuito de compuertas ruteado y `v5.3.1_partes.json`, la demostración de que se puede perder cada una de sus 20 partes con su reloj (`python gen/routed.py radlink`). Lo mismo está para la v5.3. `v5.3.1_variantes.json` tiene los once layouts que se probaron para elegir el de la v5.3.1. `v5.2_librelane.nl.v.gz` y `v5.2_librelane_rama.json`, para cada rama de la v5.2, con el reloj afuera.
 
 La v5.2 había empezado en −1,19 ns. La cerraron tres cambios: repartir amplificadores en los cables del voto, acortar la orden de escritura de la memoria y devolver cada amplificador a la zona de su rama. Otra corrida con los mismos archivos dio +1,58 ns en lugar de +1,28: el ruteo no se repetía igual. Desde la v5.3 sale siempre el mismo.
 
