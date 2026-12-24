@@ -74,7 +74,7 @@ python sim/run_v53.py                       # RadLink-130; también con --gates 
 python gen/run_formal.py --only v53
 ```
 
-El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, en unos 30 minutos, con una copia fija de este repositorio, la etiqueta `lanecheck-2.0`. Los layouts salen de LibreLane 3.0.19: `python pnr/run_v53.py` y `python watchdog/pnr/run_wdt.py`, o la acción `layout` de este repositorio, en una máquina limpia. Al repetirlos sale el mismo layout, byte por byte: el de la v5.3, tres veces, y el del watchdog, en tres versiones de Ubuntu, con Intel y AMD, y en Colab.
+El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, en unos 30 minutos, con una copia fija de este repositorio, la rama `lanecheck-2.0`. Los layouts salen de LibreLane 3.0.19: `python pnr/run_v53.py` y `python watchdog/pnr/run_wdt.py`, o la acción `layout` de este repositorio, en una máquina limpia. Al repetirlos sale el mismo layout, byte por byte: el de la v5.3, tres veces, y el del watchdog, en tres versiones de Ubuntu, con Intel y AMD, y en Colab.
 
 ## Carpetas
 
