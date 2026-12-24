@@ -65,13 +65,15 @@ On the final netlist of the [watchdog](../watchdog) you can check it without tru
 
 ## Limits
 
-It refuses what it cannot model: several clocks, clock gating, latches, inout or tri-state pins, floating nets, combinational loops, assumptions that contradict the circuit. And its answer rests on four things:
+It refuses what it cannot model: several clocks, clock gating, latches, inout or tri-state pins, floating nets, combinational loops, assumptions that contradict the circuit. It also refuses old versions of Yosys (0.38, for example), which read wrong some cells with a set and a reset.
+
+Its answer rests on four things:
 
 - The healthy parts of the chip meet their timing, and a healthy register that samples a moving signal settles before the next edge.
 - The input pins have the same value for everybody at each clock edge.
-- Each cell is built like its function in the Liberty file. A voter written there as three ANDs and an OR holds its output with two equal inputs.
+- Each cell is built like its function in the Liberty file. A voter written there as three ANDs and an OR holds its output with two equal inputs. Set and reset active together do what that file says.
 - One part fails at a time.
-- Between two clock edges the inputs may move, and a set or a reset that does not wait for the clock sees it. If several of those pulses can do more than one, it still proves the loss of a part, but it says nothing of recovery or of single cells.
-- Set and reset active together do what the Liberty file says. Old versions of Yosys (0.38, for example) read some of those cells wrong, and it refuses to work with them.
+
+Between two clock edges the inputs may move, and a set or a reset that does not wait for the clock sees it. If several of those pulses can do more than one, it still proves the loss of a part, but it says nothing of recovery or of single cells.
 
 It says what the logic does with a fault, not how often faults happen.

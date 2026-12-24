@@ -9,9 +9,9 @@ El layout vigente es el de la v5.3. Lo hace LibreLane 3.0.19 en una máquina lim
 | Setup a 50 MHz, peor caso (ns) |1,45|1,89|1,28|1,63|
 | Setup, nominal (ns) |–|10,79|9,33|8,96|
 | Hold (ns) |–|0,18|0,14|0,18|
-| Celdas (con las de apoyo) |11703|9318|16984|15818|
-| Área (µm²) |246067|242592|421509|398040|
-| Cableado (µm) |564084|334734|909662|899690|
+| Celdas (con las de apoyo) |11 703|9318|16 984|15 818|
+| Área (µm²) |246 067|242 592|421 509|398 040|
+| Cableado (µm) |564 084|334 734|909 662|899 690|
 | Pines con transición > 0,75 ns |3322|1446|806|1854|
 | Redes con capacitancia > límite |18|10|3|18|
 | Antenas |–|0|0|0|
@@ -35,12 +35,12 @@ La v5.2 había empezado en −1,19 ns. La cerraron tres cambios: repartir amplif
 
 | |v5.1|v5.2|v5.3|
 |---|---|---|---|
-| Pulso en una compuerta |6685 de 979600 (0,68 %)|1182 de 1621600 (0,07 %)|245 de 1785400 (0,01 %)|
+| Pulso en una compuerta |6685 de 979 600 (0,68 %)|1182 de 1 621 600 (0,07 %)|245 de 1 785 400 (0,01 %)|
 | De esas, avisadas por el chip (`0x11`) |no tiene el comando|455 de 1182|245 de 245|
 | Compuertas que pueden alterar una trama |225 de 4898|14 de 8108|3 de 8927|
-| Golpe en un flip-flop |0 de 883000|0 de 1025000|0 de 1082000|
-| Flanco de reloj de más |133 de 138000 (0,10 %)|641 de 164000 (0,39 %)|0 de 156000|
-| Flanco de reloj de menos |165 de 138000 (0,12 %)|707 de 164000 (0,43 %)|0 de 156000|
+| Golpe en un flip-flop |0 de 883 000|0 de 1 025 000|0 de 1 082 000|
+| Flanco de reloj de más |133 de 138 000 (0,10 %)|641 de 164 000 (0,39 %)|0 de 156 000|
+| Flanco de reloj de menos |165 de 138 000 (0,12 %)|707 de 164 000 (0,43 %)|0 de 156 000|
 
 En la v5.2, un golpe en el reloj dañaba unas seis veces más que en una compuerta promedio: 12 de sus 164 amplificadores de reloj alimentaban más de una rama y, en la memoria, uno solo podía alimentar varios bits de la misma palabra.
 
@@ -51,9 +51,9 @@ En la v5.2, un golpe en el reloj dañaba unas seis veces más que en una compuer
 | Setup, peor caso (ns) |4,22|4,64|6,49|5,77|1,86|5,02|4,41|7,92|5,09|3,69|
 | Setup, nominal (ns) |10,23|10,25|12,56|12,26|10,87|12,25|10,47|12,03|11,09|9,92|
 | Hold (ns) |0,11|0,11|0,11|0,11|0,11|0,11|0,14|0,13|0,14|0,16|
-| Celdas (con las de apoyo) |4868|3943|4892|5362|6068|5507|11022|7671|12560|23699|
-| Área (µm²) |98630|78301|98047|108150|169460|122808|268124|162259|236916|379639|
-| Cableado (µm) |96816|74209|98597|117660|287073|156904|379853|214965|385286|809489|
+| Celdas (con las de apoyo) |4868|3943|4892|5362|6068|5507|11 022|7671|12 560|23 699|
+| Área (µm²) |98 630|78 301|98 047|108 150|169 460|122 808|268 124|162 259|236 916|379 639|
+| Cableado (µm) |96 816|74 209|98 597|117 660|287 073|156 904|379 853|214 965|385 286|809 489|
 | Pines con transición > 0,75 ns |0|0|0|0|380|20|98|5|86|244|
 | Redes con capacitancia > límite |0|0|0|0|2|0|1|1|1|4|
 | Redes con más de 10 destinos |6|1|4|5|25|9|20|4|212|321|

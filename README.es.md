@@ -33,7 +33,7 @@ Dos de los cinco marcan las copias con `(* keep *)`. En Yosys eso conserva el no
 | Después del ruteo | Celdas | Partes que se pueden perder | Celdas de reloj de ninguna parte | Celdas más cercanas de dos partes |
 |---|---:|---|---:|---:|
 | Watchdog | 1031 | cualquiera de 6 | 0 de 42 | 22,0 µm |
-| RadLink-130 v5.3 | 10165 | cualquiera de 20 | 0 de 156 | 22,1 µm |
+| RadLink-130 v5.3 | 10 165 | cualquiera de 20 | 0 de 156 | 22,1 µm |
 
 Lo que queda afuera está listado con nombre: el voto final de cada salida y los amplificadores de los pines. Los pines que avisan de un desacuerdo tienen que cambiar, y por eso quedan fuera de la afirmación. En el watchdog, la respuesta se comprobó con [un programa que no comparte nada con la herramienta](notebook/second_opinion.py). Hizo fallar cada una de las 1031 celdas, también las del reloj: hacen daño seis, las mismas seis que `lanecheck` había listado. Después convirtió cada parte en ruido desde el encendido, y ningún pin difirió.
 
@@ -51,9 +51,9 @@ Tiene 20 partes, y cada una cuelga del pin de reloj con su propio árbol: tres r
 |---|---|
 | Funcional | 45/45; 189 131 ciclos comparados con la v5.2 sin diferencias |
 | Fallas en el código | 2164 golpes sobre los 1082 flip-flops y 400 fallas de reloj en las 20 partes: 0 símbolos errados, 0 sin reparar, 0 mal contadas |
-| Golpes en el circuito ruteado | 1082000 golpes sobre los 1082 flip-flops: ninguna trama alterada |
-| Pulsos en el circuito ruteado | 1785400 pulsos sobre 8927 compuertas: 245 (0,01 %) alteran una trama, y el chip avisa de todos. Solo 3 compuertas pueden hacerlo: el último voto de cada uno de los tres pines. En la v5.2 eran 14, y avisaba de 455 de 1182 |
-| Árbol de reloj, circuito ruteado | 312000 flancos de más o de menos en 156 amplificadores del reloj: ninguna trama alterada. En la v5.2: 0,41 % |
+| Golpes en el circuito ruteado | 1 082 000 golpes sobre los 1082 flip-flops: ninguna trama alterada |
+| Pulsos en el circuito ruteado | 1 785 400 pulsos sobre 8927 compuertas: 245 (0,01 %) alteran una trama, y el chip avisa de todos. Solo 3 compuertas pueden hacerlo: el último voto de cada uno de los tres pines. En la v5.2 eran 14, y avisaba de 455 de 1182 |
+| Árbol de reloj, circuito ruteado | 312 000 flancos de más o de menos en 156 amplificadores del reloj: ninguna trama alterada. En la v5.2: 0,41 % |
 | Formal, sin límite de ciclos | Cualquier rama o muestreador perdido, aunque le diga una cosa distinta a cada lector y los pines cambien en el flanco; cualquier columna de la memoria perdida; reparación en un ciclo; arranque limpio desde cualquier estado de encendido, con una parte ya perdida; cadena de transmisión. En el circuito ruteado, cualquiera de las 20 partes con su reloj |
 | Calidad de las pruebas | 26 errores a propósito, 26 detectados |
 | Setup a 50 MHz | +1,63 ns en el peor caso (ss, 100 °C, 1,60 V), +8,96 ns en el nominal |
@@ -74,7 +74,7 @@ python sim/run_v53.py                       # RadLink-130; también con --gates 
 python gen/run_formal.py --only v53
 ```
 
-El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, en unos 30 minutos. Los layouts salen de LibreLane 3.0.19: `python pnr/run_v53.py` y `python watchdog/pnr/run_wdt.py`, o la acción `layout` de este repositorio, en una máquina limpia. Al repetirlos sale el mismo layout, byte por byte: el de la v5.3, tres veces, y el del watchdog, en tres versiones de Ubuntu, con Intel y AMD, y en Colab.
+El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, en unos 30 minutos, con una copia fija de este repositorio, la etiqueta `lanecheck-1.0`. Los layouts salen de LibreLane 3.0.19: `python pnr/run_v53.py` y `python watchdog/pnr/run_wdt.py`, o la acción `layout` de este repositorio, en una máquina limpia. Al repetirlos sale el mismo layout, byte por byte: el de la v5.3, tres veces, y el del watchdog, en tres versiones de Ubuntu, con Intel y AMD, y en Colab.
 
 ## Carpetas
 
