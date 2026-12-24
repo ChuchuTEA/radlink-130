@@ -4,7 +4,7 @@ Nothing in this folder has been ordered. No account was opened, no form was sent
 
 ## What would be made first
 
-The watchdog, not RadLink. It has the same three lanes, three samplers and separate clock trees, it is about 14 times smaller, and what this project claims can be seen on a desk: turn a switch, one lane dies, and the output pin does not move. RadLink needs 12 tiles and a receiver to show the same thing.
+The watchdog, not RadLink. It has the same three lanes, three samplers and separate clock trees, it is about 9 times smaller (14,900 transistors against 132,000), and what this project claims can be seen on a desk: turn a switch, one lane dies, and the output pin does not move. RadLink needs 12 tiles and a receiver to show the same thing.
 
 [`tt/`](tt) is a complete [Tiny Tapeout](https://tinytapeout.com) project, 1x2 tiles. It puts the triplicated watchdog next to an ordinary one. Three switches break one lane while the chip works, in one of two ways: all its outputs become noise, or its clock stops. The gates that break lane A are inside lane A, so the experiment does not add anything shared.
 
