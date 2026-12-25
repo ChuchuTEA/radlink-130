@@ -1,10 +1,10 @@
 # From the files to a chip on the bench
 
-Nothing in this folder has been ordered. No account was opened, no form was sent, nothing was paid. It holds what has to be ready before that decision, which belongs to the author.
+**For reference only. There is no budget, and no plan to make a chip.** Nothing in this folder has been ordered: no account was opened, no form was sent, nothing was paid. It holds what it would take, in case that changes, and the layout in a second process, which `lanecheck` also checked.
 
 ## What would be made first
 
-The watchdog, not RadLink. It has the same three lanes, three samplers and separate clock trees, it is about 9 times smaller (14,900 transistors against 132,000), and what this project claims can be seen on a desk: turn a switch, one lane dies, and the output pin does not move. RadLink needs 12 tiles and a receiver to show the same thing.
+The watchdog, not RadLink. It has the same three lanes, three samplers and separate clock trees, it is about 9 times smaller (14,900 transistors against 135,000), and what this project claims can be seen on a desk: turn a switch, one lane dies, and the output pin does not move. RadLink needs 12 tiles and a receiver to show the same thing.
 
 [`tt/`](tt) is a complete [Tiny Tapeout](https://tinytapeout.com) project, 1x2 tiles. It puts the triplicated watchdog next to an ordinary one. Three switches break one lane while the chip works, in one of two ways: all its outputs become noise, or its clock stops. The gates that break lane A are inside lane A, so the experiment does not add anything shared.
 
@@ -49,17 +49,16 @@ Other ways: [IHP's open runs](https://dk.ihp-microelectronics.com/OpenSourceRequ
 
 None of these chips would arrive before the VLSI Symposium of June 2027.
 
-## Recommendation
+## If there were a budget
 
-1. The watchdog in IHP 27a. It is the cheapest way to have the claim in the hand, and RadLink would learn from it.
-2. RadLink waits for a sponsored place. Its layout is in SKY130, and in IHP it would have to be made again.
+1. The watchdog in IHP 27a would be the cheapest way to have the claim in the hand, and RadLink would learn from it.
+2. RadLink would wait for a sponsored place. Its layout is in SKY130, and in IHP it would have to be made again.
 
-## What only the author can do
+Only the author could do these steps:
 
-1. Decide if it is worth the money. A student team or the university may share a board.
-2. Ask Tiny Tapeout by mail if the IHP chips can be sent to Argentina. The [loan terms of April 2025](https://tinytapeout.com/ihp-loan-terms) limited those of the first runs to the European Union and Switzerland.
-3. Create a repository from their [IHP template](https://github.com/TinyTapeout/ttihp-verilog-template), copy `tt/` over it, and wait for the actions to be green, as they are here.
-4. Register, accept the terms and pay. The reservations of IHP 27a expire on 1 March 2027.
+1. Ask Tiny Tapeout by mail if the IHP chips can be sent to Argentina. The [loan terms of April 2025](https://tinytapeout.com/ihp-loan-terms) limited those of the first runs to the European Union and Switzerland.
+2. Create a repository from their [IHP template](https://github.com/TinyTapeout/ttihp-verilog-template), copy `tt/` over it, and wait for the actions to be green, as they are here.
+3. Register, accept the terms and pay. The reservations of IHP 27a expire on 1 March 2027.
 
 ## On the bench
 

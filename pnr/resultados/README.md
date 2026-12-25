@@ -1,6 +1,6 @@
 # Resultados físicos
 
-El layout vigente es el de la v5.3.1. Lo hace LibreLane 3.0.19 en una máquina limpia de GitHub (`pnr/run_v531.py`, acción `layout`). Los de las versiones anteriores a la 5.3 salieron de un flujo propio, con los pasos de OpenLane 2, y los de la 5.0, la 5.1 y la 5.2 se repitieron en LibreLane. Los números de una tabla no se comparan con los de la otra: cambian el ruteador y el colocador y, hasta la v5.0, las celdas permitidas.
+El layout vigente es el de la v5.3.1. Lo hace LibreLane 3.0.19 en una máquina limpia de GitHub (`pnr/run_v531.py`, acción `layout`). Los de las versiones anteriores a la 5.3 salieron de un flujo propio, con los pasos de OpenLane 2, y los de la 5.1 y la 5.2 se repitieron en LibreLane; el de la 5.0 en LibreLane es el original, de Google Colab. Los números de una tabla no se comparan con los de la otra: cambian el ruteador y el colocador y, hasta la v5.0, las celdas permitidas.
 
 ## En LibreLane 3.0.19
 
@@ -8,6 +8,7 @@ El layout vigente es el de la v5.3.1. Lo hace LibreLane 3.0.19 en una máquina l
 |---|---|---|---|---|---|
 | Setup a 50 MHz, peor caso (ns) |1,45|1,89|1,28|1,63|2,28|
 | Setup, nominal (ns) |–|10,79|9,33|8,96|9,24|
+| Setup a −40 °C y 1,60 V, que el flujo no mira (ns) |–|–|–|−1,44|0,29|
 | Hold, peor caso (ns) |–|0,18|0,14|0,18|0,23|
 | Celdas, sin rellenos |11 703|9318|16 984|15 818|15 762|
 | Área (µm²) |246 067|242 592|421 509|398 040|398 040|
@@ -20,13 +21,25 @@ El layout vigente es el de la v5.3.1. Lo hace LibreLane 3.0.19 en una máquina l
 
 Setup y avisos: transistores lentos, 100 °C, 1,60 V y cableado máximo. Hold: la peor de las nueve esquinas, siempre una rápida. La v5.0 y la v5.1 se hicieron con los ajustes de fábrica de LibreLane; desde la v5.2 se pide más margen y dos reparaciones, y por eso los pines lentos de la v5.1 (1446) no se comparan con los de su layout en el flujo propio (86).
 
-**La v5.3.1** es el circuito de la v5.3, con el mismo Verilog y la misma caja, y otro layout. Tiene 655 celdas de otro tamaño en los cables lentos, una primera celda más lenta en el reloj de los muestreadores y un último ruteo con menos rodeos. Cierra con 2,28 ns, contra 1,63, y ningún pin pasa de los 1,5 ns que recomienda la biblioteca, contra 53. Su reloj son 156 celdas en 20 árboles, y ninguna queda fuera de las partes. Entre dos partes cualesquiera hay 22,1 µm o más, contando los amplificadores que agrega el flujo. El reloj llega a dos registros que se hablan con hasta 0,72 ns de diferencia en la esquina lenta y 0,25 en la rápida, y el análisis lo incluye.
+**La esquina que falta.** Las lentas del flujo están todas a 100 °C, pero a 1,60 V los transistores lentos son más lentos en frío. A −40 °C la v5.3.1 cierra con 0,29 ns de setup y 1,47 de hold. El camino más justo es el de `tx_busy`, que cruza una cadena larga de compuertas antes de salir y al que se le reservan 4 ns afuera; entre registros quedan 1,48 ns, contra 4,52 a 100 °C. Hay 2288 pines de más de 0,75 ns, en 403 redes, y 20 de más de 1,5, con un máximo de 1,62. Con los cables vecinos extraídos aparte, y quietos, el setup da 0,19. La v5.3 no cierra ahí: le faltan 1,44 ns. Todo esto se repite con `margins.py`. Con 1,76 V en lugar de 1,60, a la v5.3.1 le sobran 4,61 ns.
+
+**La v5.3.1** es el circuito de la v5.3, con el mismo Verilog y la misma caja, y otro layout. Tiene 655 celdas de otro tamaño en los cables lentos, una primera celda más lenta en el reloj de los muestreadores y un último ruteo con menos rodeos. En las esquinas del flujo cierra con 2,28 ns, contra 1,63, y ningún pin pasa de los 1,5 ns que recomienda la biblioteca, contra 53. Su reloj son 156 celdas en 20 árboles, y ninguna queda fuera de las partes. Entre dos partes cualesquiera hay 22,1 µm o más, contando los amplificadores que agrega el flujo. El reloj llega a dos registros que se hablan con hasta 0,72 ns de diferencia en la esquina lenta y 0,25 en la rápida, y el análisis lo incluye.
 
 **Lo que costó separar los relojes** se ve entre la v5.2 y la v5.3. La lógica creció un 8 % en celdas (7828 contra 8420) y un 4 % en área. El chip es más chico porque la caja se eligió más chica (428 × 930 µm). Entró porque el flujo agregó menos amplificadores: se le pidió menos margen y se sacó la regla que partía los cables de más de 220 µm. De ahí salieron los 1854 pines lentos de la v5.3.
 
-**Avisos que quedan en la v5.3.1:** 146 pines con transición lenta en el peor caso y ninguno en condiciones nominales, 2 redes con capacitancia sobre el límite y 64 con más destinos que los recomendados.
+**Avisos que quedan en la v5.3.1:** 146 pines con transición lenta en el peor caso del flujo y ninguno en condiciones nominales, 2 redes con capacitancia sobre el límite y 64 con más destinos que los recomendados.
 
-**El pin de reloj** alimenta los 20 árboles: 2,2 mm de cable, 0,44 pF en total. El análisis supone una fuente como `clkbuf_16`. Con `inv_2`, la que el flujo pone por defecto, el reloj llega a todo el chip más de 2 ns después en el peor caso. Entre registros casi no cambia nada (4,29 ns de setup contra 4,52), pero `tx_busy` sale tarde por 0,16 ns. Un flanco lento no molesta: con 3 ns de transición en el pin, todo cumple.
+**El pin de reloj** alimenta los 20 árboles: 2,2 mm de cable, 0,44 pF en total. El análisis supone una fuente como `clkbuf_16`. Con `inv_2`, la que el flujo pone por defecto, el reloj llega a todo el chip más de 2 ns después en la esquina lenta. Entre registros casi no cambia nada (4,29 ns de setup contra 4,52), pero `tx_busy` sale tarde por 0,16 ns, y por 3,1 a −40 °C. Con un flanco de 3 ns en el pin los tiempos también cumplen, pero ese cable es común a todas las partes, y sus vecinos lo pueden hacer volver atrás en pleno flanco. Se simuló con transistores, con todos los vecinos cambiando en contra a la vez. La tabla dice cuánto de la tensión vuelve atrás, en el peor de los momentos y de las esquinas que se simularon:
+
+| Quién mueve el pin | El cable | La primera compuerta de un árbol | La segunda | Flancos que salen |
+|---|---|---|---|---|
+| Una `clkbuf_16`, como pide la hoja de datos | 41 % | 11 % | 4 % | uno |
+| Un flanco de 0,5 ns, el más lento que admite | 29 % | 4 % | 3 % | uno |
+| Un flanco de 1 ns | 31 % | 28 % | 3 % | uno |
+| Un flanco de 3 ns | 32 % | 100 % | 100 % | dos |
+| Una `inv_2`, la que el flujo supone por defecto | 45 % | 100 % | 100 % | dos |
+
+Un flanco doble golpearía a todas las partes juntas, y el voto no lo arregla.
 
 `v5.3.1.nl.v.gz` es el circuito de compuertas ruteado y `v5.3.1_partes.json`, la demostración de que se puede perder cada una de sus 20 partes con su reloj (`python gen/routed.py radlink`). Lo mismo está para la v5.3. `v5.3.1_variantes.json` tiene los once layouts que se probaron para elegir el de la v5.3.1. `v5.2_librelane.nl.v.gz` y `v5.2_librelane_rama.json`, para cada rama de la v5.2, con el reloj afuera.
 
@@ -34,18 +47,19 @@ La v5.2 había empezado en −1,19 ns. La cerraron tres cambios: repartir amplif
 
 ## Márgenes
 
-Lo que el informe de tiempos habitual no dice, medido sobre el layout con [`pnr/margins/margins.py`](../margins/margins.py). Los valores completos están en `margins.json`. Lo de los vecinos es una cota, no un análisis de diafonía. Las esquinas son cuatro: la lenta, la nominal y las dos extremas de la rápida.
+Lo que el informe de tiempos habitual no dice, medido sobre el layout con [`pnr/margins/margins.py`](../margins/margins.py). Los valores completos están en `margins.json`. Lo de los vecinos es una cota, no un análisis de diafonía. Las esquinas son cinco: la lenta del flujo, la nominal, las dos extremas de la rápida y, en la v5.3.1, la lenta a −40 °C.
 
 | Pregunta |v5.3|v5.3.1|
 |---|---|---|
-| ¿Algún retardo sale de una extrapolación? |No, en ninguna de las cuatro esquinas. La red que más se acerca al final de su tabla usa el 77 %|No, en ninguna de las cuatro esquinas. La red que más se acerca al final de su tabla usa el 46 %|
-| ¿Cuántas redes tienen un flanco lento, de más de 0,75 ns? |354, y 11 pasan de 1,5 ns|25, y ninguna pasa de 1,5 ns|
-| ¿Qué parte de los vecinos de cada cable puede moverse a la vez, siempre en el peor sentido, sin que falle nada? |53 % para el hold, 58 % para el setup|57 % para el hold, todos para el setup|
-| ¿Y si se mueven todos? (con la reserva de 0,25 ns intacta) |−1,84 ns de setup en la esquina lenta, 7,60 en la nominal, −0,20 de hold|0,14 ns de setup en la esquina lenta, 8,12 en la nominal, −0,18 de hold|
-| ¿Cuánto pueden apartarse dos árboles de reloj, uno más rápido y otro más lento? |19 % sin tocar la reserva, 39 % si se gasta, 24 % si se gasta y además la mitad de los vecinos empuja en contra|21 % sin tocar la reserva, 37 % si se gasta, 24 % si se gasta y además la mitad de los vecinos empuja en contra|
+| ¿Algún retardo sale de una extrapolación? |No, en ninguna de las cuatro esquinas. La red que más se acerca al final de su tabla usa el 77 %|No, en ninguna de las cinco esquinas. La red que más se acerca al final de su tabla usa el 46 %|
+| ¿Cuántas redes tienen un flanco lento, de más de 0,75 ns? |354, y 11 pasan de 1,5 ns|25, y ninguna pasa de 1,5 ns. A −40 °C, 403 y 2|
+| ¿Qué parte de los vecinos de cada cable puede moverse a la vez, siempre en el peor sentido, sin que falle nada? |53 % para el hold, 58 % para el setup|57 % para el hold, todos para el setup. A −40 °C el setup aguanta el 7 %, y el 23 % sin contar `tx_busy`|
+| ¿Y si se mueven todos? (con la reserva de 0,25 ns intacta) |−1,84 ns de setup en la esquina lenta, 7,60 en la nominal, −0,20 de hold|0,14 ns de setup en la esquina lenta, 8,12 en la nominal, −0,18 de hold. A −40 °C, −4,18 de setup|
+| ¿Cuánto pueden apartarse dos árboles de reloj, uno más rápido y otro más lento? |19 % sin tocar la reserva, 39 % si se gasta, 24 % si se gasta y además la mitad de los vecinos empuja en contra|21 % sin tocar la reserva, 37 % si se gasta, 24 % si se gasta y además la mitad de los vecinos empuja en contra. A −40 °C, 17 y 28 %, por `tx_busy` (36 y 41 % sin contarlo), y con la mitad de los vecinos en contra no cumple|
 | ¿Cuánto salta el cable del pin de reloj si todos sus vecinos cambian en 50 ps? |0,79 V, y a la salida de la primera compuerta, menos de 2 mV|0,71 V, y a la salida de la primera compuerta, menos de 2 mV|
-| ¿Cuánto tiene para decidirse el primer registro de un pin que cambia justo en el flanco? |13,67 ns en la esquina lenta, con una constante de tiempo de 230 ps: una falla cada 10^21 s|13,22 ns en la esquina lenta, con una constante de tiempo de 230 ps: una falla cada 10^20 s|
-| ¿Y el que lee una columna de la memoria que se perdió? |6,39 ns en la esquina lenta: una probabilidad de 5,1·10^−15 por cambio, o una falla cada 46 días si la columna cambia en todos los ciclos. En condiciones nominales, 2,4·10^−88|7,22 ns en la esquina lenta: una probabilidad de 1,3·10^−16 por cambio, o una falla cada 5 años si la columna cambia en todos los ciclos. En condiciones nominales, 2,1·10^−89|
+| ¿Cuánto baja la tensión en cada flanco del reloj? |no se midió|68 mV, con un pico de 102 mA contra 2,8 en promedio. Con una fuente de 1,80 V ± 5 % hay 110 mV antes de llegar a los 1,60 de la esquina lenta. Supone el encapsulado de la hoja de datos, con 1,5 nH y 0,4 Ω por pata, que son valores típicos|
+| ¿Cuánto tiene para decidirse el primer registro de un pin que cambia justo en el flanco? |13,67 ns en la esquina lenta, con una constante de tiempo de 233 ps: una falla cada 10^21 s|13,22 ns en la esquina lenta, con una constante de tiempo de 233 ps: una falla cada 10^20 s. **A −40 °C no alcanza:** con 1,76 V son 14,86 ns y 838 ps, una falla cada 11 minutos; con 1,60, 12,88 ns y 4753 ps|
+| ¿Y el que lee una columna de la memoria que se perdió? |6,39 ns en la esquina lenta: una probabilidad de 7,5·10^−15 por cambio, o una falla cada 31 días si la columna cambia en todos los ciclos. En condiciones nominales, 5,0·10^−85|7,22 ns en la esquina lenta: una probabilidad de 2,1·10^−16 por cambio, o una falla cada 3 años si la columna cambia en todos los ciclos. **A −40 °C no alcanza:** con 1,76 V son 9,29 ns, 2,1·10^−7 por cambio; con 1,60, 4,96 ns, casi un 1 %. En condiciones nominales, 4,8·10^−86|
 | ¿Cuánto consume, a 25 °C y 1,80 V? |5,13 mW al transmitir y 4,92 en espera|5,12 mW al transmitir y 4,91 en espera|
 
 Con la misma simulación, la v5.1 consume 3,63 mW al transmitir y 3,39 en espera; la v5.2, 5,30 y 4,87 en el flujo propio, y 5,80 y 5,43 en LibreLane. La trama va sin huecos, con un par de símbolos cada 13 ciclos. El layout de la v5.1 y el de la v5.2 en LibreLane que se usaron para eso no están en el repositorio.

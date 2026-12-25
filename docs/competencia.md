@@ -52,5 +52,6 @@ No decir "primero", "rad-hard" ni "sobrevive a una tormenta solar".
 - [ ] Que lo lea alguien de afuera: un profesor o un compañero
 - [x] Probar `lanecheck` con un diseño triplicado de otro autor (`examples/riscv`) y con chips publicados (`examples/published`, 23 dic)
 - [x] Un árbol de reloj por parte, y la demostración con el reloj adentro (v5.3)
-- [x] Dejar listo lo que hace falta para fabricar el watchdog (`fab/`). Decidirlo y pagarlo es otra cosa
+- [x] Anotar lo que haría falta para fabricar el watchdog (`fab/`). Queda como dato: no hay presupuesto
+- [x] Hoja de datos y código base en C, probado contra el circuito (24 dic)
 - [ ] Releer las reglas de la edición 2027 cuando salgan

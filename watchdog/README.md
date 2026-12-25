@@ -32,9 +32,10 @@ python watchdog/pnr/run_wdt.py            # RTL to GDS in LibreLane
 | | |
 |---|---|
 | Cells, registers | 1,031, 156 |
-| Setup slack at 50 MHz in the slowest corner, hold slack in the worst one | +10.07 ns, +0.14 ns |
+| Setup slack at 50 MHz in the slowest corner of the flow (100 °C), hold slack in the worst one | +10.07 ns, +0.14 ns |
+| Setup slack at −40 °C, with slow transistors and 1.60 V: slower, and the flow does not look at it | +8.58 ns |
 | DRC (Magic, KLayout), LVS and antenna errors | 0 |
-| Pins with a slow transition in the slowest corner | 13 |
+| Pins with a slow transition in the slowest corner of the flow | 13 |
 | Die | 266 × 182 µm |
 | Distance between cells of different parts | 22.0 µm or more |
 | Cells of the clock trees in no part | 0 of 42 |

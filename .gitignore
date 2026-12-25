@@ -34,3 +34,11 @@ sim/set_sites_v52.csv
 sim/gls_sites_v51.vh
 runs*/
 watchdog/formal/fv_*/
+
+# lo que deja armar.sh si se corta
+docs/src/*.aux
+docs/src/*.log
+docs/src/*.out
+docs/src/*.salida
+docs/src/*.pdf
+docs/src/hoja.tex

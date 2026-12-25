@@ -1,5 +1,28 @@
 # Cambios
 
+## 24 de diciembre de 2026: lo que hace falta para usarlo
+Sin cambios en el circuito ni en el layout, que siguen en la v5.3.1.
+
+- **Código base en C** (`firmware/`), con ejemplos para ESP32 y STM32. Está probado contra el circuito simulado, también con cada una de las 20 partes convertida en ruido. Los ejemplos se compilan, pero no se corrieron en una placa.
+- **Hoja de datos en PDF** (`docs/Hoja_de_datos_RadLink-130.pdf`), con tiempos medidos sobre el layout y un encapsulado propuesto de 32 patas. Sale del mismo `docs/datasheet.md` que se lee en GitHub.
+- **Informe más corto.** Describe la v5.3.1 en la mitad de las páginas. La historia de las versiones pasó entera a un anexo. Los dos se arman con `docs/src/armar.sh`.
+- **Dos márgenes nuevos** en `pnr/margins/margins.py`: qué pasa si los vecinos del cable del reloj cambian en contra en pleno flanco, y cuánto baja la tensión en cada flanco.
+
+### Errores nuestros, corregidos
+- **El peor caso no era el peor.** El flujo mira nueve esquinas, y las lentas están todas a 100 °C. A 1,60 V, los transistores lentos son más lentos en frío. A −40 °C la v5.3.1 cierra a 50 MHz con 0,29 ns, y no con 2,28; la v5.3 no cierra, por 1,44. El camino más justo es el de `tx_busy`; entre registros quedan 1,48 ns. `pnr/margins/margins.py` mira ahora esa esquina.
+- **Los registros indecisos no eran un problema resuelto.** Un registro que lee algo justo cuando cambia tarda en decidirse. Con transistores lentos y 1,60 V, su constante de tiempo es de 0,23 ns a 100 °C y de 4,8 a −40, y ahí un ciclo no alcanza: con una parte ya perdida, una trama puede salir mal. Dábamos una falla cada 5 años como peor caso, y eso vale solo a 100 °C (con la medición de ahora son 3). Con transistores típicos se cumple siempre. Es el punto más flojo de la v5.3.1.
+- **Un flanco lento en el pin de reloj sí puede molestar.** Con 3 ns cumple los tiempos, pero el ruido de los vecinos convierte un flanco en dos. La hoja de datos pide 0,5 ns o menos.
+- **Faltaba la caída de tensión de cada flanco.** Son unos 68 mV. Los 0,4 mV que informábamos son los de régimen.
+
+### Anotado para la v5.4
+- **Lo primero:** más registros en el camino de los pines y entre la memoria y la corrección del código, para que ninguno quede indeciso, tampoco en frío. Cada uno suma unos 18 ns de plazo.
+- Un registro a la salida de `tx_busy`, que es el camino más justo.
+- Que ignore un TX_END_CRC repetido, para poder mandarlo dos veces. Hoy es el único byte que el programa no puede comprobar.
+- Que avise si un muestreador queda quieto: hoy esa parte se puede perder sin que nadie se entere.
+- El cable del pin de reloj más ancho, más separado de sus vecinos y en las capas de arriba.
+- La esquina de −40 °C y 1,60 V en el flujo, y una caja cuadrada.
+- Tres entradas para leer los pines de la trama en los pads, si algún día los lleva. Cambian los pines del bloque.
+
 ## v5.3.1 — 24 de diciembre de 2026
 **El mismo circuito, con otro layout.** No cambian el Verilog, los pines, los comandos ni `WHO_AM_I` (`0x53`). Las medidas están en `pnr/resultados/README.md`.
 
@@ -12,9 +35,12 @@ La v5.3 cerraba con 1854 pines de transición lenta en el peor caso, y 53 pasaba
 | Se pidió el cable del pin de reloj en met3 o más arriba | En la v5.3 el reloj llega a unas partes 0,12 ns antes que a otras. Se cumplió a medias: quedó arriba el 45 %, y todavía no sabemos por qué. La diferencia bajó a 0,08 ns |
 | El último ruteo reserva el 25 % del espacio, no el 30 | Da menos rodeos: 4 % menos de cable |
 
+Las medidas son de las esquinas que mira el flujo, salvo la segunda fila, que se agregó después.
+
 | |v5.3|v5.3.1|
 |---|---|---|
 | Setup a 50 MHz, peor caso / nominal (ns) | +1,63 / +8,96 | +2,28 / +9,24 |
+| Setup a −40 °C y 1,60 V (ns) | −1,44 | +0,29 |
 | Hold, peor caso (ns) | +0,18 | +0,23 |
 | Pines con transición lenta, peor caso / nominal | 1854 / 114 | 146 / 0 |
 | Pines de más de 1,5 ns | 53 | 0 |
@@ -23,7 +49,7 @@ La v5.3 cerraba con 1854 pines de transición lenta en el peor caso, y 53 pasaba
 | Consumo al transmitir (mW) | 5,13 | 5,12 |
 | DRC / LVS / antenas | 0 / 0 / 0 | 0 / 0 / 0 |
 
-**El margen de hold de la v5.3 era en parte suerte:** con otro camino para el cable del reloj y las mismas celdas, sus 0,18 ns quedan en 0,12. Las once variantes que se corrieron están en `pnr/resultados/v5.3.1_variantes.json`. En una, ese cable quedó casi todo arriba y la diferencia entre las partes fue de 0,02 ns: es lo primero para corregir en el próximo layout.
+**El margen de hold de la v5.3 era en parte suerte:** con otro camino para el cable del reloj y las mismas celdas, sus 0,18 ns quedan en 0,12. Las once variantes que se corrieron están en `pnr/resultados/v5.3.1_variantes.json`. En una, ese cable quedó casi todo arriba y la diferencia entre las partes fue de 0,02 ns: queda para el próximo layout.
 
 Sobre las compuertas nuevas se volvió a demostrar que cualquiera de las 20 partes se puede perder con su reloj, también con pines que cada parte lee a su manera, y se repitió la campaña de fallas. Da lo mismo que en la v5.3, como tenía que ser: la lógica es la misma.
 
@@ -60,7 +86,7 @@ El reloj era el punto débil más grande que quedaba: un solo árbol para todo e
 
 **Error nuestro en la v5.2.** Decíamos que el chip avisaba de todos los pulsos que alteran una trama. Avisa de 455 de 1182. La campaña cargaba la trama mientras la transmitía, la salida se cortaba y el aviso quedaba en alto también en el chip sano. Ahora comprueba primero que el chip sano no avise, y se repitió para las tres versiones.
 
-**Para quien lo usa:** mismos pines, mismos comandos y la misma salida, ciclo por ciclo (189 131 comparados). Los errores en la memoria se avisan hasta 48 ciclos más tarde. El pin de reloj necesita una fuente fuerte: alimenta 20 árboles, 0,45 pF. `0x06` responde `0x53`. La hoja de datos corrige siete detalles; el que más importa es que `spi_cs_n` tiene que quedar en alto 3 ciclos, no 2.
+**Para quien lo usa:** mismos pines, mismos comandos y la misma salida, ciclo por ciclo (304 979 comparados). Los errores en la memoria se avisan hasta 48 ciclos más tarde. El pin de reloj necesita una fuente fuerte: alimenta 20 árboles, 0,45 pF. `0x06` responde `0x53`. La hoja de datos corrige siete detalles; el que más importa es que `spi_cs_n` tiene que quedar en alto 3 ciclos, no 2.
 
 **Demostrado sin límite de ciclos, con las autopruebas apagadas:** con una rama o un muestreador reemplazado por basura, distinta para cada lector, y con pines que cambian en cualquier momento, el chip transmite lo mismo que uno sano. Y sobre el circuito ruteado, cualquiera de las 20 partes, con su reloj, desde el encendido.
 
