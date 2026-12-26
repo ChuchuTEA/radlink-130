@@ -11,7 +11,7 @@ enum { OVERFLOW = 0x80, CUT = 0x40, ABORTED = 0x20, CRC_WAITS = 0x10 }; /* READ_
 enum { DAMAGE = 1, MISCOUNT = 2 };
 #define FULL     0x80u /* READ_STATUS */
 #define EMPTY    0x40u
-#define TAIL     3u    /* bytes that may still be on their way out when the memory is empty */
+#define TAIL     3u    /* two bytes may still be on their way out when the memory is empty, and one more to be sure */
 #define LOOK     8u    /* look at the counters every so many frames: the one of the frames sent turns around at 16 */
 #define UNSURE   127   /* radlink_t.owed, when it cannot be known how many frames the chip has begun */
 

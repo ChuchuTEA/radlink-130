@@ -30,7 +30,7 @@ from receptor_ccsds import tramas  # noqa: E402
 TOP = "radlink_soc_v54_top"
 SOURCE = ROOT / "firmware/src/radlink.c"
 OK, BUSY, E_ARG, E_SCK, E_RATE, E_NO_CHIP, E_RESET, E_SPI, E_CUT, E_LOST, E_DAMAGED, E_TIMEOUT, E_SELF_TEST = range(13)
-TX_START, TX_CONT, READ_STATUS, TX_END_CRC, BIST_ECC, BIST_TMR, WRITE_DIV, READ_DIV = 0x81, 0x82, 0x03, 0x0A, 0x0C, 0x8D, 0x0F, 0x90
+TX_START, TX_CONT, READ_STATUS, TX_END_CRC, BIST_ECC, BIST_TMR, WRITE_DIV, READ_DIV, READ_FRAMES = 0x81, 0x82, 0x03, 0x0A, 0x0C, 0x8D, 0x0F, 0x90, 0x11
 RULES = {2: (0.5, 2), 4: (1, 4)}      # what radlink.h asks for. With an SPI so many times as fast as the data, the longest pause between two transactions and between two
                                       # calls to radlink_poll, in bytes that go out
 Bytes = c.POINTER(c.c_uint8)
@@ -393,7 +393,15 @@ def arguments(desk):
             good &= b.begin(b"abc") == b.lib.radlink_poll(b.r) == b.flush() == b.health()[0] == b.lib.radlink_self_test(b.r) == E_ARG
             b.lib.radlink_command(b.r, TX_END_CRC)
             good &= b.lib.radlink_read(b.r, READ_DIV) == 0 and not b.orders
-    return good, "accepts an SPI, a rate and a frame up to their limits and refuses the rest, and then it does not move a pin"
+    for missing in ("transfer", "delay_us", "tx_enable", "reset"):  # the driver can work without the last two, but not its self-test
+        b = Board(*desk)
+        setattr(b.hal, missing, type(getattr(b.hal, missing))())
+        good &= b.init(10**6) == (E_ARG if missing in ("transfer", "delay_us") else E_NO_CHIP if missing == "reset" else OK)
+        if missing == "reset":                                      # the board does it alone
+            b.reset()
+            good &= b.init(10**6) == OK
+        good &= b.lib.radlink_self_test(b.r) == E_ARG
+    return good, "accepts an SPI, a rate and a frame up to their limits and refuses the rest, or a board without what it needs, and then it does not move a pin"
 
 
 def self_test(desk):
@@ -437,6 +445,10 @@ def nobody(desk):
                     after = b.flush(), b.health()[0], b.send(b"abc", poll)
                     good &= first != BUSY and after == (E_NO_CHIP,) * 3
                     n += 1
+    b = Board(*desk)
+    good &= b.init(10**6) == b.send(b"abc") == b.flush() == b.health()[0] == OK
+    b.deaf = 0
+    good &= b.health() == (E_NO_CHIP, dict(hits=0, repairs=0, words=0, frames=1, damaged=0, overflow=False))      # the counts of the last time
     return good, f"says when nobody answers. {n} times the chip lost its power, at rest or in the middle of a frame"
 
 
@@ -588,6 +600,15 @@ def silent(desk):
     b.init(10**6), b.order("e", 0)
     b.idle = 0
     good &= b.send(frame) == E_TIMEOUT and 60 * 8 < b.idle < 80 * 8
+    b.order("e", 1), b.wait(20 * b.byte())                          # the bytes that went in are lost, and the next frame starts as any other
+    good &= b.send(frame[:20]) in (OK, E_CUT) and b.flush() in (OK, E_CUT) and b.send(frame[20:40]) == b.flush() == OK and b.received(fijo=20)[0][-2:] == [frame[:20], frame[20:40]]
+    b = Board(*desk)
+    b.init(10**6), b.order("e", 0)
+    good &= b.send(frame[:10]) == OK                                # it fits inside of the chip, so only radlink_flush can notice
+    b.idle = 0
+    good &= b.flush() == E_TIMEOUT and 60 * 8 < b.idle < 80 * 8
+    b.order("e", 1)
+    good &= b.flush() == OK and b.received()[0] == [frame[:10]]
     return good, "says when the chip does not transmit, and not too soon"
 
 
@@ -599,8 +620,12 @@ def to_the_end(desk):
         frame = data(b.rnd, 3 + k % 4)
         good &= b.init(195_313) == b.send(frame) == OK
         b.wait(k / 8 * b.byte())
-        good &= b.flush() == OK and b.quiet() and b.received()[0] == [frame]
-    return good, "when radlink_flush returns, nothing else is going to go out"
+        good &= b.flush() == OK
+        asked = max(began for order, (began, _) in zip(b.orders, b.when) if order == READ_FRAMES)
+        b.wait(30 * b.byte())
+        out = [x for x in b.chip.close() if x >= 0]
+        good &= out[-1] >> 2 < asked and tramas([(x >> 1 & 1, x & 1) for x in out])[0] == [frame]
+    return good, "radlink_flush asks how the frames went after the last symbol is out, and not before"
 
 
 def bad_start(desk):
@@ -673,7 +698,7 @@ def against_the_verilog(desk, seed, runs):
 
 MUTANTS = [
     ("it fills half of the room that there is", ": RADLINK_FIFO - waiting;", ": (RADLINK_FIFO - waiting + 1u) / 2u;"),
-    ("radlink_flush does not wait for the last bytes", "#define TAIL     3u", "#define TAIL     0u"),
+    ("radlink_flush does not wait for the last bytes", "#define TAIL     3u", "#define TAIL     1u"),
     ("the counters are not looked at in time", "#define LOOK     8u", "#define LOOK     60u"),
     ("a new frame does not wait for the CRC of the last one", "if (radlink_read(r, RADLINK_READ_FLAGS) & CRC_WAITS)", "if (0)"),
     ("a frame starts without asking who is there", "        if (e != RADLINK_OK)\n            return drop(r, e);\n        if (r->unseen", "        (void)e;\n        if (r->unseen"),
@@ -705,6 +730,12 @@ MUTANTS = [
     ("radlink_send gives up too soon", "for (uint32_t idle = 0; idle < 4u * RADLINK_FIFO;)", "for (uint32_t idle = 0; idle < 2u * RADLINK_FIFO;)"),
     ("radlink_send waits too long", "for (uint32_t idle = 0; idle < 4u * RADLINK_FIFO;)", "for (uint32_t idle = 0; idle < 8u * RADLINK_FIFO;)"),
     ("radlink_flush always says that all went well", "return settle(r);", "return RADLINK_OK;"),
+    ("radlink_flush says that all went well when it gives up", "return e == RADLINK_OK ? RADLINK_E_TIMEOUT : e;", "return e;"),
+    ("radlink_flush gives up too soon", "for (uint32_t i = 0; i < 4u * RADLINK_FIFO; i++)", "for (uint32_t i = 0; i < 2u * RADLINK_FIFO; i++)"),
+    ("after a timeout the frame stays open", "return drop(r, e == RADLINK_OK ? RADLINK_E_TIMEOUT : e);", "return e == RADLINK_OK ? RADLINK_E_TIMEOUT : e;"),
+    ("the counts are not given if there is an error", "    *health = r->health;", "    if (e == RADLINK_OK)\n        *health = r->health;"),
+    ("a board without its functions is accepted", "|| !hal->transfer || !hal->delay_us ||", "||"),
+    ("the self-test does not ask for the reset nor tx_en", "|| !r->hal.reset || !r->hal.tx_enable || r->state", "|| r->state"),
     ("more bytes waiting than there is room for", "waiting > RADLINK_FIFO ? 0u", "0 ? 0u"),
     ("a memory that is full and empty is taken for good", "if (status & FULL && status & EMPTY)", "if (0)"),
     ("a frame may begin on top of another one", "|| !len || r->state != IDLE ||", "|| !len ||"),
