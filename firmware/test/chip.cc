@@ -4,8 +4,8 @@
 #include <vector>
 
 struct Chip {
-    cxxrtl_design::p_radlink__soc__v53__top pins;
-    long long now = 0, next = 10000, period = 20000, half = 125000, cycle = 0, wrong = -1, bits = 0, answers_wrong = -1, answers = 0;
+    cxxrtl_design::p_radlink__soc__v54__top pins;
+    long long now = 0, next = 10000, period = 20000, half = 125000, cycle = 0, wrong = -1, bits = 0, answers_wrong = -1, answers = 0, pulses = 0, lost = -1, twice = -1;
     std::vector<long long> symbols;                  // cycle * 4 + c1 * 2 + c2, or -1 for a reset
 };
 
@@ -65,6 +65,8 @@ long chip_order(Chip *c, char op, long n)
     case 'd': answer = p.p_gen__tmr_2e_u__lane__b_2e_u__fifo_2e_rd__ptr.get<uint32_t>(); break; // where the next word comes out of the memory
     case 'f': answer = (long)c->bits; c->wrong = n; c->bits = 0; break;            // the bit that arrives wrong, counted from here
     case 'g': answer = (long)c->answers; c->answers_wrong = n; c->answers = 0; break; // the bit that comes back wrong
+    case 'j': answer = (long)c->pulses; c->lost = n; c->pulses = 0; break;          // the pulse of SCK that does not arrive
+    case 'y': answer = (long)c->pulses; c->twice = n; c->pulses = 0; break;         // the one that arrives twice
     case 'u': spoil(c, p.p_gen__tmr_2e_u__lane__b_2e_u__fifo_2e_rd__ptr.get<uint32_t>() + n); break; // the word that goes out n places later
     case 'b': answer = p.p_tx__busy.get<bool>(); break;
     case 'x':                                        // a byte
@@ -72,9 +74,15 @@ long chip_order(Chip *c, char op, long n)
             set(c, p.p_spi__mosi, (n >> i & 1) ^ (c->bits++ == c->wrong));
             until(c, c->now + c->half);
             answer = answer << 1 | (p.p_spi__miso.get<bool>() ^ (c->answers++ == c->answers_wrong));
-            set(c, p.p_spi__sck, true);
+            set(c, p.p_spi__sck, c->pulses != c->lost);
             until(c, c->now + c->half);
             set(c, p.p_spi__sck, false);
+            if (c->pulses++ == c->twice) {
+                until(c, c->now + 4 * c->period);
+                set(c, p.p_spi__sck, true);
+                until(c, c->now + 3 * c->period);
+                set(c, p.p_spi__sck, false);
+            }
         }
     }
     return answer;

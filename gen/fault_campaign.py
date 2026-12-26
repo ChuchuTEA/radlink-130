@@ -11,7 +11,7 @@ and the faults that raise seu_detected (noticed).
 There are no delays. A real pulse is shorter and often is not stored, so this is the worst case. The healthy chip is compared
 with a CCSDS encoder written apart (`symbols`) in every batch.
 
-    python gen/fault_campaign.py                                            v5.3.1, less than an hour
+    python gen/fault_campaign.py                                            v5.4, less than an hour
     python gen/fault_campaign.py <netlist.v[.gz]> <tt.lib> <top> <folder>   another one [--moments 200] [--kind gate,register]
 
 Writes <kind>.csv.gz, one line per cell, and summary.json. Needs yosys, gcc and numpy, and PDK_ROOT if no library is given.
@@ -43,10 +43,10 @@ ONES = np.uint64(0xFFFFFFFFFFFFFFFF)
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ROOT = Path(__file__).resolve().parents[1]
-PARTS = [r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"]  # of v5.3 and v5.3.1, besides the lanes
-parser.add_argument("netlist", nargs="?", default=ROOT / "pnr/resultados/v5.3.1.nl.v.gz")
+PARTS = [r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"]  # since v5.3, besides the lanes
+parser.add_argument("netlist", nargs="?", default=ROOT / "pnr/resultados/v5.4.nl.v.gz")
 parser.add_argument("liberty", nargs="?", default=Path(os.environ.get("PDK_ROOT", ".")) / "sky130A/libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__tt_025C_1v80.lib")
-parser.add_argument("top", nargs="?", default="radlink_soc_v53_top")
+parser.add_argument("top", nargs="?", default="radlink_soc_v54_top")
 parser.add_argument("output", nargs="?", default="faults")
 parser.add_argument("--moments", type=int, help="faults per cell. Without it, the ones of the published tables: 200 pulses in each gate, and 1000 of the others")
 parser.add_argument("--kind", default=",".join(KINDS))
@@ -55,7 +55,8 @@ parser.add_argument("--only", default="", help="only the cells whose name matche
 parser.add_argument("--lane", default=r"u_(?:lane|pipe)_([abc])\b")
 parser.add_argument("--part", action="append", default=[], help="the other parts of the chip, as in lanecheck")
 args = parser.parse_args()
-args.part = args.part or (PARTS if "v53" in args.top else [])
+VERSION = int(re.search(r"v(\d+)", args.top)[1])
+args.part = args.part or (PARTS if VERSION >= 53 else [])
 
 tmp, out, source = Path(tempfile.mkdtemp()), Path(args.output), Path(args.netlist)
 out.mkdir(parents=True, exist_ok=True)
@@ -223,7 +224,7 @@ def symbols(data, state=0):
 class Host:
     """The value of every input pin in every cycle."""
 
-    HALF = 5  # clock cycles in half a period of SCK
+    HALF, READ = 5, 7 if VERSION >= 54 else 5  # clock cycles in half a period of SCK, to write and to read
 
     def __init__(self):
         self.cycles, self.samples = [], []
@@ -234,16 +235,16 @@ class Host:
 
     def command(self, data, read=None):
         """Sends the bytes. `read`: number of the byte during which MISO is sampled."""
-        self.pin["spi_cs_n"] = 0
+        self.pin["spi_cs_n"], half = 0, self.HALF if read is None else self.READ
         self.wait(5)
         for k, b in enumerate(data):
             for i in range(7, -1, -1):
                 self.pin["spi_mosi"] = b >> i & 1
-                self.wait(self.HALF)
+                self.wait(half)
                 if k == read:
                     self.samples.append(len(self.cycles) - 1)
                 self.pin["spi_sck"] = 1
-                self.wait(self.HALF)
+                self.wait(half)
                 self.pin["spi_sck"] = 0
         self.wait(5)
         self.pin["spi_cs_n"] = 1
@@ -253,14 +254,14 @@ class Host:
         """Loads a frame with the output off, and then sends it. At one symbol per cycle, SPI cannot keep up: loaded on the fly, the frame would be cut,
         and the chip would report it as damaged with no fault at all."""
         self.pin["tx_en"] = 0
-        self.command([0x01, *data])
+        self.command([0x81 if VERSION >= 54 else 0x01, *data])
         self.command([0x0A])
         self.pin["tx_en"] = 1
         self.wait(900)
 
 
 # ---- The campaign ----
-CAN_REPORT = int(re.search(r"v(\d+)", args.top)[1]) >= 52  # command 0x11, damaged frames, exists since v5.2
+CAN_REPORT = VERSION >= 52  # command 0x11, damaged frames, exists since v5.2
 buffers = sorted(clock)
 first = np.array([0, *np.cumsum([len(clock[b]) for b in buffers])], np.int32)
 members = np.array([index[x] for b in buffers for x in clock[b]], np.int32)

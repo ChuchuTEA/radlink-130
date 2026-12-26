@@ -1,10 +1,10 @@
-/* RadLink-130 v5.3: driver for whatever is at the other end of the SPI.
+/* RadLink-130 v5.4: driver for whatever is at the other end of the SPI.
  *
  * C99, without global variables or dynamic memory. It does not know which microcontroller it runs on: the program gives it the functions
  * of radlink_hal_t. One radlink_t for each chip. It is not reentrant: with an operating system, use it from one task or behind a mutex.
  *
  *     static radlink_t radio;
- *     radlink_init(&radio, &hal, 1000000);           1 Mbit/s of data
+ *     radlink_init(&radio, &hal, 500000);            500 kbit/s of data
  *     radlink_send(&radio, frame, sizeof frame);     the chip adds the sync word, the CRC, the scrambler and the convolutional code
  *
  * SPDX-License-Identifier: Apache-2.0
@@ -20,27 +20,27 @@
 extern "C" {
 #endif
 
-#define RADLINK_ID   0x53u /* what WHO_AM_I answers in v5.3 and v5.3.1 */
+#define RADLINK_ID   0x54u /* what WHO_AM_I answers in v5.4 */
 #define RADLINK_FIFO 16u   /* bytes that can wait inside the chip */
 
-/* Commands. The first byte of each transaction is one of these */
+/* Commands. The first byte of each transaction is one of these. Bit 7 is there to make the number of ones even: if one bit changes on its way, the chip ignores the command */
 enum {
-    RADLINK_TX_START = 0x01,
-    RADLINK_TX_CONT = 0x02,
+    RADLINK_TX_START = 0x81,
+    RADLINK_TX_CONT = 0x82,
     RADLINK_READ_STATUS = 0x03,
-    RADLINK_READ_SEU = 0x04,
+    RADLINK_READ_SEU = 0x84,
     RADLINK_CLEAR = 0x05,
     RADLINK_WHO_AM_I = 0x06,
-    RADLINK_READ_MBU = 0x07,
-    RADLINK_READ_CRC_HI = 0x08,
+    RADLINK_READ_MBU = 0x87,
+    RADLINK_READ_CRC_HI = 0x88,
     RADLINK_READ_CRC_LO = 0x09,
     RADLINK_TX_END_CRC = 0x0A,
-    RADLINK_READ_SCRUB = 0x0B,
+    RADLINK_READ_SCRUB = 0x8B,
     RADLINK_BIST_ECC = 0x0C,
-    RADLINK_BIST_TMR = 0x0D,
-    RADLINK_READ_FLAGS = 0x0E,
+    RADLINK_BIST_TMR = 0x8D,
+    RADLINK_READ_FLAGS = 0x8E,
     RADLINK_WRITE_DIV = 0x0F,
-    RADLINK_READ_DIV = 0x10,
+    RADLINK_READ_DIV = 0x90,
     RADLINK_READ_FRAMES = 0x11
 };
 
@@ -48,9 +48,9 @@ typedef enum {
     RADLINK_OK = 0,
     RADLINK_BUSY,       /* not an error: the frame is still going in, call radlink_poll again */
     RADLINK_E_ARG,      /* a missing function, no data, or a frame before the last one was in */
-    RADLINK_E_SCK,      /* the SPI is too fast: at most a twelfth of the clock of the chip */
+    RADLINK_E_SCK,      /* the SPI is too fast: at most a fourteenth of the clock of the chip */
     RADLINK_E_RATE,     /* faster than half of the SPI, or slower than the clock of the chip divided by 256 */
-    RADLINK_E_NO_CHIP,  /* nobody answers, or it is not a v5.3. Without its clock the chip does not answer either */
+    RADLINK_E_NO_CHIP,  /* nobody answers, or it is not a v5.4. Without its clock the chip does not answer either */
     RADLINK_E_RESET,    /* the chip was reset by somebody and lost its settings, and the frames that were inside: radlink_init again */
     RADLINK_E_SPI,      /* the chip did not receive what was sent. The receiver drops that frame: send it again */
     RADLINK_E_CUT,      /* the chip ran out of data in the middle of a frame, and the receiver drops it. The host is slow for this rate */
@@ -107,7 +107,7 @@ uint32_t radlink_rate(const radlink_t *r);
  * An error may belong to this frame or to the ones that were still going out. RADLINK_OK: so far, so good. Only radlink_flush knows how it ended. */
 radlink_err_t radlink_send(radlink_t *r, const uint8_t *data, size_t len);
 
-/* The same without waiting. After radlink_begin, call radlink_poll until it does not say RADLINK_BUSY. Each call makes eight transactions at most, one of
+/* The same without waiting. After radlink_begin, call radlink_poll until it does not say RADLINK_BUSY. Each call makes ten transactions at most, one of
  * them of 17 bytes, and eight more if something went wrong. The data has to stay in its place until the end. These functions do not know what time it is: if
  * radlink_poll says RADLINK_BUSY for longer than 64 bytes take to go out, the chip does not transmit, and radlink_init starts again.
  *
@@ -117,7 +117,7 @@ radlink_err_t radlink_begin(radlink_t *r, const uint8_t *data, size_t len);
 radlink_err_t radlink_poll(radlink_t *r);
 
 /* Waits until the last symbol is out, and counts the frames. RADLINK_OK: every frame since the last error or the last flush went out whole. There is one
- * exception, because the chip does not confirm it: if the order that closes a frame arrived wrong, that frame went out without its CRC. */
+ * exception, because the chip does not confirm it: the order that closes a frame goes twice, and if both arrived wrong, that frame went out without its CRC. */
 radlink_err_t radlink_flush(radlink_t *r);
 
 /* The counts of the chip, added up. If it does not say RADLINK_OK, the counts are good too: the error is the one of some frame, as in radlink_flush.

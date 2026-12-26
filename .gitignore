@@ -28,6 +28,7 @@ Thumbs.db
 sim/simbolos_v51.txt
 sim/simbolos_v52.txt
 sim/simbolos_v53.txt
+sim/simbolos_v54.txt
 sim/gls_sites_v52.vh
 sim/set_sites_v52.vh
 sim/set_sites_v52.csv
@@ -42,3 +43,4 @@ docs/src/*.out
 docs/src/*.salida
 docs/src/*.pdf
 docs/src/hoja.tex
+gen/formal_audit_v5[234].json

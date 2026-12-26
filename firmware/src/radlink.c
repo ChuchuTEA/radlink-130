@@ -1,4 +1,4 @@
-/* RadLink-130 v5.3: driver. See radlink.h.
+/* RadLink-130 v5.4: driver. See radlink.h.
  * SPDX-License-Identifier: Apache-2.0
  */
 #include "radlink.h"
@@ -166,7 +166,7 @@ radlink_err_t radlink_init(radlink_t *r, const radlink_hal_t *hal, uint32_t bits
         memset(r, 0, sizeof *r); /* if this fails, no other function moves a pin */
     if (!r || !hal || !hal->transfer || !hal->delay_us || !hal->clk_hz || !hal->sck_hz || !bits_per_second)
         return RADLINK_E_ARG;
-    if (hal->sck_hz > hal->clk_hz / 12u)
+    if (hal->sck_hz > hal->clk_hz / 14u)
         return RADLINK_E_SCK;
     const uint32_t cycles = hal->clk_hz / bits_per_second + (hal->clk_hz % bits_per_second != 0u);
     if (bits_per_second > hal->sck_hz / 2u || cycles > 256u)
@@ -239,7 +239,8 @@ radlink_err_t radlink_poll(radlink_t *r)
     if (r->left)
         return RADLINK_BUSY;
     r->state = IDLE;
-    radlink_command(r, RADLINK_TX_END_CRC);
+    for (int i = 0; i < 2; i++) /* the chip does not confirm this one. If it heard the first, the second one does nothing */
+        radlink_command(r, RADLINK_TX_END_CRC);
     if (radlink_read(r, RADLINK_READ_FLAGS) & (OVERFLOW | CUT | ABORTED))
         look(r);
     return judge(r);
@@ -301,7 +302,7 @@ radlink_err_t radlink_self_test(radlink_t *r)
     radlink_err_t e = start(r, false);
     if (e != RADLINK_OK)
         return e;
-    const uint32_t round = 100000000u / r->hal.clk_hz + 1u; /* 100 cycles: the scrubber goes around twice */
+    const uint32_t round = 140000000u / r->hal.clk_hz + 1u; /* 140 cycles: the scrubber goes around twice */
     r->hal.transfer(r->hal.ctx, word, rx, sizeof word);
     radlink_command(r, RADLINK_BIST_ECC); /* one bit of the memory */
     r->hal.delay_us(r->hal.ctx, round);
@@ -321,9 +322,9 @@ const char *radlink_text(radlink_err_t e)
         "ok",
         "busy",
         "wrong argument",
-        "the SPI is faster than a twelfth of the clock of the chip",
+        "the SPI is faster than a fourteenth of the clock of the chip",
         "the rate is faster than half of the SPI, or too slow for the divider",
-        "no RadLink-130 v5.3 answers",
+        "no RadLink-130 v5.4 answers",
         "the chip was reset and lost its settings",
         "the chip received something else",
         "the chip ran out of data in the middle of a frame",

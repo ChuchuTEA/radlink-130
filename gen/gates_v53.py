@@ -31,15 +31,22 @@ MAY_DIFFER = ["--may-differ", rf"st_[abc]\[({'|'.join(map(str, BITS))})\]$|\bpad
 OPTIONS = ["--top", TOP, "--reset", "rst_n=0", *PARTS, *SELF_TEST, *MAY_DIFFER, "--must", "tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"]
 
 
+def synth(rtl, work):
+    """The Verilog turned into gates of mini.lib."""
+    d = Path(work)
+    (d / "map.v").write_text(MAP)
+    (d / "s.ys").write_text(
+        f"read_liberty -lib {LIB}\nread_verilog {' '.join(str(Path(rtl) / f) for f in FILES)}\nsynth -top {TOP}\ntechmap -map map.v\n"
+        f"dfflibmap -liberty {LIB}\nabc -liberty {LIB}\nopt_clean\nwrite_verilog -noattr gates.v\n")
+    subprocess.run(["yosys", "-q", "s.ys"], cwd=d, check=True, stderr=subprocess.DEVNULL)
+    return (d / "gates.v").read_text()
+
+
 def gates(rtl=ROOT / "rtl", only=None, quiet=False):
     """True if every part can be lost, with any value at any time and since the power comes on, and every clock cell feeds its own part only."""
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
-        (d / "map.v").write_text(MAP)
-        (d / "s.ys").write_text(
-            f"read_liberty -lib {LIB}\nread_verilog {' '.join(str(Path(rtl) / f) for f in FILES)}\nsynth -top {TOP}\ntechmap -map map.v\n"
-            f"dfflibmap -liberty {LIB}\nabc -liberty {LIB}\nopt_clean\nwrite_verilog -noattr n.v\n")
-        subprocess.run(["yosys", "-q", "s.ys"], cwd=d, check=True, stderr=subprocess.DEVNULL)
+        (d / "n.v").write_text(synth(rtl, d))
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "lanecheck.py"), "n.v", "--liberty", str(LIB), *OPTIONS, "--json", "r.json",
                             *(["--only", only] if only else [])], cwd=d, capture_output=True, text=True)
         if not quiet:

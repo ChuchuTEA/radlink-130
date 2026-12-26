@@ -27,10 +27,10 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / d) for d in ("sim", "gen", "notebook")]
 from receptor_ccsds import tramas  # noqa: E402
 
-TOP = "radlink_soc_v53_top"
+TOP = "radlink_soc_v54_top"
 SOURCE = ROOT / "firmware/src/radlink.c"
 OK, BUSY, E_ARG, E_SCK, E_RATE, E_NO_CHIP, E_RESET, E_SPI, E_CUT, E_LOST, E_DAMAGED, E_TIMEOUT, E_SELF_TEST = range(13)
-TX_START, TX_CONT, READ_STATUS, TX_END_CRC, BIST_ECC, BIST_TMR, WRITE_DIV, READ_DIV = 0x01, 0x02, 0x03, 0x0A, 0x0C, 0x0D, 0x0F, 0x10
+TX_START, TX_CONT, READ_STATUS, TX_END_CRC, BIST_ECC, BIST_TMR, WRITE_DIV, READ_DIV = 0x81, 0x82, 0x03, 0x0A, 0x0C, 0x8D, 0x0F, 0x90
 RULES = {2: (0.5, 2), 4: (1, 4)}      # what radlink.h asks for. With an SPI so many times as fast as the data, the longest pause between two transactions and between two
                                       # calls to radlink_poll, in bytes that go out
 Bytes = c.POINTER(c.c_uint8)
@@ -72,7 +72,7 @@ class Verilog:
 
     @staticmethod
     def build(work):
-        from gen_seu_v53 import FILES
+        from gen_seu_v54 import FILES
         run("yosys", "-q", "-p", f"read_verilog {' '.join(f'rtl/{f}' for f in FILES)}; hierarchy -top {TOP}; setattr -mod -unset keep_hierarchy *; "
                                  f"setattr -unset keep_hierarchy c:*; proc; flatten; opt -full; clean -purge; write_cxxrtl -O6 -g0 {work}/verilog.cc", cwd=ROOT)
         include = Path(run("yosys-config", "--datdir").strip()) / "include/backends/cxxrtl/runtime"
@@ -105,7 +105,7 @@ class Gates:
 
     @staticmethod
     def build(work, netlist, lost=()):
-        import noise_v53 as nv
+        import noise as nv
         import second_opinion as so
         text, cells = so.read(netlist)
         who = so.parts(cells, nv.NAMES, {*nv.INPUTS, *nv.LOOK, *nv.REPORT})
@@ -137,7 +137,7 @@ class Gates:
 class Board:
     """The chip, the driver and the wires between them. gap: nanoseconds between two transactions. at: what somebody else does right before a transaction, by its number."""
 
-    def __init__(self, lib, chip, clk=50_000_000, sck=4_000_000, gap=(300, 2000), seed=1, reset=True):
+    def __init__(self, lib, chip, clk=50_000_000, sck=3_500_000, gap=(300, 2000), seed=1, reset=True):
         self.lib, self.chip, self.rnd, self.gap, self.clk, self.deaf = lib, chip(), random.Random(seed), gap, clk, None
         self.order, self.at, self.orders, self.sizes, self.when, self.idle = self.chip.order, {}, [], [], [], 0
         self.order("p", 10**12 // clk)
@@ -285,7 +285,7 @@ def everyday(desk, sizes, rate=1_000_000, name="", **how):
 
 
 def slow_clock(desk):
-    return everyday(desk, [30, 5, 18], 9600, "with a clock of 2 MHz, ", clk=2_000_000, sck=150_000, gap=(5000, 60000))
+    return everyday(desk, [30, 5, 18], 9600, "with a clock of 2 MHz, ", clk=2_000_000, sck=140_000, gap=(5000, 60000))
 
 
 def anything(desk, seed, runs):
@@ -293,7 +293,7 @@ def anything(desk, seed, runs):
     rnd, frames, bad = random.Random(seed), 0, []
     for _ in range(runs):
         clk = rnd.choice([50_000_000, 25_000_000, 10_000_000, 2_000_000])
-        sck = int(clk / 12 / rnd.choice([1, 1.02, 1.5, 3]))
+        sck = int(clk / 14 / rnd.choice([1, 1.02, 1.5, 3]))
         rate = int(rnd.choice([sck / 2, max(clk / 256 + 1, sck / 4), rnd.uniform(max(clk / 256 + 1, sck / 16), sck / 2)]))
         longest = max(rnd.choice([1, rnd.uniform(0.2, 1)]) * rules(sck, rate)[0] * 8e9 / rate, 3.3e9 / clk)
         sizes = [rnd.choice([rnd.randrange(1, 8), rnd.randrange(8, 40), rnd.randrange(14, 20), rnd.randrange(40, 200)]) for _ in range(rnd.choice([rnd.randrange(2, 14), 24]))]
@@ -341,7 +341,7 @@ def right_behind(desk):
     leaves = b.order("c") - start
     b, _, start, first = after(0)
     b.send(frames[1])
-    look = b.when[b.orders.index(READ_STATUS, first)][0] - start + 110              # its first byte is in: 8 bits of 12.5 cycles, and the pauses
+    look = b.when[b.orders.index(READ_STATUS, first)][0] - start + 124              # its first byte is in: 8 bits of 14.3 cycles, and the pauses
     for k in range(max(0, leaves - look - 20), max(0, leaves - look) + 20):
         b, ok, *_ = after(k)
         good &= ok and b.send(frames[1]) == b.flush() == OK and b.received()[0] == frames
@@ -351,7 +351,7 @@ def right_behind(desk):
 def counts(desk):
     """What radlink_health adds up, against what was done to the chip. Its counters have 4 and 8 bits, and here they would turn around or fill up several times."""
     b = Board(*desk, reset=False)
-    e, sent = [b.init(10**6)], []
+    e, sent = [b.init(250_000)], []                                 # slow, so that no word goes out before the chip repairs it in its place
 
     def hits(n):
         for _ in range(n):
@@ -372,7 +372,7 @@ def counts(desk):
     full = b.health()[1]
     good &= full["overflow"] and full["hits"] == 280 + 255
     hits(3)
-    good &= [b.init(10**6), b.health()] == [OK, (OK, dict(hits=0, repairs=0, words=0, frames=0, damaged=0, overflow=False))]
+    good &= [b.init(250_000), b.health()] == [OK, (OK, dict(hits=0, repairs=0, words=0, frames=0, damaged=0, overflow=False))]
     return good and b.received()[0] == sent, (f"adds up what the chip counts: {h['hits']} hits of 280, {h['repairs']} words repaired of 10, {h['frames']} frames of 30. "
                                               "It says when a counter filled up, and radlink_init starts from 0")
 
@@ -380,8 +380,8 @@ def counts(desk):
 def arguments(desk):
     """The limits of radlink_init, at each side. After it refuses something, no function moves a pin."""
     good = True
-    for clk, sck, rate, want in ((50_000_000, 4_166_666, 10**6, OK), (50_000_000, 4_166_667, 10**6, E_SCK), (50_000_000, 4_000_000, 2_000_000, OK), (50_000_000, 4_000_000, 2_000_001, E_RATE),
-                                 (50_000_000, 4_000_000, 195_313, OK), (50_000_000, 4_000_000, 195_312, E_RATE), (50_000_000, 4_000_000, 0, E_ARG), (0, 4_000_000, 10**6, E_ARG)):
+    for clk, sck, rate, want in ((50_000_000, 3_571_428, 10**6, OK), (50_000_000, 3_571_429, 10**6, E_SCK), (50_000_000, 3_500_000, 1_750_000, OK), (50_000_000, 3_500_000, 1_750_001, E_RATE),
+                                 (50_000_000, 3_500_000, 195_313, OK), (50_000_000, 3_500_000, 195_312, E_RATE), (50_000_000, 3_500_000, 0, E_ARG), (0, 3_500_000, 10**6, E_ARG)):
         b = Board(*desk)
         b.hal.clk_hz, b.hal.sck_hz = clk, sck
         good &= b.init(rate) == want
@@ -403,9 +403,9 @@ def self_test(desk):
     good &= b.lib.radlink_self_test(b.r) == b.send(frame) == b.flush() == OK
     orders = b.orders[first:]
     good &= b.health()[1]["hits"] == 0 and b.received()[0] == [frame] and {BIST_ECC, BIST_TMR} <= set(orders)
-    if BIST_ECC in orders:                                          # the datasheet asks for 100 cycles before the next one, which reads the repairs
+    if BIST_ECC in orders:                                          # the datasheet asks for 140 cycles before the next one, which reads the repairs
         k = first + orders.index(BIST_ECC)
-        good &= b.when[k + 1][0] - b.when[k][1] >= 100
+        good &= b.when[k + 1][0] - b.when[k][1] >= 140
     for what in (BIST_ECC, BIST_TMR):                               # the chip does not hear one of the two orders: nothing breaks, so nothing is counted
         b = Board(*desk)
         b.init(10**6)
@@ -459,27 +459,30 @@ def reset_by_others(desk):
     return good and lost > 9, f"notices that somebody else reset the chip, in 24 moments of a frame, and starts again. {lost} frames were lost, and it said so each time"
 
 
-def one_wrong_bit(desk, seed, back):
-    """One bit changes on its way to the chip, or on its way back, in each place of the second of three frames and of radlink_flush. The receiver knows how long the frames
-    are, as in a real link. No frame may be lost without an error, except for one reason: the chip does not confirm the order that closes a frame."""
+WRONG = {"f": "one wrong bit that goes to the chip", "g": "one wrong bit that comes back from the chip", "j": "one pulse of the SPI clock less", "y": "one pulse of the SPI clock more"}
+
+
+def one_wrong_bit(desk, seed, what):
+    """One bit changes on its way to the chip, or on its way back, or the clock of the SPI has one pulse less, or one more, in each place of the second of three frames and of
+    radlink_flush. The receiver knows how long the frames are, as in a real link. No frame may be lost without an error."""
     rnd, count, good, alone = random.Random(seed), Counter(), True, 0
     ends_in_0 = next(f for f in iter(lambda: data(rnd, 12), None) if crc16(f) & 0xFF == 0)
     for frames in ([data(rnd, 12) for _ in range(3)], [data(rnd, 4)] * 3, [data(rnd, 12), ends_in_0, data(rnd, 12)], [data(rnd, n) for n in (12, 60, 12)]):
         places = [None]                                             # a transaction and one of its bits. The first time, none is wrong
         for place in places:
             b = Board(*desk, seed=seed)
-            b.init(2 * 10**6)
+            b.init(1_750_000)
             e, first = [b.send(frames[0]), b.flush()], len(b.orders)
             if place:
-                b.at[place[0]], b.at[place[0] + 1] = (lambda: b.order("g" if back else "f", place[1])), (lambda: b.order("g" if back else "f", -1))
+                b.at[place[0]], b.at[place[0] + 1] = (lambda: b.order(what, place[1])), (lambda: b.order(what, -1))
             e += [b.send(frames[1]), b.flush()]
             if not place:
                 places += [(t, k) for t in range(first, len(b.orders)) for k in range(8 * b.sizes[t])]
-            b.order("g" if back else "f", -1)
+            b.order(what, -1)
             last = b.send(frames[2])
             if last in (E_RESET, E_NO_CHIP):                        # that bit wrote another divider
                 e.append(last)
-                b.init(2 * 10**6)
+                b.init(1_750_000)
                 last = b.send(frames[2])
             e += [last, b.flush()]
             out, got = b.chip.close(), []
@@ -487,23 +490,23 @@ def one_wrong_bit(desk, seed, back):
                 for n in {len(f) for f in frames}:
                     got += [f for f in tramas([(int(x) >> 1, int(x) & 1) for x in piece], fijo=n)[0] if f] if piece else []
             told, whole = any(e), all(got.count(f) == frames.count(f) for f in frames)
-            good &= set(got) <= set(frames) and frames[0] in got and frames[2] in got and (told or whole or not back and b.orders[place[0]] == TX_END_CRC)
-            good &= e.count(E_SPI) < 2 and not (back and E_RESET in e)          # it is told once, and nobody reset the chip
+            good &= set(got) <= set(frames) and frames[0] in got and frames[2] in got and (told or whole)
+            good &= e.count(E_SPI) < 2 and not (what == "g" and E_RESET in e)   # it is told once, and nobody reset the chip
             if place:
                 count["no harm" if whole and not told else "a false alarm" if whole else "lost, and the driver says it" if told else "lost, and nobody knows"] += 1
                 order = b.orders[place[0]]
                 alone += order == TX_START and place[1] < 8 and sum(x >= 0 for x in out) == 8 * 2 * (12 + 6) and len(frames[1]) == 60
     # If the chip did not hear the order that starts a long frame, nothing of it goes out
-    good &= back or alone == 8 and count["lost, and nobody knows"] == 32
-    return good, (f"one wrong bit {'that comes back from the chip' if back else 'that goes to the chip'}, in each of {sum(count.values()):,} places: the receiver never takes a wrong "
-                  "frame. " + "; ".join(f"{t}: {n:,}" for t, n in count.most_common()) + ("" if back else ", the 8 bits of the order that closes it, four times"))
+    good &= what != "f" or alone == 8
+    return good, (f"{WRONG[what]}, in each of {sum(count.values()):,} places: the receiver never takes a wrong "
+                  "frame. " + "; ".join(f"{t}: {n:,}" for t, n in count.most_common()))
 
 
 def slow_host(desk, seed):
     """Programs that take too long between transactions. If the output stops in the middle of a frame, the driver has to say it, and only then."""
     rnd, count, good = random.Random(seed), Counter(), True
     for i in range(60):
-        rate = rnd.randrange(400_000, 2_000_000)
+        rate = rnd.randrange(400_000, 1_750_000)
         gap = rnd.uniform(1, 3) * 8e9 / rate
         b = Board(*desk, gap=(gap / 2, gap), seed=rnd.randrange(1 << 30))
         b.init(rate)
@@ -603,7 +606,7 @@ def bad_start(desk):
 def timing(desk, seed):
     """The times of the SPI that docs/datasheet.md asks for, at their limit and at any phase of the clock."""
     rnd, cycle, count = random.Random(seed), 20000, {}
-    for what, low in (("write", 3), ("read", 6)):
+    for what, low in (("write", 3), ("read", 7)):
         chip = desk[1]()
         wait = lambda cycles: chip.order("t", cycles * cycle)
 
@@ -628,7 +631,7 @@ def timing(desk, seed):
             value = rnd.randrange(256)
             transaction(WRITE_DIV, value)
             if what == "write":
-                low, keep = 6, low
+                low, keep = 7, low
             bad += transaction(READ_DIV, 0) != value
             if what == "write":
                 low = keep
@@ -639,7 +642,7 @@ def timing(desk, seed):
 
 def lost_part(work, lib, netlist, part):
     b = Board(lib, Gates.build(work, netlist, (part,)))
-    e = [b.init(2 * 10**6)]
+    e = [b.init(1_750_000)]
     sent = [data(b.rnd, k) for k in (1, 17)]
     e += [b.send(f) for f in sent] + [b.flush()]
     err, h = b.health()
@@ -652,7 +655,7 @@ def lost_part(work, lib, netlist, part):
 def against_the_verilog(desk, seed, runs):
     return [(arguments, desk), (self_test, desk), (silent, desk), (by_others, desk), (between_two_reads, desk), (bad_start, desk), (counts, desk), (reset_by_others, desk),
             (everyday, desk, [1, 2, 13, 14, 15, 16, 17, 23, 24, 25, 40, 223, 255]), (slow_clock, desk), (right_behind, desk), (always_late, desk), (damaged, desk, seed), (slow_host, desk, seed),
-            (nobody, desk), (one_wrong_bit, desk, seed, False), (one_wrong_bit, desk, seed, True), (anything, desk, seed, runs), (timing, desk, seed)]
+            (nobody, desk), *[(one_wrong_bit, desk, seed, what) for what in WRONG], (anything, desk, seed, runs), (timing, desk, seed)]
 
 
 MUTANTS = [
@@ -662,9 +665,10 @@ MUTANTS = [
     ("the counters are not looked at in time", "#define LOOK     8u", "#define LOOK     60u"),
     ("a new frame does not wait for the CRC of the last one", "if (radlink_read(r, RADLINK_READ_FLAGS) & CRC_WAITS)", "if (0)"),
     ("a frame starts without asking who is there", "        if (e != RADLINK_OK)\n            return drop(r, e);\n        if (r->unseen", "        (void)e;\n        if (r->unseen"),
-    ("a wrong answer is taken for a reset", "for (int i = 0; i < 2; i++)", "for (int i = 0; i < 1; i++)"),
+    ("a wrong answer is taken for a reset", "for (int i = 0; i < 2; i++)\n        if (radlink_read", "for (int i = 0; i < 1; i++)\n        if (radlink_read"),
     ("a wire at 1 is taken for a chip with that divider", "(r->divider != 0xFFu || radlink_read(r, RADLINK_WHO_AM_I) == RADLINK_ID)", "1"),
     ("nobody answers, and it says that there was a reset", "== RADLINK_ID ? RADLINK_E_RESET : RADLINK_E_NO_CHIP", "== RADLINK_ID ? RADLINK_E_RESET : RADLINK_E_RESET"),
+    ("the order that closes a frame goes only once", "for (int i = 0; i < 2; i++) /* the chip does not", "for (int i = 0; i < 1; i++) /* the chip does not"),
     ("the CRC of the chip is not compared", "!= r->crc)", "!= r->crc && 0)"),
     ("lost bytes are not told", "bad & (OVERFLOW | ABORTED) ? RADLINK_E_LOST : ", ""),
     ("a cut is not told", "bad & CUT ? RADLINK_E_CUT : ", ""),
@@ -681,7 +685,7 @@ MUTANTS = [
     ("the self-test always passes", "good ? RADLINK_OK : RADLINK_E_SELF_TEST", "RADLINK_OK"),
     ("the self-test does not break the lane", "radlink_command(r, RADLINK_BIST_TMR);", "(void)0;"),
     ("the self-test does not wait for the repair", "r->hal.delay_us(r->hal.ctx, round);\n    bool good", "bool good"),
-    ("the SPI may be faster", "hal->clk_hz / 12u", "hal->clk_hz / 11u"),
+    ("the SPI may be faster", "hal->clk_hz / 14u", "hal->clk_hz / 13u"),
     ("the data may be faster", "hal->sck_hz / 2u", "hal->sck_hz"),
     ("the rate is one step slower than it could be", "(uint8_t)(cycles - 1u)", "(uint8_t)(cycles < 256u ? cycles : 255u)"),
     ("the divider is not read back", "        return RADLINK_E_SPI;\n    radlink_command(r, RADLINK_CLEAR);", "        {}\n    radlink_command(r, RADLINK_CLEAR);"),
@@ -726,7 +730,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("seed", type=int, nargs="?", default=1)
     ap.add_argument("--runs", type=int, default=100)
-    ap.add_argument("--gates", nargs="?", const=ROOT / "pnr/resultados/v5.3.1.nl.v.gz")
+    ap.add_argument("--gates", nargs="?", const=ROOT / "pnr/resultados/v5.4.nl.v.gz")
     ap.add_argument("--lost", help="with --gates: a part, as smp_a or col[3], or all")
     ap.add_argument("--mutants", action="store_true")
     a = ap.parse_args()
@@ -737,7 +741,7 @@ def main():
             parts = [*"abc", "smp_a", "smp_b", "smp_c", *(f"col[{i}]" for i in range(14))] if a.lost == "all" else [a.lost]
             tests = [(lost_part, work, lib, a.gates, p) for p in parts]
         elif a.gates:
-            tests = [(everyday, (lib, Gates.build(work, a.gates)), [1, 14, 15, 17, 40], 2_000_000)]
+            tests = [(everyday, (lib, Gates.build(work, a.gates)), [1, 14, 15, 17, 40], 1_750_000)]
         else:
             chip = Verilog.build(work)
             if a.mutants:

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["v[0-9]*", main]
-    paths: [.github/workflows/firmware.yml, "firmware/**", "rtl/*_v52.v", "rtl/*_v53.v", sim/receptor_ccsds.py, notebook/second_opinion.py, pnr/resultados/v5.3.1.nl.v.gz]
+    paths: [.github/workflows/firmware.yml, "firmware/**", "rtl/*_v52.v", "rtl/*_v53.v", "rtl/*_v54*.v", sim/receptor_ccsds.py, notebook/second_opinion.py, pnr/resultados/v5.4.nl.v.gz]
 permissions: { contents: read }
 jobs:
   chip:
@@ -25,8 +25,10 @@ jobs:
           ~/venv/bin/ciel enable --pdk-family sky130 "$(curl -sSf https://raw.githubusercontent.com/librelane/librelane/3.0.19/librelane/pdk_hashes.yaml | sed -n 's/^sky130: *//p')"
           echo "PDK_VERILOG=$(dirname "$(find -L ~/.ciel -path '*sky130A*' -name sky130_fd_sc_hd.v -print -quit)")" >> "$GITHUB_ENV"
       - name: Against the gates that left the router
+        if: hashFiles('pnr/resultados/v5.4.nl.v.gz') != ''
         run: python3 firmware/test/run.py --gates
       - name: The same, with each part of the chip turned into noise from power-on
+        if: hashFiles('pnr/resultados/v5.4.nl.v.gz') != ''
         run: python3 firmware/test/run.py --gates --lost all
   boards:
     runs-on: ubuntu-26.04

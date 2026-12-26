@@ -1,11 +1,15 @@
 name: layout
 # From the Verilog to the GDS on a clean machine, in LibreLane 3.0.19 installed from its own repository, and lanecheck on the result.
-# It runs by hand, or when something that the layout depends on changes in the branch of a new version.
+# It runs when something that the layout of v5.4 depends on changes, or by hand: other chips, or other settings for pnr/run_v54.py.
 on:
   workflow_dispatch:
+    inputs:
+      chips: { description: "wdt, v53, v531 or v54, as a JSON list", default: '["v54"]' }
+      settings: { description: "v54: settings of LibreLane, in JSON", default: "{}" }
+      last: { description: "v54: settings only for the last routing, in JSON", default: "null" }
   push:
     branches: ["v[0-9]*"]
-    paths: [.github/workflows/layout.yml, pnr/parts_flow.py, "pnr/part_*.tcl", "pnr/run_v53*.py", pnr/local/config_v53.json, pnr/local/part_buffers.tcl, "pnr/local/bigger_*", "watchdog/pnr/**"]
+    paths: [pnr/run_v54.py, pnr/local/config_v54.json, pnr/local/bigger_v54.txt]
 permissions: { contents: read }
 jobs:
   layout:
@@ -13,11 +17,8 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - { chip: wdt, script: watchdog/pnr/run_wdt.py, published: watchdog/results/wdt_top.nl.v.gz, wires: watchdog/results/wdt_top.def.gz }
-          - { chip: v53, script: pnr/run_v53.py, published: pnr/resultados/v5.3.nl.v.gz, wires: gds/radlink_v53.def.gz }
-          - { chip: v531, script: pnr/run_v531.py, published: pnr/resultados/v5.3.1.nl.v.gz, wires: gds/radlink_v531.def.gz }
+      matrix: { chip: "${{ fromJSON(inputs.chips || '[\"v54\"]') }}" }
+    env: { SETTINGS: "${{ inputs.settings || '{}' }}", LAST: "${{ inputs.last || 'null' }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
@@ -34,20 +35,28 @@ jobs:
           ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/librelane/librelane/pdk_hashes.yaml)"
           which openroad yosys klayout magic netgen verilator yices-smt2
       - name: Verilog to GDS
-        run: ~/venv/bin/python ${{ matrix.script }} out > layout.log 2>&1 || (tail -150 layout.log; exit 1)
+        run: |
+          case ${{ matrix.chip }} in
+            wdt)  set -- watchdog/pnr/run_wdt.py out;             P=watchdog/results/wdt_top.nl.v.gz; W=watchdog/results/wdt_top.def.gz ;;
+            v53)  set -- pnr/run_v53.py out;                      P=pnr/resultados/v5.3.nl.v.gz;      W=gds/radlink_v53.def.gz ;;
+            v531) set -- pnr/run_v531.py out;                     P=pnr/resultados/v5.3.1.nl.v.gz;    W=gds/radlink_v531.def.gz ;;
+            v54)  set -- pnr/run_v54.py out "$SETTINGS" "$LAST";  P=pnr/resultados/v5.4.nl.v.gz;      W=gds/radlink_v54.def.gz ;;
+          esac
+          printf 'PUBLISHED=%s\nWIRES=%s\n' "$P" "$W" >> "$GITHUB_ENV"
+          ~/venv/bin/python "$@" > layout.log 2>&1 || (tail -150 layout.log; exit 1)
       - name: Metrics
         run: |
           python3 - <<'PY'
           import json, glob
           m = json.load(open(glob.glob("out/runs/*/final/metrics.json")[0]))
-          for k in ("timing__setup__ws__corner:max_ss_100C_1v60", "timing__setup__ws__corner:nom_tt_025C_1v80", "timing__hold__ws", "design__die__area",
+          for k in ("timing__setup__ws__corner:max_ss_100C_1v60", "timing__setup__ws__corner:max_ss_n40C_1v60", "timing__setup__ws__corner:nom_tt_025C_1v80", "timing__hold__ws", "design__die__area",
                     "route__wirelength", "route__antenna_violation__count", "design__max_slew_violation__count", "design__max_cap_violation__count",
                     "magic__drc_error__count", "klayout__drc_error__count", "design__lvs_error__count"): print(f"{m.get(k)!s:>14}  {k}")
           PY
       - name: Is it the published layout?
         run: |
-          zcat ${{ matrix.published }} | cmp - out/runs/*/final/nl/*.nl.v && echo "the same gates, one by one" || echo "::warning::other gates than in the published layout"
-          zcat ${{ matrix.wires }} | cmp - out/runs/*/final/def/*.def && echo "in the same places and with the same wires, byte by byte" || echo "::warning::other places or other wires than in the published layout"
+          zcat "$PUBLISHED" | cmp - out/runs/*/final/nl/*.nl.v && echo "the same gates, one by one" || echo "::warning::other gates than in the published layout"
+          zcat "$WIRES" | cmp - out/runs/*/final/def/*.def && echo "in the same places and with the same wires, byte by byte" || echo "::warning::other places or other wires than in the published layout"
       - name: Pack the results
         if: always()
         run: |

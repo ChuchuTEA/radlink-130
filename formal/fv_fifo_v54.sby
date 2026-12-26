@@ -1,0 +1,24 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal ecc_secded_14_9_v5.v fifo_ctrl_v54.v fv_fifo_v54.v
+# -norom: without it Yosys turns the ECC table into a ROM whose content is free in the induction
+hierarchy -check -top fv_fifo_v54
+proc -norom
+prep -top fv_fifo_v54
+
+[files]
+../rtl/ecc_secded_14_9_v5.v
+../rtl/fifo_ctrl_v54.v
+fv_fifo_v54.v

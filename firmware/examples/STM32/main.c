@@ -13,8 +13,8 @@
 #include "stm32h7xx_hal.h"
 
 #define CLOCK_OF_THE_CHIP 50000000u /* the oscillator at its clk pin */
-#define SPI_CLOCK         4000000u  /* 64 MHz / 16 */
-#define RATE              1000000u  /* bits of data per second, at most half of the SPI */
+#define SPI_CLOCK         2000000u  /* 64 MHz / 32: at most a fourteenth of the clock of the chip */
+#define RATE              500000u   /* bits of data per second, at most half of the SPI */
 
 static SPI_HandleTypeDef spi;
 static radlink_t         radio;
@@ -96,7 +96,7 @@ static void board_init(void)
     spi.Init.CLKPolarity = SPI_POLARITY_LOW; /* mode 0 */
     spi.Init.CLKPhase = SPI_PHASE_1EDGE;
     spi.Init.NSS = SPI_NSS_SOFT;
-    spi.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_16;
+    spi.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_32;
     spi.Init.FirstBit = SPI_FIRSTBIT_MSB;
     spi.Init.TIMode = SPI_TIMODE_DISABLE;
     spi.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
@@ -134,11 +134,11 @@ int main(void)
             ready = e == RADLINK_OK;
             loading = false;
         } else if (loading) {
-            e = radlink_poll(&radio); /* less than 100 microseconds */
+            e = radlink_poll(&radio); /* less than 200 microseconds */
             loading = e == RADLINK_BUSY;
             if (e == RADLINK_OK)
                 HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_0);
-            if (loading && now - since > 10u) /* the driver has no clock. This frame should take less than one millisecond */
+            if (loading && now - since > 10u) /* the driver has no clock. This frame should take less than two milliseconds */
                 e = RADLINK_E_TIMEOUT;
         } else if ((int32_t)(now - next_frame) >= 0) { /* ten frames per second */
             next_frame = now + 100u;
@@ -159,6 +159,6 @@ int main(void)
             if (e == RADLINK_E_RESET || e == RADLINK_E_NO_CHIP || e == RADLINK_E_TIMEOUT)
                 ready = false;
         }
-        /* The rest of the program goes here, but while a frame goes in it cannot take more than 32 microseconds: what four bytes take to go out at this rate */
+        /* The rest of the program goes here, but while a frame goes in it cannot take more than 64 microseconds: what four bytes take to go out at this rate */
     }
 }

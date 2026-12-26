@@ -61,6 +61,12 @@ SUITE_GROUPS = {
         "fv_start_v53.sby",
         "fv_async_v52.sby",
     ],
+    "v54": [
+        "fv_parts_v54.sby",
+        "fv_cura_v54.sby",
+        "fv_fifo_v54.sby",
+        "fv_start_v54.sby",
+    ],
 }
 
 DONE_RE = re.compile(r"\[([^\]]+)\]\s+DONE\s+\((\w+),\s*rc=(\d+)\)")
@@ -150,7 +156,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="RadLink-130 Formal Verification Runner (v1 - v5+)")
     parser.add_argument(
         "--only",
-        choices=["all", "v1", "v2", "v3", "v4", "v5", "v51", "v52", "v53"],
+        choices=["all", "v1", "v2", "v3", "v4", "v5", "v51", "v52", "v53", "v54"],
         default="all",
         help="Filtrar suites a ejecutar",
     )

@@ -1,4 +1,4 @@
-name: v5.3
+name: v5.4
 on: [push, pull_request]
 jobs:
   chip:
@@ -8,12 +8,19 @@ jobs:
       - uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}       # sin esto, GitHub a veces corta la descarga por cupo
-      - name: Simulacion, golpes en cada flip-flop, fallas en cada reloj, comparacion con la v5.2 y receptor
-        run: python3 sim/run_v53.py
-      - name: Las 20 partes, demostradas sobre compuertas
-        run: python3 sim/run_v53.py --gates
-      - name: Verificacion formal de la v5.3, y la v5.2 como control
-        run: python3 gen/run_formal.py --only v53
+      - name: Simulacion, golpes en cada flip-flop, fallas en cada reloj, comparacion con la v5.3 y receptor
+        run: python3 sim/run_v54.py
+  demostraciones:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Las 20 partes sobre compuertas, y los registros que tienen dos ciclos para decidirse
+        run: python3 sim/run_v54.py --gates
+      - name: Verificacion formal de la v5.4
+        run: python3 gen/run_formal.py --only v54
       - name: Las 20 partes y las 6 del watchdog en los circuitos ruteados
         run: python3 gen/routed.py radlink --brief && python3 gen/routed.py watchdog --brief
       - name: Lo mismo, con pines que cada parte lee a su manera
@@ -29,7 +36,7 @@ jobs:
       - uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Verificacion formal de los bloques que la v5.3 toma de la v5.2
+      - name: Verificacion formal de los bloques que la v5.4 toma de la v5.2
         run: python3 gen/run_formal.py --only v52
       - name: Watchdog, con sus errores a proposito
         run: python3 watchdog/run_wdt.py --mutants
@@ -55,5 +62,5 @@ jobs:
       - uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Los 26 errores de la v5.3, uno por vez, y quien detecta cada uno
-        run: python3 sim/run_v53.py --mutants
+      - name: Los 36 errores de la v5.4, uno por vez, y quien detecta cada uno
+        run: python3 sim/run_v54.py --mutants

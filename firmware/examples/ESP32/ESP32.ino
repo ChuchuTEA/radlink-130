@@ -16,8 +16,8 @@ const int SCK_PIN = 12, MISO_PIN = 13, MOSI_PIN = 11, CS_PIN = 10, TX_EN_PIN = 9
 #endif
 
 const uint32_t CLOCK_OF_THE_CHIP = 50000000; /* the oscillator at its clk pin */
-const uint32_t SPI_CLOCK = 4000000;          /* at most a twelfth of it */
-const uint32_t RATE = 1000000;               /* bits of data per second, at most half of the SPI */
+const uint32_t SPI_CLOCK = 3500000;          /* at most a fourteenth of it */
+const uint32_t RATE = 500000;                /* bits of data per second, at most half of the SPI */
 
 static radlink_t radio;
 
