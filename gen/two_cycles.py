@@ -111,7 +111,7 @@ def main():
         outs = [o for o in nl.pins.values() if nl.ports[o[0]]["direction"] == "output"]
         print(f"{a.top}: {len(nl.cells)} cells ({time.time() - t0:.0f} s)", flush=True)
         sampler = lambda n: nl.lane(n) in ("smp_a", "smp_b", "smp_c")
-        state = lambda i: {nl.lane(n): n for n, _ in nl.registers(rf"^\\?st_[abc]\[{i}\]\s*$")}      # {lane: register that holds bit i of its state}
+        state = lambda i: {nl.lane(n): n for n, _ in nl.registers(rf"\bst_[abc]\[{i}\]\s*$")}      # {lane: register that holds bit i of its state}
         history, alarm = HISTORY[a.top[-7:-4]], {n for i in ALARM[a.top[-7:-4]] for n in state(i).values()}
         for part in [a.only] if a.only else ["pins", *(p for p in nl.parts if p.startswith(("col", "smp")))]:
             cells = {n for n in nl.cells if nl.lane(n) == part}

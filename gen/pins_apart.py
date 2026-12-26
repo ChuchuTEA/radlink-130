@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The proof of tools/lanecheck.py on the final gates, without one of its assumptions: that the input pins look the same to everybody.
 
-    python gen/pins_apart.py radlink          the 20 parts of v5.3.1, about two minutes
+    python gen/pins_apart.py radlink          the 20 parts of v5.4, about two minutes
     python gen/pins_apart.py watchdog         its six parts
     python gen/pins_apart.py v5.2             the three lanes of v5.2, which read the pins on their own: it has to fail
 
@@ -10,7 +10,8 @@ with any value in every cycle, so the samplers never have to agree. That is easy
 samples, and lanecheck does the rest. When a sampler is lost, the vote of two good samples that differ is in the hands of the lost one, which may even
 tell a different thing to each lane. The chip then reads the old value or the new one, and both are right. So the claim is that some healthy chip does the
 same: one whose third sampler read, in each cycle, what the majority of the lanes stored. The registers that store it need not agree, only their vote.
-What is still assumed is that a good register that samples a moving signal settles before the next edge.
+The ones that only raise the count of hits are left out from the start: a lost sampler is there to be counted.
+What is still assumed is that a good register that samples a moving signal settles in time: gen/two_cycles.py says how much time that is.
 """
 import argparse
 import gzip
@@ -26,8 +27,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import lanecheck as lc  # noqa: E402
 
 CHIPS = {
-    "radlink": dict(netlist="pnr/resultados/v5.3.1.nl.v.gz", top="radlink_soc_v53_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"],
-                    assume=r"u_local_vote\.gen_bit\[(79|164|165)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"),
+    "radlink": dict(netlist="pnr/resultados/v5.4.nl.v.gz", top="radlink_soc_v54_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"],
+                    assume=r"u_local_vote\.gen_bit\[(80|166|167)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected", alarm=r"\bst_[abc]\[(15|243|244|248)\]\s*$"),
+    "v5.3.1": dict(netlist="pnr/resultados/v5.3.1.nl.v.gz", top="radlink_soc_v53_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"],
+                   assume=r"u_local_vote\.gen_bit\[(79|164|165)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"),
     "watchdog": dict(netlist="watchdog/results/wdt_top.nl.v.gz", top="wdt_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b"], assume=None, must="sys_rst_n,pwr_cut,warn"),
     "v5.2": dict(netlist="pnr/resultados/v5.2_librelane.nl.v.gz", top="radlink_soc_v52_top", reset="rst_n=0", parts=[],
                  assume=r"u_local_vote\.gen_bit\[(79|164|165)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2"),
@@ -84,7 +87,7 @@ def voted(nl):
     return {n: tuple(v[l] for l in sorted(v)) for v in nl.twins().values() for n in v.values() if len(v) == 3}
 
 
-def lose_a_reader(nl, S, part, fixed, reset, solver, choose=True):
+def lose_a_reader(nl, S, part, fixed, reset, solver, choose=True, alarm=()):
     """The induction of lanecheck.lose, for a part that reads the pins. A register of the lanes may now hold the healthy value in each copy, or only in the
     vote of the three. The healthy chip chooses what its third sampler reads. Returns what lanecheck.check does, with the names of its answers."""
     cells = {n for n in nl.cells if nl.lane(n) == part}
@@ -92,7 +95,7 @@ def lose_a_reader(nl, S, part, fixed, reset, solver, choose=True):
     copies, mine = voted(nl), [n for n in nl.ff if n in cells]
     tail = lambda n: next(n[m.end():] for t in nl.part_tags if (m := t.search(n)))
     twin = {n: next(m for m in nl.ff if m not in cells and nl.lane(m) and nl.lane(m) not in nl.lanes and tail(m) == tail(n)) for n in mine}
-    keep, vote, rounds = {n for n in nl.ff if n not in cells}, set(), 0
+    keep, vote, rounds = {n for n in nl.ff if n not in cells and n not in alarm}, set(), 0
     maj = lambda g, a, b, c: g.lor(g.lor(g.land(a, b), g.land(a, c)), g.land(b, c))
 
     def follow(g, e, st, st2, inputs, tick, stored):
@@ -206,7 +209,7 @@ def main():
         for part in [a.only] if a.only else nl.parts:
             t1 = time.time()
             if part in readers and part not in nl.lanes:
-                r = lose_a_reader(nl, S, part, fixed, c["reset"], solver, not a.same_third)
+                r = lose_a_reader(nl, S, part, fixed, c["reset"], solver, not a.same_third, {n for n, _ in nl.registers(c["alarm"])} if "alarm" in c else ())
                 good, power = set(must) <= set(r["never_change"]), r["from_power_on"]
                 more = f"; {len(r['only_in_the_vote'])} registers of each lane are right only in the vote of the three, {r['free']} more are free"
                 more += "" if set(must) <= set(r["while_they_settle"]) else "; a pin may blink while a register settles"

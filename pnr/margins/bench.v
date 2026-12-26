@@ -1,5 +1,8 @@
 // Two uses of the chip, to know how much power it takes: waiting for something to send, and sending one frame after another without a gap.
 `timescale 1ns/1ps
+`ifndef START                    // the command that begins a frame: 8'h81 in v5.4
+`define START 8'h01
+`endif
 module bench;
     reg clk = 0, rst_n = 0, tx_en = 0, spi_cs_n = 1, spi_sck = 0, spi_mosi = 0;
     integer i, k, seed = 7, pairs = 0, gap = 0, since = 0;
@@ -25,7 +28,7 @@ module bench;
     task close; begin repeat (6) @(posedge clk); #1 spi_cs_n = 1; repeat (12) @(posedge clk); #1; end endtask
     task frame(input integer n);
         begin
-            open; send(8'h01); for (i = 0; i < n; i = i + 1) send($random(seed)); close;
+            open; send(`START); for (i = 0; i < n; i = i + 1) send($random(seed)); close;
             open; send(8'h0A); close;                   // CRC and end of the frame
         end
     endtask

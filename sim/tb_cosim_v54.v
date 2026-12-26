@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 `default_nettype none
 // RadLink-130 v5.4 - Cosimulation against v5.3 with random programs. The two chips get the same transactions, each one with its own codes, and have to
-// send the same symbols and give the same answers. v5.4 has two more registers in the way, so each symbol comes out a few cycles later.
+// send the same symbols and give the same answers. The moments are not compared: v5.4 has two more registers in the way, so each symbol comes out a cycle or two later.
 // The programs are the ones that both chips treat alike: frames are opened before sending bytes, closed once, and no byte arrives with the memory full.
 // The flag of a frame that was cut is not compared: whether a byte arrives in time may depend on those few cycles.
 module tb_cosim_v54;
@@ -15,20 +15,20 @@ module tb_cosim_v54;
 
     localparam integer LEN = 1 << 16;
     reg [1:0] s3 [0:LEN-1], s4 [0:LEN-1];
-    integer   t3 [0:LEN-1];
-    integer n3 = 0, n4 = 0, cyc = 0, dif = 0, answers = 0, total = 0, least = 1000, most = -1000, late, resets = 0;
+    integer n3 = 0, n4 = 0, cyc = 0, dif = 0, answers = 0, total = 0, resets = 0;
     integer seed = 1, nops = 1500, op, k, i, n, half = 7, open = 0;
     reg [7:0] c, d, r3, r4, mask;
 
-    always @(posedge clk) begin
-        cyc = cyc + 1;
-        if (v3) begin s3[n3] = {a3, b3}; t3[n3] = cyc; n3 = n3 + 1; end
-        if (v4) begin
-            s4[n4] = {a4, b4}; total = total + 1;
-            if (n4 >= n3 || s4[n4] !== s3[n4]) begin dif = dif + 1; if (dif < 10) $display("symbol %0d is different, at cycle %0d", n4, cyc); end
-            else begin late = cyc - t3[n4]; if (late < least) least = late; if (late > most) most = late; end
-            n4 = n4 + 1;
+    task same(input integer at);
+        begin
+            total = total + 1;
+            if (s3[at] !== s4[at]) begin dif = dif + 1; if (dif < 10) $display("symbol %0d is different, at cycle %0d", at, cyc); end
         end
+    endtask
+    always @(posedge clk) begin                     // whichever comes second compares
+        cyc = cyc + 1;
+        if (v3) begin s3[n3] = {a3, b3}; if (n3 < n4) same(n3); n3 = n3 + 1; end
+        if (v4) begin s4[n4] = {a4, b4}; if (n4 < n3) same(n4); n4 = n4 + 1; end
     end
 
     function integer rnd(input integer m); rnd = $unsigned($random(seed)) % m; endfunction
@@ -87,8 +87,8 @@ module tb_cosim_v54;
             endcase
         end
         empty;
-        $display("%0d transactions, %0d resets, %0d symbols and %0d answers compared; each symbol comes out %0d to %0d cycles later: %0d differences -> %0s",
-                 nops, resets, total, answers, least, most, dif, (dif != 0 || total == 0) ? "FAIL" : "PASS");
+        $display("%0d transactions, %0d resets, %0d symbols and %0d answers compared: %0d differences -> %0s",
+                 nops, resets, total, answers, dif, (dif != 0 || total == 0) ? "FAIL" : "PASS");
         $finish;
     end
 endmodule

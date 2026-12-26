@@ -264,7 +264,7 @@ foreach u {%s} { set_clock_uncertainty $u [get_clocks clk]
 def power(c):
     """No glitches are counted: the simulation has no delays."""
     v, r = HD / "verilog", {}
-    run(["iverilog", "-g2012", "-DFUNCTIONAL", "-DUNIT_DELAY=#0", f"-DTOP={c.top}", "-s", "bench", "-o", "bench.vvp", Path(__file__).with_name("bench.v"),
+    run(["iverilog", "-g2012", "-DFUNCTIONAL", "-DUNIT_DELAY=#0", f"-DTOP={c.top}", *(["-DSTART=8'h81"] if "v54" in c.top else []), "-s", "bench", "-o", "bench.vvp", Path(__file__).with_name("bench.v"),
          c.nl, v / "primitives.v", v / "sky130_fd_sc_hd.v"], c.work)
     for use, arg in (("wait", "+wait"), ("send", "+send")):
         pairs, gap = re.search(r"(\d+) pairs of symbols, the longest gap (\d+) cycles", run(["vvp", "bench.vvp", arg], c.work)).groups()
@@ -451,34 +451,64 @@ def tau(c, corner, cell):
     return sum((t - mt) ** 2 for t, _ in line) / sum((t - mt) * (d - md) for t, d in line)
 
 
-def flipflop(c, rate=5e6, window=1e-10):
-    """How long do the registers that may read a signal in motion have to decide, and how often is that too short? Two kinds of them matter (tools/lanecheck.py proves that
-    the others may stay undecided forever): the first flip-flops of the samplers, that read the pins, and the ones of the lanes that read a column of the memory, when that
-    column is lost. The time is the slack of the paths that start in each one.
-    rate: how many times per second a pin changes. The lost column changes in every cycle. window: a generous guess of the time in which a flip-flop is at risk."""
+def chains(c):
+    """Which registers may read a signal in motion, and which ones read them in turn. {case: {register: the ones that store it again, or None if in the next cycle it is already in use}}
+    In v5.3 there are two cases, and each register has one cycle to decide. In v5.4 there are three, and each one has two: gen/two_cycles.py proves it on the gates."""
     types = {n.strip().lstrip("\\"): t for t, n in re.findall(r"\n\s*(sky130_fd_sc_hd__\w+)\s+(\\\S+ |\w+)\s*\(", c.nl.read_text())}
-    quote = lambda n: re.sub(r"[][]", lambda m: "\\" + m[0], n)
     ffs = [n for n in types if "__df" in types[n]]
-    pins, columns, r = [n for n in ffs if "u_smp_" in n], {}, {}
+    samplers, columns = [n for n in ffs if "u_smp_" in n], defaultdict(list)
     for n in ffs:
         if "gen_col[" in n:
-            columns.setdefault(PART.search(n)[0], []).append(n)
-    ask = "\n".join("puts \"== %s [lmap p [get_fanout -flat -endpoints_only -from [get_pins {%s}]] {get_full_name $p}]\"" % (k, " ".join(quote(n) + "/Q" for n in v)) for k, v in columns.items())
-    readers = {k: sorted({p.rpartition("/")[0].replace("\\", "") for p in v.split() if "u_lane_" in p}) for k, v in re.findall(r"== (\S+) (.*)", c.sta(TT, c.spef("nom"), ask))}
+            columns[PART.search(n)[0]].append(n)
+    ask = "\n".join("puts \"== %s [lmap p [get_fanout -flat -endpoints_only -from [get_pins {%s}]] {get_full_name $p}]\"" % (k, " ".join(quote(n) + "/Q" for n in v))
+                    for k, v in [*columns.items(), *((n, [n]) for n in samplers)])
+    ends = {k.replace("\\", ""): sorted({p.rpartition("/")[0].replace("\\", "") for p in v.split() if "/" in p}) for k, v in re.findall(r"== (\S+) (.*)", c.sta(TT, c.spef("nom"), ask))}
+    readers = {k: [n for n in ends[k] if "u_lane_" in n] for k in columns}
     assert len(readers) == 14 and all(readers.values())
-    regs = sorted(set(pins).union(*readers.values()))
-    slack = {}
+    if "v54" not in c.top:
+        return types, {"pins": dict.fromkeys(samplers), **{k: dict.fromkeys(v) for k, v in readers.items()}}
+    sys.path[:0] = [str(ROOT / "gen"), str(ROOT / "tools")]
+    import lanecheck
+    from two_cycles import HISTORY
+    nl = lanecheck.Netlist([c.nl], [HD / f"lib/sky130_fd_sc_hd__{TT}.lib"], c.top, r"u_lane_([abc])\b", c.work, parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"])
+    state = lambda i: [n for n, _ in nl.registers(rf"\bst_[abc]\[{i}\]\s*$")]
+    pins = {n: ends[n] for n in samplers if all("u_smp_" in m for m in ends[n])}       # the ones that nobody but another register of a sampler reads
+    lost = {n: state(j) for i, j in zip(*HISTORY["v54"][:2]) for n in state(i)}
+    assert len(pins) == 18 and all(len(v) == 1 for v in pins.values()) and len(lost) == 15 and all(len(v) == 3 for v in lost.values()), (len(pins), len(lost))
+    return types, {"pins": pins, "a sampler lost": lost, **{k: dict.fromkeys(v, v) for k, v in readers.items()}}
+
+
+quote = lambda n: re.sub(r"[][]", lambda m: "\\" + m[0], n)
+
+
+def flipflop(c, rate=5e6, window=1e-10):
+    """How long do the registers that may read a signal in motion have to decide, and how often is that too short? tools/lanecheck.py proves that the others may stay undecided forever.
+    There are the first flip-flops of the samplers, that read the pins; the ones of the lanes that read a column of the memory, when that column is lost; and, in v5.4, the ones that read
+    the samplers, when one of them is lost and a pin changes right at the edge. The time is the slack of the paths that start in each one, and with two cycles, also the slack to the
+    register that stores it again.
+    rate: how many times per second a pin changes. The lost column changes in every cycle. window: a generous guess of the time in which a flip-flop is at risk."""
+    types, cases = chains(c)
+    cycles = 1 if None in cases["pins"].values() else 2
+    first = sorted(set().union(*cases.values()))
+    after = sorted({m for v in cases.values() for w in v.values() for m in w or ()})
+    slack, r = {}, {}
     for corner, wires in ((SS, "max"), (COLD, "max"), (COOL, "max"), (TT, "nom")):
-        k = {t: tau(c, corner, t) for t in sorted({types[n] for n in regs})}
-        o = c.sta(corner, c.spef(wires), "\n".join('puts "== %d [get_property [lindex [find_timing_paths -from [get_cells {%s}] -path_delay max] 0] slack]"' % x for x in enumerate(map(quote, regs))))
-        left = {regs[int(i)]: float(x) * 1e-9 for i, x in re.findall(r"== (\d+) (\S+)", o)}
+        k = {t: tau(c, corner, t) for t in sorted({types[n] for n in first + after})}
+        path = lambda i, a, b="": 'puts "== %s [get_property [lindex [find_timing_paths -from [get_cells {%s}]%s -path_delay max] 0] slack]"' % (i, quote(a), b)
+        o = c.sta(corner, c.spef(wires), "\n".join([path(f"a{i}", n) for i, n in enumerate(first)] + [path(f"b{i}", n) for i, n in enumerate(after)]
+                                                    + [path(f"c{i}", n, " -to [get_pins {%s}]" % " ".join(quote(m) + "/D" for m in v[n])) for v in cases.values() for i, n in enumerate(first) if v.get(n)]))
+        got = {i: float(x) * 1e-9 for i, x in re.findall(r"== (\w+) (\S+)", o)}
+        used = {n: got[f"a{i}"] for i, n in enumerate(first)} | {n: got[f"b{i}"] for i, n in enumerate(after)}       # until somebody uses it
+        left = {name: {n: used[n] if v is None else got[f"c{first.index(n)}"] + min(used[m] for m in v) for n, v in case.items()} for name, case in cases.items()}
         slack[corner] = left
-        risk = lambda names: sum(window / 20e-9 * math.exp(-left[n] / k[types[n]]) for n in names)       # that one change, at any moment of the cycle, is not decided in time
-        worst = max(readers.values(), key=risk)
-        r[corner] = {"tau_ps": {t: 1e12 * x for t, x in k.items()},
-                     "pins": {"registers": len(pins), "time_to_decide_ns": 1e9 * min(left[n] for n in pins), "log10_of_the_seconds_between_failures": -math.log10(risk(pins) * rate)},
-                     "a column lost": {"registers": len(worst), "time_to_decide_ns": 1e9 * min(left[n] for v in readers.values() for n in v),
-                                       "log10_of_the_chance_in_one_change": math.log10(risk(worst)), "log10_of_the_seconds_between_failures": -math.log10(risk(worst) * 50e6)}}
+        risk = lambda case: sum(window / 20e-9 * math.exp(-t / max(k[types[m]] for m in [n, *(cases[case][n] or ())])) for n, t in left[case].items())   # one change, at any moment of the cycle
+        worst = max((x for x in left if x.startswith("gen_col")), key=risk)
+        r[corner] = {"tau_ps": {t: 1e12 * x for t, x in k.items()}}
+        for name, case, often in (("pins", "pins", rate), ("a sampler lost", "a sampler lost", rate), ("a column lost", worst, 50e6)):
+            if case in left:
+                r[corner][name] = {"registers": len(left[case]), "cycles": cycles,
+                                   "time_to_decide_ns": 1e9 * min(t for x in ([x for x in left if x.startswith("gen_col")] if name == "a column lost" else [case]) for t in left[x].values()),
+                                   "log10_of_the_chance_in_one_change": log10(risk(case)), "log10_of_the_seconds_between_failures": -log10(risk(case) * often)}
     # Where does it get slow? Only with slow transistors, in the cold and with little voltage
     r["tau_ps"] = {f"{k} {t} C {v} V": 1e12 * tau(c, (k, t, v), "sky130_fd_sc_hd__dfxtp_2") for k, t, v in (("ss", -40, 1.71), ("ss", -40, 1.8), ("ss", 25, 1.6), ("tt", -40, 1.71))}
     # A slower clock gives more time. How fast can it go with a part already lost, slow transistors and the lowest supply of the datasheet, 1.71 V, if one failure in 10 years is
@@ -486,16 +516,21 @@ def flipflop(c, rate=5e6, window=1e-10):
     r["fastest_clock_MHz_at_1.71_V_with_a_part_lost"] = {}
     for t in (-40, -20, 0, 25, 60, 100):
         k = tau(c, ("ss", t, 1.71), "sky130_fd_sc_hd__dfxtp_2")
-        at = lambda n: slack[COLD][n] + (slack[SS][n] - slack[COLD][n]) * (t + 40) / 140
+        at = lambda case, n: slack[COLD][case][n] + (slack[SS][case][n] - slack[COLD][case][n]) * (t + 40) / 140
 
-        def years(names, per_second, mhz):
+        def years(case, per_second, mhz):
             cycle = 1e-6 / mhz
-            failures = per_second * sum(window / cycle * math.exp(-(at(n) + cycle - 20e-9) / k) for n in names)
+            failures = per_second * sum(window / cycle * math.exp(-(at(case, n) + cycles * (cycle - 20e-9)) / k) for n in slack[COLD][case])
             return 1 / failures / 3.156e7 if failures else math.inf
-        fastest = lambda names, per_second: max([m for m in range(1, 51) if years(names, per_second or m * 1e6, m) >= 10], default=0)
-        r["fastest_clock_MHz_at_1.71_V_with_a_part_lost"][f"{t} C"] = {"tau_ps": 1e12 * k, "a pin that moves": fastest(pins, rate), "a column that moves in every cycle": min(fastest(v, 0) for v in readers.values()),
-                                                                       "years_between_failures_at_25_MHz": min(years(pins, rate, 25), *(years(v, 25e6, 25) for v in readers.values()))}
+        fastest = lambda case, per_second: max([m for m in range(1, 51) if years(case, per_second or m * 1e6, m) >= 10], default=0)
+        columns, others = [x for x in slack[COLD] if x.startswith("gen_col")], [x for x in slack[COLD] if not x.startswith("gen_col")]
+        r["fastest_clock_MHz_at_1.71_V_with_a_part_lost"][f"{t} C"] = {
+            "tau_ps": 1e12 * k, "a pin that moves": min(fastest(x, rate) for x in others), "a column that moves in every cycle": min(fastest(x, 0) for x in columns),
+            **{f"years_between_failures_at_{m}_MHz": min(*(years(x, rate, m) for x in others), *(years(x, m * 1e6, m) for x in columns)) for m in (25, 50)}}
     return r
+
+
+log10 = lambda x: math.log10(x) if x > 0 else -math.inf
 
 
 def wires(c):
