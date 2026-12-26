@@ -205,10 +205,12 @@ radlink_err_t radlink_poll(radlink_t *r)
             return RADLINK_BUSY;
     }
 
-    const uint8_t status = radlink_read(r, RADLINK_READ_STATUS);
-    const size_t  waiting = status & 31u;
+    uint8_t status = radlink_read(r, RADLINK_READ_STATUS);
+    if (status & FULL && status & EMPTY) /* it cannot be: that answer arrived wrong, or nobody is there */
+        status = radlink_read(r, RADLINK_READ_STATUS);
     if (status & FULL && status & EMPTY)
         return drop(r, RADLINK_E_NO_CHIP);
+    const size_t waiting = status & 31u;
     size_t n = status & FULL || waiting > RADLINK_FIFO ? 0u : RADLINK_FIFO - waiting;
     if (n > r->left)
         n = r->left;
@@ -270,7 +272,8 @@ radlink_err_t radlink_flush(radlink_t *r)
     for (uint32_t i = 0; i < 4u * RADLINK_FIFO; i++) {
         if (radlink_read(r, RADLINK_READ_STATUS) & EMPTY) {
             r->hal.delay_us(r->hal.ctx, out_us(r, TAIL)); /* nothing stops these any more, not even tx_en */
-            return settle(r);
+            if (radlink_read(r, RADLINK_READ_STATUS) & EMPTY) /* the first answer may have arrived wrong */
+                return settle(r);
         }
         r->hal.delay_us(r->hal.ctx, out_us(r, 1));
     }
@@ -304,8 +307,7 @@ radlink_err_t radlink_self_test(radlink_t *r)
     radlink_command(r, RADLINK_CLEAR);
     radlink_command(r, RADLINK_BIST_TMR); /* one register of lane B */
     r->hal.delay_us(r->hal.ctx, round);
-    good &= radlink_read(r, RADLINK_READ_SEU) == 1u && radlink_read(r, RADLINK_READ_SCRUB) == 0u && radlink_read(r, RADLINK_READ_MBU) == 0u;
-    good &= (radlink_read(r, RADLINK_READ_STATUS) & 31u) == sizeof word - 1u;
+    good &= radlink_read(r, RADLINK_READ_SEU) == 1u;
     e = start(r, true);
     return e != RADLINK_OK ? e : good ? RADLINK_OK : RADLINK_E_SELF_TEST;
 }

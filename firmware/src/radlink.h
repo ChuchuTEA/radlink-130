@@ -52,7 +52,7 @@ typedef enum {
     RADLINK_E_RATE,     /* faster than half of the SPI, or slower than the clock of the chip divided by 256 */
     RADLINK_E_NO_CHIP,  /* nobody answers, or it is not a v5.4. Without its clock the chip does not answer either */
     RADLINK_E_RESET,    /* the chip was reset by somebody and lost its settings, and the frames that were inside: radlink_init again */
-    RADLINK_E_SPI,      /* the chip did not receive what was sent. The receiver drops that frame: send it again */
+    RADLINK_E_SPI,      /* the chip did not hear the same that was said. Send that frame again: the receiver dropped it. In a few cases it did arrive, and then it arrives twice */
     RADLINK_E_CUT,      /* the chip ran out of data in the middle of a frame, and the receiver drops it. The host is slow for this rate */
     RADLINK_E_LOST,     /* bytes that did not fit in the chip, or a frame on top of another one. The receiver drops that frame */
     RADLINK_E_DAMAGED,  /* a frame went out wrong, and the chip saw it: two wrong bits in a word of its memory, or a pulse at its output */
@@ -108,7 +108,7 @@ uint32_t radlink_rate(const radlink_t *r);
 radlink_err_t radlink_send(radlink_t *r, const uint8_t *data, size_t len);
 
 /* The same without waiting. After radlink_begin, call radlink_poll until it does not say RADLINK_BUSY. Each call makes ten transactions at most, one of
- * them of 17 bytes, and eight more if something went wrong. The data has to stay in its place until the end. These functions do not know what time it is: if
+ * them of 17 bytes, and some ten more if something went wrong. The data has to stay in its place until the end. These functions do not know what time it is: if
  * radlink_poll says RADLINK_BUSY for longer than 64 bytes take to go out, the chip does not transmit, and radlink_init starts again.
  *
  * How long may the program take, so that the chip does not run out of data in the middle of a frame? Between two transactions, less than half a byte takes to

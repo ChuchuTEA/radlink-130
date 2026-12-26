@@ -475,11 +475,11 @@ module tb_radlink_soc_v54;
         spi_open; spi_byte(CONT, rx_tmp); for (i = 1; i < 9; i = i + 1) spi_byte(fr[i], rx_tmp); spi_close; repeat (140) @(posedge clk); spi_read(SEUS, v); spi_read(SCRUBS, w);
         spi_cmd(CLOSE); tx_en = 1; drain; check(v == 0 && w == 0 && bad == 0 && sym == exp_n, "BIST ECC with a single byte: nothing, now or later");
 
-        // A wrong word is counted as soon as it is next to go out, not when it goes: here that takes the 32 bits of the sync word, 8192 cycles
+        // A wrong word is counted as soon as it is next to go out, not when it goes. Here it is the third one, which waits for the 32 bits of the sync word: 8192 cycles
         n = 0;
         for (j = 1; j < 3; j = j + 1) begin
-            reset_all; spi_write(SET_DIV, 8'd255); text9; spi_frame(2); tx_en = 1; repeat (2) @(posedge clk); #1;
-            for (i = 0; i < j; i = i + 1) if (i) dut.u_mem.gen_col[3].u_col.mem[1] = ~dut.u_mem.gen_col[3].u_col.mem[1]; else dut.u_mem.gen_col[8].u_col.mem[1] = ~dut.u_mem.gen_col[8].u_col.mem[1];
+            reset_all; spi_write(SET_DIV, 8'd255); text9; spi_frame(3); tx_en = 1; repeat (2) @(posedge clk); #1;
+            for (i = 0; i < j; i = i + 1) if (i) dut.u_mem.gen_col[3].u_col.mem[2] = ~dut.u_mem.gen_col[3].u_col.mem[2]; else dut.u_mem.gen_col[8].u_col.mem[2] = ~dut.u_mem.gen_col[8].u_col.mem[2];
             repeat (20) @(posedge clk); spi_read(j == 1 ? SEUS : MBUS, v); spi_read(SCRUBS, w);
             if (v != 1 || w != 0 || sym > 8) n = n + 1;
         end

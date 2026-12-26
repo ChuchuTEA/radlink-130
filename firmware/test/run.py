@@ -489,6 +489,10 @@ def one_wrong_bit(desk, seed, what):
             if place:
                 b.at[place[0]], b.at[place[0] + 1] = (lambda: b.order(what, place[1])), (lambda: b.order(what, -1))
             e += [b.send(frames[1]), b.flush()]
+            if e[-1] == OK:                                         # then nothing else goes out, although the answer that said so was the wrong one
+                before = b.order("n")
+                b.wait(3 * b.byte())
+                good &= b.order("n") == before
             if not place:
                 places += [(t, k) for t in range(first, len(b.orders)) for k in range(8 * b.sizes[t])]
             b.order(what, -1)
@@ -504,7 +508,7 @@ def one_wrong_bit(desk, seed, what):
                     got += [f for f in tramas([(int(x) >> 1, int(x) & 1) for x in piece], fijo=n)[0] if f] if piece else []
             told, whole = any(e), all(got.count(f) == frames.count(f) for f in frames)
             good &= set(got) <= set(frames) and frames[0] in got and frames[2] in got and (told or whole)
-            good &= e.count(E_SPI) < 2 and not (what == "g" and E_RESET in e)   # it is told once, and nobody reset the chip
+            good &= e.count(E_SPI) < 2 and not (what == "g" and {E_RESET, E_NO_CHIP} & set(e))     # it is told once, and the chip is there and nobody reset it
             if place:
                 count["no harm" if whole and not told else "a false alarm" if whole else "lost, and the driver says it" if told else "lost, and nobody knows"] += 1
                 order = b.orders[place[0]]
@@ -613,19 +617,22 @@ def silent(desk):
 
 
 def to_the_end(desk):
-    """radlink_flush, called at sixteen moments, at the slowest rate."""
+    """radlink_flush, called at sixteen moments, at the slowest rate. And again, with its first answer wrong: the one that says if the memory is empty."""
     good = True
-    for k in range(16):
+    for k in range(32):
         b = Board(*desk, gap=(60, 60))
         frame = data(b.rnd, 3 + k % 4)
         good &= b.init(195_313) == b.send(frame) == OK
-        b.wait(k / 8 * b.byte())
+        b.wait(k % 16 / 8 * b.byte())
+        if k > 15:
+            n = len(b.orders)
+            b.at[n], b.at[n + 1] = (lambda: b.order("g", 9)), (lambda: b.order("g", -1))
         good &= b.flush() == OK
         asked = max(began for order, (began, _) in zip(b.orders, b.when) if order == READ_FRAMES)
         b.wait(30 * b.byte())
         out = [x for x in b.chip.close() if x >= 0]
         good &= out[-1] >> 2 < asked and tramas([(x >> 1 & 1, x & 1) for x in out])[0] == [frame]
-    return good, "radlink_flush asks how the frames went after the last symbol is out, and not before"
+    return good, "radlink_flush asks how the frames went after the last symbol is out, and not before. Not even if the answer that says that all is out arrives wrong"
 
 
 def bad_start(desk):
@@ -698,7 +705,7 @@ def against_the_verilog(desk, seed, runs):
 
 MUTANTS = [
     ("it fills half of the room that there is", ": RADLINK_FIFO - waiting;", ": (RADLINK_FIFO - waiting + 1u) / 2u;"),
-    ("radlink_flush does not wait for the last bytes", "#define TAIL     3u", "#define TAIL     1u"),
+    ("radlink_flush does not wait for the last bytes", "#define TAIL     3u", "#define TAIL     0u"),
     ("the counters are not looked at in time", "#define LOOK     8u", "#define LOOK     60u"),
     ("a new frame does not wait for the CRC of the last one", "if (radlink_read(r, RADLINK_READ_FLAGS) & CRC_WAITS)", "if (0)"),
     ("a frame starts without asking who is there", "        if (e != RADLINK_OK)\n            return drop(r, e);\n        if (r->unseen", "        (void)e;\n        if (r->unseen"),
@@ -737,7 +744,9 @@ MUTANTS = [
     ("a board without its functions is accepted", "|| !hal->transfer || !hal->delay_us ||", "||"),
     ("the self-test does not ask for the reset nor tx_en", "|| !r->hal.reset || !r->hal.tx_enable || r->state", "|| r->state"),
     ("more bytes waiting than there is room for", "waiting > RADLINK_FIFO ? 0u", "0 ? 0u"),
-    ("a memory that is full and empty is taken for good", "if (status & FULL && status & EMPTY)", "if (0)"),
+    ("a memory that is full and empty is taken for good", "    if (status & FULL && status & EMPTY)\n        return drop", "    if (0)\n        return drop"),
+    ("it is not asked again", "        status = radlink_read(r, RADLINK_READ_STATUS);\n    if", "        (void)0;\n    if"),
+    ("radlink_flush believes the first answer", "            if (radlink_read(r, RADLINK_READ_STATUS) & EMPTY) /*", "            if (1) /*"),
     ("a frame may begin on top of another one", "|| !len || r->state != IDLE ||", "|| !len ||"),
     ("a frame may be empty", "!data || !len ||", "!data ||"),
     ("a frame that ended in an error stays open", "    r->state = IDLE;\n    r->owed = UNSURE;", "    r->owed = UNSURE;"),
@@ -758,7 +767,7 @@ def mutants(work, seed, pool):
                 f"for f, *how in run.against_the_verilog(desk, {seed}, 60)[:-1]:\n    if not f(*how)[0]:\n        sys.exit('noticed by ' + f.__name__)\n")
         try:                                                        # in another process: some of them never end, or write where they should not
             p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=900)
-            return p.returncode and (p.stderr.strip().split("\n")[-1:] or ["it crashed"])[0]
+            return p.returncode and (p.stderr.strip().split("\n")[-1] or "noticed: it crashed")
         except subprocess.TimeoutExpired:
             return "noticed: it never ends"
 
