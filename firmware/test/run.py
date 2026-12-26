@@ -505,7 +505,7 @@ def one_wrong_bit(desk, seed, what):
 def slow_host(desk, seed):
     """Programs that take too long between transactions. If the output stops in the middle of a frame, the driver has to say it, and only then."""
     rnd, count, good = random.Random(seed), Counter(), True
-    for i in range(60):
+    for i in range(100):
         rate = rnd.randrange(400_000, 1_750_000)
         gap = rnd.uniform(1, 3) * 8e9 / rate
         b = Board(*desk, gap=(gap / 2, gap), seed=rnd.randrange(1 << 30))
@@ -519,7 +519,7 @@ def slow_host(desk, seed):
         pauses = b.received()[1]
         good &= set(e) <= {OK, E_CUT} and (E_CUT in e) == (pauses > 0) == (h["damaged"] > 0)
         count["cut"] += E_CUT in e
-    return good and count["cut"] > 9 and count["soon"] > 4, f"60 programs too slow for their rate: in {count['cut']} the chip cut some frame, and the driver said it in all of those and in no other"
+    return good and count["cut"] > 9 and count["soon"] > 4, f"100 programs too slow for their rate: in {count['cut']} the chip cut some frame, and the driver said it in all of those and in no other"
 
 
 def damaged(desk, seed):
