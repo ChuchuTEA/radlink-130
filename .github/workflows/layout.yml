@@ -43,8 +43,12 @@ jobs:
             v54)  set -- pnr/run_v54.py out "$SETTINGS" "$LAST";  P=pnr/resultados/v5.4.nl.v.gz;      W=gds/radlink_v54.def.gz ;;
           esac
           printf 'PUBLISHED=%s\nWIRES=%s\n' "$P" "$W" >> "$GITHUB_ENV"
-          # A line every 20 seconds: if the machine dies, nothing else is left of the run
-          (while sleep 20; do echo "$(date +%T) $(free -m | awk '/^Mem/ {print $3 " MB in use, " $7 " free"}'), the largest: $(ps -eo rss,comm --sort=-rss | awk 'NR == 2 {print $2, int($1 / 1024) " MB"}');$(grep -a "Running '" layout.log | tail -1 | cut -d"'" -f2)"; done) &
+          # A line every 20 seconds, so that a run that dies says where. A step that takes all the memory is stopped before it takes the machine with it
+          (while sleep 20; do
+             read -r used free <<< "$(free -m | awk '/^Mem/ {print $3, $7}')"
+             echo "$(date +%T) $used MB in use, $free free; $(grep -a "Running '" layout.log | tail -1 | cut -d"'" -f2): $(tail -qn1 "$(ls -t out/runs/*/*/*.log | head -1)" | cut -c1-150)"
+             [ "$free" -gt 1500 ] || pkill -9 openroad
+           done) 2> /dev/null &
           ~/venv/bin/python "$@" > layout.log 2>&1 || (tail -150 layout.log; exit 1)
       - name: Metrics
         run: |
