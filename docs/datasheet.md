@@ -2,7 +2,7 @@
 
 **Transmisor de telemetría CCSDS con SPI, que sigue transmitiendo aunque se pierda cualquiera de sus partes**
 
-Hoja de datos preliminar, 24 de diciembre de 2026. **No hay chip fabricado.** El circuito está verificado y tiene su layout cerrado en SKY130. Los valores salen de simular y analizar ese layout; el encapsulado es una propuesta.
+Hoja de datos preliminar, 25 de diciembre de 2026. **No hay chip fabricado.** El circuito está verificado y tiene su layout cerrado en SKY130. Los valores salen de simular y analizar ese layout; el encapsulado es una propuesta.
 
 - Entran bytes por SPI y salen pares de símbolos para un modulador. El chip agrega la palabra de sincronismo, el CRC-16, el aleatorizador y el código convolucional (K = 7, tasa 1/2).
 - De 7,8 kbit/s a 2 Mbit/s con el [código base en C](../firmware/README.md), que trae ejemplos para ESP32 y STM32.
@@ -26,8 +26,8 @@ Hoja de datos preliminar, 24 de diciembre de 2026. **No hay chip fabricado.** El
 
 | Pin | Tipo | Función |
 |------------|-----|----------------------------------------------------------------|
-| `clk` | E | Reloj, hasta 50 MHz. Alimenta los 20 árboles a la vez: son 0,44 pF. La fuente tiene que ser fuerte, al menos como una celda `clkbuf_16`, y el flanco puede tardar hasta 0,5 ns |
-| `rst_n` | E | Reset, activo en bajo. Al menos 8 ciclos, y soltarlo con `spi_cs_n` en alto. Un pulso de una sola muestra se ignora |
+| `clk` | E | Reloj, hasta 50 MHz, o menos si hace frío (*Valores eléctricos*). Alimenta los 20 árboles a la vez: son 0,44 pF. La fuente tiene que ser fuerte, al menos como una celda `clkbuf_16`, y el flanco puede tardar hasta 0,5 ns |
+| `rst_n` | E | Reset sincrónico, activo en bajo: sin reloj no hace nada. Al menos 8 ciclos, y soltarlo con `spi_cs_n` en alto. Un pulso de una sola muestra se ignora |
 | `tx_en` | E | Habilita la salida. Al bajarlo salen todavía el byte en curso y el que espera. Conviene hacerlo con `tx_busy` en bajo: en medio de una trama, la corta |
 | `spi_cs_n` | E | Selección. Cada transacción empieza al bajarlo |
 | `spi_sck` | E | Reloj del SPI, modo 0 |
@@ -66,6 +66,12 @@ El layout de hoy es solo el bloque: no tiene los pads que lo unirían a las pata
 | Frecuencia de `clk` | 0 | | 50 MHz |
 | Flanco de `clk` en el pin del bloque | | | 0,5 ns |
 
+| Reloj máximo según la temperatura | −40 °C | −20 °C | 0 °C | 25 °C | 60 °C | 100 °C |
+|--------------------------------------------|-------:|-------:|-------:|-------:|-------:|-------:|
+| Para que siga igual aunque se pierda una parte | 17 MHz | 25 MHz | 32 MHz | 41 MHz | 49 MHz | 50 MHz |
+
+Con transistores lentos y 1,71 V, que es lo peor de lo que admite esta hoja. Con todas las partes sanas, los tiempos cierran a 50 MHz en todo el rango. Por qué, en *Qué aguanta y qué no*.
+
 | Consumo a 50 MHz | Mín. | Típ. | Máx. |
 |--------------------------------------------|-------:|-------:|-------:|
 | Transmitiendo | 4,1 mW | 5,1 mW | 6,4 mW |
@@ -82,7 +88,7 @@ El mínimo es con transistores lentos, 1,60 V y 100 °C; el típico, a 1,80 V y 
 
 En los pines del bloque, con 33 fF en cada salida; la entrada de un pad de SKY130 tiene 37. El máximo es con transistores lentos, 1,60 V y −40 °C, que a esa tensión es peor que el calor. Falta sumar el pad y el cable que lo une al bloque.
 
-**Alimentación.** En cada flanco de reloj el chip pide de golpe hasta 102 mA, contra 2,8 en promedio. Con tres patas de VDD, su tensión baja unos 68 mV durante menos de un nanosegundo. El análisis de tiempos cuenta con 1,60 V: con una fuente de 1,80 V ± 5 % quedan 110 mV para esa caída. Es una estimación, con valores típicos del encapsulado.
+**Alimentación.** En cada flanco de reloj el chip pide de golpe hasta 102 mA, contra 2,8 en promedio. Con tres patas de VDD, su tensión baja unos 68 mV durante menos de un nanosegundo. El análisis de tiempos cuenta con 1,60 V: con una fuente de 1,80 V ± 5 % quedan 110 mV para esa caída. Es una estimación, con valores típicos del encapsulado, y no cuenta el ruido que los pads meten en la masa cuando cambian.
 
 **Flanco de `clk`.** El cable que va del pin a los 20 árboles es común a todas las partes. Si el flanco es lento y todos sus vecinos cambian en contra a la vez, la señal puede volver atrás en el medio. Con una fuente fuerte y 0,5 ns, de la primera compuerta de cada árbol pasa como mucho un 11 %, de la segunda un 4 %, y sale un solo flanco. Con un flanco de 3 ns sale doble. Con una fuente débil, como una `inv_2`, también. Un flanco doble golpea a todas las partes juntas. Son simulaciones con los transistores de SKY130.
 
@@ -158,12 +164,13 @@ Una trama de L bytes tarda 8 · (L + 6) · (N + 1) ciclos, y el primer símbolo 
 | Un golpe en cualquier flip-flop | Sigue igual y lo repara. Lo cuenta, salvo que no tenga efecto |
 | Se pierde para siempre una rama, un muestreador o una columna de la memoria, con su reloj | Sigue transmitiendo igual, con la condición de abajo. La cuenta de golpes se llena y queda en 255, salvo que sea un muestreador que se queda quieto: ese no se nota |
 | Un pulso en el voto final de `tx_valid`, `tx_c1` o `tx_c2` | Puede cambiar un símbolo mientras dura. Lo cuenta en READ_FRAMES si coincide con la subida de `clk`, que es cuando se lee |
+| Un pulso en el voto final de los otros cuatro pines, o en su amplificador | Puede cambiar una respuesta del SPI, `tx_busy` o un aviso mientras dura. La trama no cambia, y no se cuenta. El código base no usa `tx_busy` y descubre una respuesta cambiada |
 | Un pin que cambia justo en el flanco de `clk` | Lee el valor viejo o el nuevo, y sigue |
 | Dos partes golpeadas a la vez | No está cubierto: pueden vencer al voto |
 | Un golpe en el pin de `clk` o en su cable, o en la alimentación | No está cubierto: es común a todas las partes |
 | Latch-up y dosis total | No se estudiaron. No tiene anillos de guarda, solo las tomas de pozo habituales |
 
-**La condición: que cada registro se decida a tiempo.** Un registro que lee una señal justo cuando cambia puede quedar un rato entre 0 y 1. Con una parte ya perdida, la demostración cuenta con que se decide antes del flanco siguiente en dos casos: si cambia un pin justo en el flanco, y si la parte es una columna de la memoria que no se queda quieta. Con transistores típicos se cumple siempre. Con transistores lentos, 1,60 V y 100 °C, falla una vez cada 10²⁰ segundos en el primer caso y cada 3 años en el segundo. **En frío no se cumple:** esos transistores, a −40 °C y con 1,76 V o menos, tardan demasiado, y la trama puede salir mal. Conviene no trabajar bajo cero con la tensión en el mínimo.
+**La condición: que cada registro se decida a tiempo.** Un registro que lee una señal justo cuando cambia puede quedar un rato entre 0 y 1. Con una parte ya perdida, la demostración cuenta con que se decide antes del flanco siguiente en dos casos: si cambia un pin justo en el flanco, y si la parte es una columna de la memoria que no se queda quieta. Con transistores típicos se cumple siempre. Con transistores lentos y poca tensión, el chip tarda más en decidirse cuanto más frío está, y necesita un reloj más lento. La tabla de *Valores eléctricos* da el más rápido con el que pasan al menos diez años entre dos fallas, con una columna que cambia en todos los ciclos. Más rápido, y con una parte ya perdida, la trama puede salir mal.
 
 **Las autopruebas gastan la protección a propósito.** `0x0C` deja una palabra con un bit cambiado durante 48 ciclos, y `0x0D` separa una rama. Si en ese rato hay otra falla, la trama puede salir mal. No usarlas con una trama en curso ni cuando el chip viene dando avisos. El código base las corre con la salida apagada y termina con un reset.
 

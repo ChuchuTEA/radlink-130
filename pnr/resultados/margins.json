@@ -561,6 +561,44 @@
     "ss -40 C 1.8 V": 573.9333,
     "ss 25 C 1.6 V": 724.5655,
     "tt -40 C 1.71 V": 229.5936
+   },
+   "fastest_clock_MHz_at_1.71_V_with_a_part_lost": {
+    "-40 C": {
+     "tau_ps": 1395.524,
+     "a pin that moves": 20,
+     "a column that moves in every cycle": 17,
+     "years_between_failures_at_25_MHz": 9.58e-06
+    },
+    "-20 C": {
+     "tau_ps": 795.1308,
+     "a pin that moves": 32,
+     "a column that moves in every cycle": 25,
+     "years_between_failures_at_25_MHz": 13.53
+    },
+    "0 C": {
+     "tau_ps": 504.7543,
+     "a pin that moves": 44,
+     "a column that moves in every cycle": 32,
+     "years_between_failures_at_25_MHz": 2815000000.0
+    },
+    "25 C": {
+     "tau_ps": 323.5289,
+     "a pin that moves": 50,
+     "a column that moves in every cycle": 41,
+     "years_between_failures_at_25_MHz": 2.827e+22
+    },
+    "60 C": {
+     "tau_ps": 205.7143,
+     "a pin that moves": 50,
+     "a column that moves in every cycle": 49,
+     "years_between_failures_at_25_MHz": 5.754e+43
+    },
+    "100 C": {
+     "tau_ps": 144.3501,
+     "a pin that moves": 50,
+     "a column that moves in every cycle": 50,
+     "years_between_failures_at_25_MHz": 3.812e+69
+    }
    }
   },
   "wires": {

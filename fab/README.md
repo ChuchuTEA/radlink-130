@@ -1,6 +1,6 @@
 # From the files to a chip on the bench
 
-**For reference only. There is no budget, and no plan to make a chip.** Nothing in this folder has been ordered: no account was opened, no form was sent, nothing was paid. It holds what it would take, in case that changes, and the layout in a second process, which `lanecheck` also checked.
+**For reference only. There is no budget to make a chip now (the intention is to do it some day, if a sponsored place turns up).** Nothing in this folder has been ordered: no account was opened, no form was sent, nothing was paid. It holds what it would take, and the layout in a second process, which `lanecheck` also checked.
 
 ## What would be made first
 

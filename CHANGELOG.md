@@ -1,5 +1,14 @@
 # Cambios
 
+## 25 de diciembre de 2026: los papeles de la v5.3.1, corregidos
+Sin cambios en el circuito ni en el layout.
+
+- **Los registros indecisos no son solo un problema del frío.** Con transistores lentos y 1,71 V, una columna de la memoria que se perdió y no se queda quieta tampoco deja tiempo suficiente a 25 °C y 50 MHz. La hoja de datos, el informe y el README dan ahora el reloj máximo para cada temperatura: de 17 MHz a −40 °C a 50 a 100 °C. Lo calcula `pnr/margins/margins.py`.
+- **El ritmo de los bits está demostrado sin límite de ciclos** (`formal/fv_framer_v52.sby`, con el divisor de 0 a 3). Era una comprobación de 150 ciclos.
+- **De dónde salen las quince celdas que no son de ninguna parte,** y cuáles mueven cada pin: está en el informe.
+- **Se agrega a la hoja de datos** que el reset es sincrónico, qué pasa con un pulso en los pines que no llevan la trama, y que no se calculó el ruido de los pads.
+- **Para la v5.4** se descarta la caja cuadrada: con los pads, el chip se achicaría un 4 %. Se agrega un bit de control en cada comando del SPI.
+
 ## 24 de diciembre de 2026: lo que hace falta para usarlo
 Sin cambios en el circuito ni en el layout, que siguen en la v5.3.1.
 

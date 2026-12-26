@@ -467,10 +467,12 @@ def flipflop(c, rate=5e6, window=1e-10):
     readers = {k: sorted({p.rpartition("/")[0].replace("\\", "") for p in v.split() if "u_lane_" in p}) for k, v in re.findall(r"== (\S+) (.*)", c.sta(TT, c.spef("nom"), ask))}
     assert len(readers) == 14 and all(readers.values())
     regs = sorted(set(pins).union(*readers.values()))
+    slack = {}
     for corner, wires in ((SS, "max"), (COLD, "max"), (COOL, "max"), (TT, "nom")):
         k = {t: tau(c, corner, t) for t in sorted({types[n] for n in regs})}
         o = c.sta(corner, c.spef(wires), "\n".join('puts "== %d [get_property [lindex [find_timing_paths -from [get_cells {%s}] -path_delay max] 0] slack]"' % x for x in enumerate(map(quote, regs))))
         left = {regs[int(i)]: float(x) * 1e-9 for i, x in re.findall(r"== (\d+) (\S+)", o)}
+        slack[corner] = left
         risk = lambda names: sum(window / 20e-9 * math.exp(-left[n] / k[types[n]]) for n in names)       # that one change, at any moment of the cycle, is not decided in time
         worst = max(readers.values(), key=risk)
         r[corner] = {"tau_ps": {t: 1e12 * x for t, x in k.items()},
@@ -479,6 +481,20 @@ def flipflop(c, rate=5e6, window=1e-10):
                                        "log10_of_the_chance_in_one_change": math.log10(risk(worst)), "log10_of_the_seconds_between_failures": -math.log10(risk(worst) * 50e6)}}
     # Where does it get slow? Only with slow transistors, in the cold and with little voltage
     r["tau_ps"] = {f"{k} {t} C {v} V": 1e12 * tau(c, (k, t, v), "sky130_fd_sc_hd__dfxtp_2") for k, t, v in (("ss", -40, 1.71), ("ss", -40, 1.8), ("ss", 25, 1.6), ("tt", -40, 1.71))}
+    # A slower clock gives more time. How fast can it go with a part already lost, slow transistors and the lowest supply of the datasheet, 1.71 V, if one failure in 10 years is
+    # what it may have? There is no library for that voltage: the time left is the one of 1.60 V, which is shorter, between its values at -40 and at 100 C.
+    r["fastest_clock_MHz_at_1.71_V_with_a_part_lost"] = {}
+    for t in (-40, -20, 0, 25, 60, 100):
+        k = tau(c, ("ss", t, 1.71), "sky130_fd_sc_hd__dfxtp_2")
+        at = lambda n: slack[COLD][n] + (slack[SS][n] - slack[COLD][n]) * (t + 40) / 140
+
+        def years(names, per_second, mhz):
+            cycle = 1e-6 / mhz
+            failures = per_second * sum(window / cycle * math.exp(-(at(n) + cycle - 20e-9) / k) for n in names)
+            return 1 / failures / 3.156e7 if failures else math.inf
+        fastest = lambda names, per_second: max([m for m in range(1, 51) if years(names, per_second or m * 1e6, m) >= 10], default=0)
+        r["fastest_clock_MHz_at_1.71_V_with_a_part_lost"][f"{t} C"] = {"tau_ps": 1e12 * k, "a pin that moves": fastest(pins, rate), "a column that moves in every cycle": min(fastest(v, 0) for v in readers.values()),
+                                                                       "years_between_failures_at_25_MHz": min(years(pins, rate, 25), *(years(v, 25e6, 25) for v in readers.values()))}
     return r
 
 

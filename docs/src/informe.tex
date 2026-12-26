@@ -10,15 +10,15 @@
 \vspace*{2.2in}
 \begin{center}\textbf{RadLink-130: Transmisor de Telemetría CCSDS con Triple Redundancia en SKY130}\\
 \textbf{Informe Técnico de la Versión 5.3.1}\\[18pt]
-Tomás Ezequiel Arancibia\\ Andes Industrias, San Luis, Argentina\\ Universidad Nacional de San Luis\\ 24 de diciembre de 2026\end{center}
+Tomás Ezequiel Arancibia\\ 25 de diciembre de 2026\end{center}
 \vfill
 \begin{center}\textbf{Nota del autor}\end{center}
-La historia del proyecto, versión por versión, está en un documento aparte, \textit{Anexo: Historia de las versiones}, que incluye las correcciones a los informes anteriores. El código de las versiones 1 a 5.0 se escribió con ayuda de Gemini (Google); la revisión, las versiones 5.1 a 5.3.1 y este documento, con ayuda de Claude (Anthropic). Gemini leyó además dos ediciones anteriores, y sus críticas dieron lugar a varias mediciones. El autor no declara conflictos de interés.
+El código de las versiones 1 a 5.0 se escribió con ayuda de Gemini (Google). La revisión, las versiones 5.1 a 5.3.1 y este documento, con ayuda de Claude (Anthropic). La historia del proyecto, con las correcciones a los informes anteriores, está en el \textit{Anexo: Historia de las versiones}.
 \end{titlepage}
 \setcounter{page}{2}
 
 \nivelA{Resumen}
-\noindent RadLink-130 es un transmisor de telemetría para satélites pequeños, diseñado con herramientas abiertas para el proceso SKY130 de 130 nm. Recibe datos por SPI y entrega símbolos según las recomendaciones del Comité Consultivo para Sistemas de Datos Espaciales (CCSDS). Está pensado para que la radiación no altere lo que transmite: se divide en veinte partes, cada una con su propio árbol de reloj, y sigue funcionando sin cualquiera de ellas. Este informe describe la versión 5.3.1. Sobre el circuito ya ruteado se demostró, sin límite de tiempo, que se puede perder una parte entera, reloj incluido, sin que cambie lo que se transmite. La demostración la hace una herramienta escrita para este trabajo, \textit{lanecheck}, y supone que las partes sanas cumplen sus tiempos. Con transistores lentos, poca tensión y frío, eso no siempre alcanza. También se inyectaron más de tres millones de fallas en ese circuito: ninguna de las aplicadas a los registros o al reloj alteró una trama, y de los pulsos en las compuertas lo hizo el 0,01~\%, siempre con aviso. Verificar el código no alcanza: en seis de trece chips triplicados que publicaron otros autores, la síntesis había unido copias. El trabajo incluye una hoja de datos, un encapsulado propuesto y un código base en C, probado contra el circuito simulado. El circuito no está fabricado ni ensayado bajo radiación.
+\noindent RadLink-130 es un transmisor de telemetría para satélites pequeños, diseñado con herramientas abiertas para el proceso SKY130 de 130 nm. Recibe datos por SPI y entrega símbolos según las recomendaciones del Comité Consultivo para Sistemas de Datos Espaciales (CCSDS). Está pensado para que la radiación no altere lo que transmite: se divide en veinte partes, cada una con su propio árbol de reloj, y sigue funcionando sin cualquiera de ellas. Este informe describe la versión 5.3.1. Sobre el circuito ya ruteado se demostró, sin límite de tiempo, que se puede perder una parte entera, reloj incluido, sin que cambie lo que se transmite. La demostración la hace una herramienta escrita para este trabajo, \textit{lanecheck}, y supone que las partes sanas cumplen sus tiempos. Con transistores lentos y poca tensión, eso obliga a bajar el reloj, y más cuanto más frío hace. También se inyectaron más de tres millones de fallas en ese circuito: ninguna de las aplicadas a los registros o al reloj alteró una trama, y de los pulsos en las compuertas lo hizo el 0,01~\%, siempre con aviso. Verificar el código no alcanza: en seis de trece chips triplicados que publicaron otros autores, la síntesis había unido copias. El trabajo incluye una hoja de datos, un encapsulado propuesto y un código base en C, probado contra el circuito simulado. El circuito no está fabricado ni ensayado bajo radiación.
 
 \textit{Palabras clave:} CCSDS, triple redundancia, árbol de reloj, circuito de compuertas, verificación formal, SKY130, hardware abierto
 \clearpage
@@ -53,12 +53,12 @@ El chip se divide en veinte partes. Cada una tiene sus celdas, su lugar en el la
 
 \textit{Tres ramas.} Cada rama es un transmisor entero, con 280 registros. En cada ciclo recibe los registros de las tres, los vota por su cuenta y calcula su próximo estado solo a partir de ese resultado. Una rama golpeada toma así el valor correcto en el ciclo siguiente.
 
-\textit{Tres muestreadores.} Leen los pines para las ramas. Un pin puede cambiar justo en el flanco del reloj, y entonces un lector ve el valor viejo y otro, el nuevo. Si cada rama leyera por su cuenta, una rama perdida podría mostrarle un valor distinto a cada una de las sanas y dejarlas en desacuerdo. El problema es conocido: tres partes no pueden ponerse de acuerdo si una miente (Lamport et al., 1982). Con los lectores aparte no ocurre. Si se pierde una rama, los tres muestreadores están sanos y las otras dos reciben lo mismo. Si se pierde un muestreador, las tres ramas están sanas y el voto siguiente las pone de acuerdo.
+\textit{Tres muestreadores.} Leen los pines para las ramas. Un pin puede cambiar justo en el flanco del reloj, y entonces un lector ve el valor viejo y otro, el nuevo. Si cada rama leyera por su cuenta, una rama perdida podría mostrarle un valor distinto a cada una de las sanas y dejarlas en desacuerdo. El problema es conocido: tres partes no pueden ponerse de acuerdo si una miente (Lamport et al., 1982). Con los lectores aparte no ocurre. Si se pierde una rama, los tres muestreadores están sanos y las otras dos reciben lo mismo. Si se pierde un muestreador, las tres ramas están sanas y el voto siguiente las pone de acuerdo. El reset entra por el mismo camino, así que es sincrónico: ningún flip-flop tiene una entrada de reset propia, y sin reloj el chip no se reinicia.
 
 \textit{Catorce columnas de memoria.} Cada palabra se guarda con cinco bits de un código de Hamming extendido, que corrige un bit y detecta dos. Cada columna tiene un solo bit de todas las palabras y vota por separado las órdenes de las ramas. Perder una columna entera cuesta un bit por palabra, que es lo que el código repara. Un proceso de fondo recorre la memoria cada 48 ciclos y reescribe lo dañado, para que no se acumule un segundo error.
 
 \nivelB{Lo que queda afuera}
-De las 10\,215 celdas, quince no son de ninguna parte: los votos finales de los pines de salida, porque un pin es un solo cable y alguien tiene que ser el último, y algunos amplificadores de los pines. También son comunes el pin de reloj con su cable y la alimentación.
+De las 10\,215 celdas, quince no son de ninguna parte. Siete son los votos finales, uno por pin de salida, porque un pin es un solo cable y alguien tiene que ser el último. Las otras ocho son amplificadores, dos en cada uno de los cuatro pines que no llevan la trama. También son comunes el pin de reloj con su cable y la alimentación.
 
 \nivelB{Avisos}
 El chip cuenta los golpes que ve, las palabras que repara y las tramas que salieron mal, y así la computadora sabe si tiene que repetir alguna. Para eso también lee de vuelta los tres pines que llevan la trama. Las entradas se filtran: vale lo que se repite en dos de las últimas tres lecturas.
@@ -105,7 +105,7 @@ Consumo al transmitir (mW) & 3,63 & 5,80 & 5,12\\\bottomrule
 \end{tabularx}
 \nota{Golpes y fallas de reloj: 1000 momentos al azar por sitio. Pulsos: 200 por compuerta, 1\,785\,400 en la v5.3.1, sin retardos, que es el caso más desfavorable. Los momentos incluyen la carga por SPI, así que los porcentajes sirven para comparar versiones y no como probabilidad de arruinar una trama. El layout de la v5.1 se hizo en otro flujo: su área, su cable y su consumo no son comparables con exactitud.}\end{bloque}
 
-De los pulsos en las compuertas de la 5.3.1, los que alteran una trama salen de tres: los votos finales de los tres pines que la llevan. Están entre las quince que la demostración deja afuera, y se llegó a ellas por otro camino, porque la campaña simula el chip ciclo a ciclo.
+De los pulsos en las compuertas de la 5.3.1, los que alteran una trama salen de tres: los votos finales de \texttt{tx\_valid}, \texttt{tx\_c1} y \texttt{tx\_c2}. Están entre las quince que la demostración deja afuera, y se llegó a ellas por otro camino, porque la campaña simula el chip ciclo a ciclo. De las otras doce, seis mueven \texttt{tx\_busy} y \texttt{mbu\_detected}, y seis, la respuesta del SPI y el aviso de golpe.
 
 \nivelB{Demostraciones}
 La Tabla \ref{t:formal} separa lo demostrado sin límite de ciclos de lo acotado. La afirmación central es la primera: en las compuertas que irían a la fábrica, cualquiera de las veinte partes puede valer cualquier cosa en cualquier momento, con su reloj y desde el encendido, y la trama no cambia. Tampoco cambian el CRC ni la cuenta de tramas dañadas. Sí cambian los avisos de golpes y reparaciones, como corresponde, porque el golpe ocurrió.
@@ -123,7 +123,7 @@ Suite & Qué demuestra & Alcance\\\midrule
 \texttt{fv\_telemetry} & Cada evento suma uno, y los contadores saturan & Sin límite\\
 \texttt{fv\_tx\_equiv} & El CRC, el aleatorizador y el codificador equivalen a los de las versiones 1 y 3, sin triplicar & Sin límite\\
 \texttt{fv\_start} & Con cualquier valor al encender y una parte ya perdida, el reset deja iguales a las ramas sanas & 11 ciclos\\
-\texttt{fv\_framer} & Los bits salen a ritmo exacto, con el divisor de 0 a 3, y toda trama dañada queda marcada & 150 ciclos\\\bottomrule
+\texttt{fv\_framer} & Los bits salen a ritmo exacto, con el divisor de 0 a 3, y toda trama dañada queda marcada & Sin límite\\\bottomrule
 \end{tabularx}
 \nota{Las autopruebas están apagadas, porque introducen fallas a propósito. Una parte perdida por vez.}\end{bloque}
 
@@ -132,7 +132,7 @@ Las demostraciones suponen tres cosas: que las partes sanas cumplen sus tiempos,
 \nivelB{El layout}
 El bloque mide 428 por 930~µm (Figura \ref{f:layout}) y tiene 10\,215 celdas, de las cuales 1082 son flip-flops, con unos 135\,000 transistores. Cierra a 50 MHz con 9,24~ns de margen de setup en condiciones nominales. Con transistores lentos y 1,60~V quedan 2,28 a 100~°C y 0,29 a −40~°C. El camino más justo es el de \texttt{tx\_busy}, que cruza muchas compuertas antes de salir; entre registros quedan 4,52 y 1,48. No tiene errores de DRC, LVS ni antenas, y la distancia mínima entre dos partes es de 22,1~µm.
 
-Es alargado porque las ramas van en columnas, con los muestreadores y la memoria arriba. No hay una razón de fondo: con la misma superficie podría ser cuadrado, y conviene probarlo en la próxima versión. Las celdas ocupan menos de un tercio; buena parte del resto es la separación entre partes, que igual se usa para los cables.
+Es alargado porque las ramas van en columnas, con los muestreadores y la memoria arriba. No hay una razón de fondo: con la misma superficie podría ser cuadrado, pero con los pads el chip se achicaría apenas un 4~\%. Las celdas ocupan menos de un tercio; buena parte del resto es la separación entre partes, que igual se usa para los cables.
 
 Quedan tres avisos. A 100~°C, 146 pines tardan en cambiar más de 0,75~ns, el límite que usa LibreLane, y ninguno pasa de 1,5, el máximo que recomienda la biblioteca; a −40~°C pasan 20, y el peor tarda 1,62. Además, 2 redes superan el límite de capacitancia y 64, el de destinos. En condiciones nominales no queda ningún pin lento.
 
@@ -151,11 +151,11 @@ Pregunta & Resultado\\\midrule
 ¿Cuánto puede apartarse un árbol de reloj de otro? & Uno 17~\% más rápido y otro 17~\% más lento, sin tocar la reserva de 0,25~ns\\
 ¿Pueden los vecinos falsear el reloj en el cable común? & No, con la fuente y el flanco que pide la hoja de datos, en las esquinas simuladas\\
 ¿Cuánto baja la tensión en cada flanco? & 68~mV, y hay 110 disponibles\\
-¿Se decide a tiempo un registro que lee un pin justo cuando cambia? & A 100~°C falla una vez cada $10^{20}$ segundos. A −40~°C no alcanza\\
-¿Y uno que lee una columna de memoria rota? & A 100~°C falla una vez cada 3 años, si la columna cambia en todos los ciclos. A −40~°C no alcanza\\
+¿Se decide a tiempo un registro que lee un pin justo cuando cambia? & Hasta 50~MHz a 25~°C, y hasta 20 a −40~°C\\
+¿Y uno que lee una columna de memoria rota? & Hasta 41~MHz a 25~°C, y hasta 17 a −40~°C\\
 ¿Cuánto consume? & 5,12~mW al transmitir; el reloj se lleva 2,1\\\bottomrule
 \end{tabularx}
-\nota{Con transistores lentos y 1,60~V; el hold, con rápidos y 1,95. El consumo y la caída de tensión son nominales. Se repite con \texttt{pnr/margins/margins.py}.}\end{bloque}
+\nota{Con transistores lentos y 1,60~V; el hold, con rápidos y 1,95; los registros indecisos, con lentos y 1,71, la tensión mínima de la hoja de datos. El consumo y la caída de tensión son nominales. Se repite con \texttt{pnr/margins/margins.py}.}\end{bloque}
 
 \textit{Los vecinos.} El 53~\% de la capacitancia de los cables es contra otros cables, y el análisis habitual supone que están quietos. Aquí se calculó una cota: todos los vecinos de cada cable se mueven al mismo tiempo y en el sentido que más molesta. Es más de lo que puede pasar, y no reemplaza a un análisis de diafonía, que mira cuándo se mueve cada uno.
 
@@ -165,9 +165,18 @@ Pregunta & Resultado\\\midrule
 
 \textit{La alimentación.} En cada flanco el chip pide de golpe unos 100~mA, contra 2,8 en promedio. Los capacitores que llenan el layout entregan lo que los cables del encapsulado no llegan a traer, y la tensión baja 68~mV por menos de un nanosegundo. El análisis de tiempos cuenta con 1,60~V, así que una fuente de 1,80~V con 5~\% de error deja 110~mV. La cuenta usa valores típicos del encapsulado, no medidos.
 
-\textit{Los registros indecisos.} Un registro que lee una señal justo cuando cambia puede quedar un rato entre 0 y 1. Se aleja de ese punto cada vez más rápido, con una constante de tiempo que se midió simulando la celda con sus transistores. Las demostraciones suponen que llega a decidirse antes del flanco siguiente. Hace falta suponerlo en dos casos: un pin que cambia justo en el flanco y una columna de memoria rota que no se queda quieta. En condiciones nominales la constante es de 0,07~ns, y se cumple siempre. Con transistores lentos y 1,60~V es de 0,23~ns a 100~°C, y la tabla dice cada cuánto falla. Pero crece cuando el chip se enfría: 0,72 a 25~°C y 4,8 a −40, y ahí un ciclo no alcanza. Con 1,80~V y −40~°C son 0,57.
+\textit{Los registros indecisos.} Un registro que lee una señal justo cuando cambia puede quedar un rato entre 0 y 1. Se aleja de ese punto cada vez más rápido, con una constante de tiempo que se midió simulando la celda con sus transistores. Las demostraciones suponen que llega a decidirse antes del flanco siguiente. Hace falta suponerlo en dos casos: un pin que cambia justo en el flanco y una columna de memoria rota que no se queda quieta. Con transistores típicos se cumple siempre: la constante es de 0,07~ns y, a −40~°C con 1,71~V, de 0,23. Con transistores lentos y poca tensión crece cuando el chip se enfría, y un ciclo de 20~ns no siempre alcanza. La Tabla \ref{t:reloj} dice hasta qué frecuencia sí.
 
-Es el punto más flojo del chip. Aparece si salió lento de fábrica y trabaja con poca tensión, y es peor cuanto más frío. Con todas las partes sanas, lo que quede indeciso se vuelve a votar en los ciclos siguientes. Con una ya perdida, las dos ramas sanas podrían leer distinto y quedar en desacuerdo. Se resuelve con más registros en esos dos caminos, y es lo primero para la próxima versión.
+\begin{bloque}\tabla{t:reloj}{El reloj más rápido con una parte ya perdida, transistores lentos y 1,71 V}
+\begin{tabularx}{\linewidth}{@{}Xrrrrrr@{}}\toprule
+Temperatura (°C) & −40 & −20 & 0 & 25 & 60 & 100\\\midrule
+Constante de tiempo (ns) & 1,40 & 0,80 & 0,50 & 0,32 & 0,21 & 0,14\\
+Si un pin cambia justo en el flanco (MHz) & 20 & 32 & 44 & 50 & 50 & 50\\
+Si se perdió una columna y no se queda quieta (MHz) & 17 & 25 & 32 & 41 & 49 & 50\\\bottomrule
+\end{tabularx}
+\nota{Entre dos fallas pasan al menos diez años. Supone cinco pines que cambian cinco millones de veces por segundo, o una columna que cambia en todos los ciclos. El tiempo disponible es el de 1,60~V, que es menor.}\end{bloque}
+
+Es el punto más flojo de esta versión. Con todas las partes sanas, lo que quede indeciso se vuelve a votar en los ciclos siguientes. Con una ya perdida, las dos ramas sanas podrían leer distinto y quedar en desacuerdo. Un reloj más lento lo resuelve, porque da más tiempo. El arreglo de fondo son más registros en esos dos caminos, y es lo primero para la próxima versión.
 
 \nivelB{Cuánto cuesta}
 Con votadores propios en cada rama, las celdas ocupan 3,2 veces el área del mismo chip con una sola. Separar las ramas en el layout costó, en la 5.1, un 46~\% más de superficie y 1,8 veces el cable. Hacer de cada rama un transmisor entero sumó, en la 5.2, otro 60~\%. Darle un reloj a cada parte costó poco: un 8~\% más de celdas de lógica.
@@ -211,7 +220,7 @@ Golpear las compuertas de a una no alcanza. El votador de Ban y Naviner (2010) u
 La herramienta trabaja con un solo reloj, sin compuertas que lo corten, y no acepta bloques cerrados, como una SRAM comprada. Tampoco ayuda con memorias que el reset no carga, como las de muchos procesadores. En un RISC-V triplicado de otro autor (Arvind, 2025) encontró dos cosas ciertas, una salida sin voto y núcleos que no se recuperan solos, pero sobre el resto contestó “no demostrado”.
 
 \nivelA{Del chip al sistema}
-Esta edición agrega lo que necesita quien quiera conectar el chip a una computadora: una hoja de datos, un encapsulado propuesto y un programa.
+Además del circuito se preparó lo que necesita quien quiera conectarlo a una computadora: una hoja de datos, un encapsulado propuesto y un programa.
 
 \nivelB{Hoja de datos y encapsulado}
 La hoja de datos reúne los pines, los comandos, los tiempos y los límites, con valores de este layout. El bloque todavía no tiene los pads que lo unirían a las patas de un chip. La hoja de datos propone un encapsulado QFN de 32 patas (Figura \ref{f:pack}), con las señales en el orden en que salen del bloque y el reloj entre dos masas. Un pulso en el pad de un pin de la trama pasaría sin aviso, porque el bloque lee ese pin antes del pad. Para que lea la pata hacen falta tres entradas más.
@@ -248,18 +257,18 @@ La lección más útil es de método. La versión 5.0 había aprobado 30 pruebas
 \item \textit{No es un circuito calificado para volar.} No se fabricó ni se irradió. Lo correcto es decir que está diseñado para tolerar SEU.
 \item \textit{Quedan puntos comunes:} el pin de reloj y su cable, la alimentación y el voto final de cada pin de salida. En un chip fabricado se suman los pads.
 \item \textit{Una parte a la vez.} Dos golpes en partes distintas y en el mismo momento pueden vencer a cualquier votación por mayoría.
-\item \textit{La demostración supone que cada registro se decide a tiempo.} Con transistores lentos, poca tensión y frío no se cumple, y ahí perder una parte puede alterar lo que se transmite.
+\item \textit{La demostración supone que cada registro se decide a tiempo.} Con transistores lentos y poca tensión, eso limita el reloj (Tabla \ref{t:reloj}). Más rápido, perder una parte puede alterar lo que se transmite.
 \item \textit{No se evaluaron el} latch-up \textit{ni la dosis total.} El layout no tiene anillos de guarda, solo las tomas de pozo que pone el flujo.
 \item \textit{La separación es un criterio de diseño.} Amusan et al. (2006) muestran, en otro proceso de 130 nm, que la distancia entre nodos influye. Los 20~µm que se piden aquí son un margen elegido, no un valor medido.
 \item \textit{No es un enlace CCSDS completo.} Las tramas de largo fijo y las de relleno quedan a cargo de la computadora. El aleatorizador es el de 255 bits, y la edición vigente de la norma suma otro más largo (CCSDS, 2023).
-\item \textit{El análisis eléctrico tiene huecos.} La diafonía está acotada, no simulada cable por cable. El consumo no cuenta los pulsos espurios, y la caída de tensión supone un encapsulado típico.
+\item \textit{El análisis eléctrico tiene huecos.} La diafonía está acotada, no simulada cable por cable. El consumo no cuenta los pulsos espurios, y la caída de tensión supone un encapsulado típico. Falta el ruido de los pads: si comparten la masa con la lógica, sus flancos también la mueven, y eso no se calculó.
 \end{puntos}
 
 \nivelB{Qué corrige esta edición}
-La anterior decía que un flanco lento en el pin de reloj “no molesta: con 3~ns de transición en el pin, todo cumple”. Era cierto para los tiempos y falso para el ruido, como mostró la simulación del cable. También daba la caída de tensión en régimen, 0,4~mV, sin la de cada flanco. Las dos observaciones fueron de Gemini. La tercera corrección es propia: lo que se llamaba “el peor caso” era el peor de los que mira LibreLane, y a −40~°C hay uno peor. Ahí el chip cumple sus tiempos, pero justo, y los registros indecisos, que parecían un problema resuelto, no lo están. El anexo tiene la lista completa de correcciones, desde el primer informe.
+La del 24 de diciembre decía que los registros indecisos eran un problema del frío. Se quedaba corta: con transistores lentos y 1,71~V, una columna rota tampoco deja tiempo suficiente a 25~°C y 50~MHz. Ahora se dice hasta qué frecuencia alcanza a cada temperatura. También daba por acotada la demostración del ritmo de los bits, \texttt{fv\_framer}, que se pudo hacer sin límite de ciclos. El anexo tiene la lista completa de correcciones, desde el primer informe.
 
 \nivelA{Próximos pasos}
-\textit{Versión 5.4.} Más registros en el camino de los pines y en el de la memoria, para que ninguno quede indeciso; otro a la salida de \texttt{tx\_busy}, que es lo más justo en frío; el cable del reloj más ancho y en las capas de arriba; un aviso cuando un muestreador queda quieto, que hoy no se nota; que el chip ignore una orden de cierre repetida; una caja cuadrada; y la esquina de −40~°C en el flujo. La 5.3.1 queda como está.
+\textit{Versión 5.4.} Chica, y la última prevista. Más registros en el camino de los pines y en el de la memoria, para que ninguno quede indeciso; otro a la salida de \texttt{tx\_busy}, que es lo más justo en frío; el cable del reloj más separado de sus vecinos; un aviso cuando un muestreador queda quieto, que hoy no se nota; un bit de control en cada orden del SPI, y que el chip ignore una orden de cierre repetida; y la esquina de −40~°C en el flujo. La 5.3.1 queda como está.
 
 \textit{Más adelante.} Tramas de largo fijo y de relleno, código Reed-Solomon (255,223) y el aleatorizador largo de la norma.
 
@@ -267,10 +276,10 @@ La anterior decía que un flanco lento en el pin de reloj “no molesta: con 3~n
 
 \textit{Difusión.} Presentar el cuaderno reproducible a la próxima edición de Code-a-Chip, de la IEEE Solid-State Circuits Society. Antes conviene que lo lea alguien que diseñe chips y no haya participado.
 
-\textit{Fabricación.} No está prevista, porque no hay presupuesto. La carpeta \texttt{fab} guarda, como dato, lo que haría falta para fabricar el \textit{watchdog} en Tiny Tapeout y cuánto costaba en diciembre de 2026.
+\textit{Fabricación.} Por ahora no hay presupuesto (la intención es hacerlo, el día que aparezca un lugar patrocinado en alguna corrida). La carpeta \texttt{fab} guarda, como dato, lo que haría falta para fabricar el \textit{watchdog} en Tiny Tapeout y cuánto costaba en diciembre de 2026.
 
 \nivelA{Conclusión}
-RadLink-130 puede perder cualquiera de sus veinte partes, con su reloj, y seguir transmitiendo lo mismo. Está demostrado sobre las compuertas que irían a la fábrica, y no solo sobre el código. La demostración supone que las partes sanas cumplen sus tiempos. Eso también se midió, y hay una esquina en la que no alcanza: transistores lentos, poca tensión y frío. Es lo primero que hay que corregir. Lo que puede servirle a otros es la herramienta que lo demuestra: seis chips publicados, de equipos distintos y en tres procesos, perdieron copias sin ningún aviso, y la pregunta que lo descubre se responde en minutos. No se fabricó ni se probó bajo radiación, y queda por escrito lo que haría falta para llamarlo un circuito apto para el espacio.
+RadLink-130 puede perder cualquiera de sus veinte partes, con su reloj, y seguir transmitiendo lo mismo. Está demostrado sobre las compuertas que irían a la fábrica, y no solo sobre el código. La demostración supone que las partes sanas cumplen sus tiempos. Eso también se midió: con transistores lentos y poca tensión, a 50~MHz no alcanza si hace frío, y hay que bajar el reloj. Es lo primero que hay que corregir. Lo que puede servirle a otros es la herramienta que lo demuestra: seis chips publicados, de equipos distintos y en tres procesos, perdieron copias sin ningún aviso, y la pregunta que lo descubre se responde en minutos. No se fabricó ni se probó bajo radiación, y queda por escrito lo que haría falta para llamarlo un circuito apto para el espacio.
 \clearpage
 
 \nivelA{Referencias}

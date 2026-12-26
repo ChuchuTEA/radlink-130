@@ -1,23 +1,22 @@
 [tasks]
-bmc
+prove
 cover
 
 [options]
-bmc: mode bmc
-bmc: depth 150
+prove: mode prove
 cover: mode cover
 cover: depth 150
 
 [engines]
-bmc: abc bmc3
+prove: abc pdr
 cover: smtbmc yices
 
 [script]
 read -formal asm_framer_v52.v fv_framer_v52.v
 prep -top fv_framer_v52
-bmc: setattr -unset keep_hierarchy
-bmc: setattr -mod -unset keep_hierarchy
-bmc: flatten
+prove: setattr -unset keep_hierarchy
+prove: setattr -mod -unset keep_hierarchy
+prove: flatten
 
 [files]
 ../rtl/asm_framer_v52.v

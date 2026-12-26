@@ -106,7 +106,7 @@ The notebook runs on its own in Colab, from the Verilog to the layout of the wat
 | `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. `_v53` is the current Verilog, with the blocks of `_v52` that did not change. v5.3.1 is another layout of it |
 | `firmware/` | The C driver, its examples and its tests |
 | `pnr/` | Place-and-route by parts: a box and a clock tree for each one, metrics |
-| `fab/` | For reference only: what it would take to have the watchdog on a bench. It is not planned |
+| `fab/` | For reference only: what it would take to have the watchdog on a bench (some day: there is no budget for it now) |
 | `notebook/`, `docs/` | Contest notebook; datasheet, report and history of the versions, in Spanish, with their sources in `docs/src` |
 
 ## Limits
@@ -115,8 +115,8 @@ The notebook runs on its own in Colab, from the Verilog to the layout of the wat
 - The clock pin feeds the 20 trees directly, and it is 0.44 pF. It needs a strong source, like a `clkbuf_16`, and an edge of 0.5 ns or less. With a weak one, like an `inv_2`, `tx_busy` comes out late with slow transistors at 1.60 V, and if all the neighbours of that wire switched against it at once, one clock edge could become two.
 - The self-tests (SPI commands `0x0C` and `0x0D`) spend the protection on purpose, and the proofs leave them out. Not to be used in the middle of a frame.
 - Two parts hit at the same moment can defeat any majority vote.
-- The proofs assume that the healthy parts meet their timing. In two cases they also assume that a register that samples a moving signal settles before the next edge: a pin that changes right at the clock edge, and a memory column that is lost. With typical transistors it always does. With slow ones at 1.60 V and 100 °C, the first case fails once every 10^20 seconds and the second, with a column that moves in every cycle, once every 3 years. **In the cold it does not hold:** slow transistors at −40 °C, with 1.76 V or less, take too long to settle, and with a part already lost a frame may go out wrong. It is the weakest point of this version. More registers on those two paths solve it, and that is the first thing for the next one ([margins](pnr/resultados/README.md#márgenes)).
-- It is a block without pads. The chip reads back its own pins, so a pulse in an output pad is out of its sight. To see it, it would need three more inputs.
+- The proofs assume that the healthy parts meet their timing. In two cases they also assume that a register that samples a moving signal settles before the next edge: a pin that changes right at the clock edge, and a memory column that is lost and never stays still. With typical transistors it always does. **With slow ones at 1.71 V, it takes a slower clock, and more so in the cold:** 50 MHz at 100 °C, 41 at 25 °C, 17 at −40 °C. Faster than that, and with a part already lost, a frame may go out wrong. It is the weakest point of this version. More registers on those two paths solve it, and that is the first thing for the next one ([margins](pnr/resultados/README.md#márgenes)).
+- It is a block without pads. The noise that they would put on a shared ground was not calculated. The chip reads back its own pins, so a pulse in an output pad is out of its sight. To see it, it would need three more inputs.
 - The layout meets its timing and passes DRC and LVS, but in the worst corner of the flow 146 pins still have a slow transition, none of them above the 1.5 ns that the library recommends as a maximum. At −40 °C and 1.60 V, 20 are above it, and the worst one takes 1.62. There is little margin left in that corner: with more than 7 % of the neighbours of every wire moving against it at once, `tx_busy` is late, and with more than 23 %, other paths too.
 - Latch-up and total dose were not studied. The layout has no guard rings, only the usual well taps.
 - The chip counts the hits of a part that is lost, except if it is a sampler and it stays quiet: then nobody notices.
@@ -125,4 +125,4 @@ The notebook runs on its own in Colab, from the Verilog to the layout of the wat
 
 ## Credits
 
-Designed by Tomás Ezequiel Arancibia, Universidad Nacional de San Luis and [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. AI assistants (Gemini for v1 to v5.0, Claude for the review, v5.1 to v5.3.1, the watchdog and lanecheck) helped write and check the code. Apache-2.0 licence. The chips in `examples/published` belong to their authors, and each folder has its licence.
+Designed by Tomás Ezequiel Arancibia. AI assistants (Gemini for v1 to v5.0, Claude for the review, v5.1 to v5.3.1, the watchdog and lanecheck) helped write and check the code. Apache-2.0 licence. The chips in `examples/published` belong to their authors, and each folder has its licence.

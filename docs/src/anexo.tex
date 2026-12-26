@@ -10,7 +10,7 @@
 \vspace*{2.2in}
 \begin{center}{\setstretch{1.6}\textbf{RadLink-130: Historia de las Versiones 1 a 5.3.1}\\
 \textbf{Anexo del Informe Técnico de la Versión 5.3.1}\\[14pt]
-Tomás Ezequiel Arancibia\\ Andes Industrias, San Luis, Argentina\\ Universidad Nacional de San Luis\\ 24 de diciembre de 2026\par}\end{center}
+Tomás Ezequiel Arancibia\\ 25 de diciembre de 2026\par}\end{center}
 \vfill
 \begin{center}\textbf{Nota del autor}\end{center}
 Este anexo reúne lo que el informe deja afuera: qué se buscó en cada versión, qué se decidió, qué no funcionó y con qué detalle se midió. Es el texto de las ediciones anteriores, ya corregido. La última tabla dice qué afirmaciones no se sostenían. Para saber cómo es el chip hoy alcanza con el informe y la hoja de datos.
@@ -198,7 +198,7 @@ Suite & Qué demuestra & Alcance\\\midrule
 \texttt{fv\_fifo\_v52} & Con una columna entera de la memoria perdida, cada palabra sale igual a como entró & Sin límite\\
 \texttt{fv\_telemetry\_v52} & Cada evento suma uno, y los contadores saturan & Sin límite\\
 \texttt{fv\_tx\_equiv\_v52} & CRC, aleatorizador y convolucional equivalen a los de la v1 y la v3 & Sin límite\\
-\texttt{fv\_framer\_v52} & Ritmo exacto de los bits, con N de 0 a 3, y toda trama dañada queda marcada & 150 ciclos\\\bottomrule
+\texttt{fv\_framer\_v52} & Ritmo exacto de los bits, con N de 0 a 3, y toda trama dañada queda marcada & Sin límite\\\bottomrule
 \end{tabularx}
 \nota{En \texttt{fv\_rama\_v52} no se compara la cuenta de golpes, que debe ser distinta, y se supone que las ramas leen los pines en el mismo ciclo; la versión 5.3 saca esa suposición. Quedan fuera el árbol de reloj y el voto final de cada pin. En \texttt{fv\_fifo\_v52} la autoprueba está apagada.}\end{bloque}
 
@@ -397,7 +397,7 @@ Lentos, −40~°C, 1,60~V & 4,8~ns & 2,7 veces & 0,05~ms & 1 vez & 2~µs\\\botto
 
 Con transistores típicos no hay problema: a −40~°C y 1,71~V la constante es de 0,23~ns. Con transistores lentos crece cuando baja la tensión y cuando baja la temperatura. A 1,60~V son 0,23~ns a 100~°C, 0,72 a 25 y 4,8 a −40; a −40~°C son 1,4 con 1,71~V y 0,57 con 1,80. Con tan poca tensión, los transistores que tendrían que sacar al registro del punto medio casi no conducen. Le pasa a cualquier circuito hecho con estas celdas, no solo a este.
 
-Para un golpe de radiación aislado pesa poco: es un solo cambio, en un momento cualquiera. Para una parte rota que no se queda quieta, sí. La edición anterior daba este tema por resuelto, con una falla cada 5~años en la esquina lenta del flujo, y no había mirado las otras. Se resuelve con más registros en esos dos caminos. Cada uno suma unos 18~ns de plazo, y cuántos hacen falta depende de la tensión mínima que se quiera prometer. Es lo primero para la próxima versión.
+Para un golpe de radiación aislado pesa poco: es un solo cambio, en un momento cualquiera. Para una parte rota que no se queda quieta, sí. Una edición daba este tema por resuelto, con una falla cada 5~años en la esquina lenta del flujo, y no había mirado las otras. La del 24 de diciembre las miró y lo contó como un problema del frío, y también se quedaba corta: con transistores lentos y la tensión mínima de la hoja de datos, 1,71~V, una columna que cambia en todos los ciclos tampoco deja tiempo suficiente a 25~°C y 50~MHz. El informe da el reloj máximo para cada temperatura, que va de 17~MHz a −40~°C a 50 a 100.\par Se resuelve con más registros en esos dos caminos. Cada uno suma unos 18~ns de plazo, y uno en cada camino alcanza para prometer 50~MHz sobre cero y 25 a −40~°C. Es lo primero para la próxima versión.
 
 \nivelB{Los pines de salida}
 Los tres pines que llevan la trama salen directo de la celda del voto final, sin amplificador detrás. Así el chip puede leer el pin y avisar de un pulso que coincida con el flanco de reloj; de uno más corto, entre dos flancos, no se entera. En el peor caso esos pines tardan de 0,7 a 0,9~ns en cambiar; en la 5.3, con la celda del voto en un tamaño menor, tardaban de 1,2 a 1,6. En un chip fabricado, detrás de cada pin del bloque hay un pad con su propio amplificador, que el chip no ve. Para conservar el aviso, la lectura tendría que volver desde el pad, y para eso el bloque necesita tres entradas más, que hoy no tiene.
@@ -494,7 +494,7 @@ La Figura \ref{f:lay} compara los layouts. Triplicar con votadores propios lleva
 \nota{Las versiones 1 a 4 son los layouts originales de LibreLane. El layout original de la 5.0 no se conserva en la copia local: se muestra su repetición en el flujo propio, igual que las 5.1 y 5.2. El de la 5.3 es de LibreLane 3.0.19, y el de la 5.3.1 se ve igual. No se muestran la 4.1 ni la 4.1b. Cada color es una capa de metal.}\end{bloquef}
 
 \nivelA{Fabricación, solo como dato}
-No hay presupuesto y no está previsto fabricar nada. Queda anotado lo que se averiguó, porque puede servir más adelante.
+No hay presupuesto, así que por ahora no se fabrica nada (la intención es hacerlo más adelante, si aparece un lugar patrocinado). Queda anotado lo que se averiguó.
 
 \nivelB{El watchdog}
 De los dos chips, el que convendría fabricar primero es el watchdog: es unas nueve veces más chico que el RadLink y lo que se afirma se puede ver en una mesa. La carpeta \texttt{fab/} tiene un proyecto completo para Tiny Tapeout, que lo pone al lado de uno común. Tres interruptores convierten una rama en ruido o le paran el reloj mientras el chip trabaja, y el pin de salida no se tiene que mover. El proyecto pasa sus pruebas. La herramienta pública de Tiny Tapeout cerró su layout en el proceso de IHP: entra en el lugar previsto y pasa los controles del servicio.
@@ -539,6 +539,7 @@ Un flanco de reloj lento “no molesta: con 3~ns de transición en el pin, todo 
 Caída de tensión de 0,4 mV & Es la de régimen. En cada flanco baja unos 68 mV\\
 Margen de setup “en el peor caso” & Es el peor de las nueve esquinas del flujo. Con transistores lentos, 1,60 V y −40 °C es menor: +0,29 ns en la v5.3.1 y −1,44 en la v5.3\\
 Una columna rota que cambia en todos los ciclos daría “una falla cada 5 años” & Cada 3 años con transistores lentos a 100~°C, y mucho más seguido en frío (Tabla \ref{t:indecisos})\\
+Los registros indecisos son un problema “en frío” & Con 1,71 V, transistores lentos y una columna que cambia en todos los ciclos, tampoco alcanza a 25 °C y 50 MHz. El reloj máximo depende de la temperatura\\
 \end{longtable}\par}
 
 \clearpage\nivelA{Referencias}

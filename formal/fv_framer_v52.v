@@ -1,6 +1,6 @@
 `default_nettype none
-// RadLink-130 v5.2 - Framer, acotado a 150 ciclos con divisor 0 a 3 (alcanza para pasar el ASM): los bits nunca salen antes de
-// bit_div+1 ciclos, y salen exactamente cada bit_div+1 mientras el byte siguiente este listo.
+// RadLink-130 v5.2 - Framer con divisor 0 a 3, sin limite de ciclos: los bits nunca salen antes de bit_div+1 ciclos, y salen
+// exactamente cada bit_div+1 mientras el byte siguiente este listo.
 module fv_framer_v52 (
     input wire       clk, rst_n,
     input wire [7:0] fd,

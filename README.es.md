@@ -106,7 +106,7 @@ El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, 
 | `rtl/`, `sim/`, `formal/`, `gen/` | RadLink-130. `_v53` es el Verilog vigente, con los bloques de `_v52` que no cambiaron. La v5.3.1 es otro layout del mismo |
 | `firmware/` | El código base en C, sus ejemplos y sus pruebas |
 | `pnr/` | Colocación y ruteo por partes: una caja y un árbol de reloj para cada una, medidas |
-| `fab/` | Solo como dato: lo que haría falta para tener el watchdog en una mesa. No está previsto |
+| `fab/` | Solo como dato: lo que haría falta para tener el watchdog en una mesa (algún día: ahora no hay presupuesto) |
 | `notebook/`, `docs/` | Cuaderno del concurso; hoja de datos, informe e historia de las versiones, con sus fuentes en `docs/src` |
 
 ## Límites
@@ -115,8 +115,8 @@ El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, 
 - El pin de reloj alimenta de forma directa los 20 árboles, y son 0,44 pF. Necesita una fuente fuerte, como una `clkbuf_16`, y un flanco de 0,5 ns o menos. Con una débil, como una `inv_2`, `tx_busy` sale tarde con transistores lentos y 1,60 V y, si todos los vecinos de ese cable cambiaran en contra a la vez, un flanco podría volverse dos.
 - Las autopruebas (comandos SPI `0x0C` y `0x0D`) gastan la protección a propósito, y las demostraciones las dejan afuera. No usarlas en medio de una trama.
 - Dos partes golpeadas en el mismo momento pueden vencer a cualquier voto por mayoría.
-- Las demostraciones suponen que las partes sanas cumplen sus tiempos. En dos casos suponen también que un registro que lee una señal en movimiento se decide antes del flanco siguiente: un pin que cambia justo en el flanco y una columna de la memoria perdida. Con transistores típicos se cumple siempre. Con transistores lentos, a 1,60 V y 100 °C, lo primero falla una vez cada 10^20 segundos y lo segundo, con una columna que se mueve en todos los ciclos, una vez cada 3 años. **En frío no se cumple:** los transistores lentos a −40 °C, con 1,76 V o menos, tardan demasiado en decidirse, y con una parte ya perdida una trama puede salir mal. Es el punto más flojo de esta versión. Se resuelve con más registros en esos dos caminos, y es lo primero para la próxima ([márgenes](pnr/resultados/README.md#márgenes)).
-- Es un bloque sin pads. El chip lee sus propios pines, así que no ve un pulso en un pad de salida. Para verlo necesitaría tres entradas más.
+- Las demostraciones suponen que las partes sanas cumplen sus tiempos. En dos casos suponen también que un registro que lee una señal en movimiento se decide antes del flanco siguiente: un pin que cambia justo en el flanco, y una columna de la memoria que se perdió y no se queda quieta. Con transistores típicos se cumple siempre. **Con transistores lentos y 1,71 V hace falta un reloj más lento, y más cuanto más frío hace:** 50 MHz a 100 °C, 41 a 25 °C, 17 a −40 °C. Más rápido, y con una parte ya perdida, una trama puede salir mal. Es el punto más flojo de esta versión. Se resuelve con más registros en esos dos caminos, y es lo primero para la próxima ([márgenes](pnr/resultados/README.md#márgenes)).
+- Es un bloque sin pads. No se calculó el ruido que meterían en una masa compartida. El chip lee sus propios pines, así que no ve un pulso en un pad de salida. Para verlo necesitaría tres entradas más.
 - El layout cumple sus tiempos y pasa DRC y LVS, pero en la peor esquina del flujo quedan 146 pines con transición lenta, ninguno por encima de los 1,5 ns que la biblioteca recomienda como máximo. A −40 °C y 1,60 V lo pasan 20, y el peor tarda 1,62. En esa esquina queda poco margen: con más del 7 % de los vecinos de cada cable en contra a la vez, `tx_busy` llega tarde, y con más del 23 %, también otros caminos.
 - No se estudiaron latch-up ni dosis total. El layout no tiene anillos de guarda, solo las tomas de pozo habituales.
 - El chip cuenta los golpes de una parte perdida, salvo que sea un muestreador y se quede quieto: entonces nadie se entera.
@@ -125,4 +125,4 @@ El cuaderno corre solo en Colab, desde el Verilog hasta el layout del watchdog, 
 
 ## Créditos
 
-Diseño de Tomás Ezequiel Arancibia, Universidad Nacional de San Luis y [Andes Industrias](https://github.com/ChuchuTEA), San Luis, Argentina. Asistentes de IA (Gemini en v1 a v5.0; Claude en la revisión, las v5.1 a v5.3.1, el watchdog y lanecheck) ayudaron a escribir y revisar el código. Licencia Apache-2.0. Los chips de `examples/published` son de sus autores, y cada carpeta tiene su licencia.
+Diseño de Tomás Ezequiel Arancibia. Asistentes de IA (Gemini en v1 a v5.0; Claude en la revisión, las v5.1 a v5.3.1, el watchdog y lanecheck) ayudaron a escribir y revisar el código. Licencia Apache-2.0. Los chips de `examples/published` son de sus autores, y cada carpeta tiene su licencia.
