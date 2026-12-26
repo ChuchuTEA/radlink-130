@@ -72,14 +72,14 @@ module fv_parts_v54 (
     ecc_mem_v53 #(.TMR(0)) u_mem (.clk(clk), .q_a(q0), .q_b(q0), .q_c(q0), .we_a(we0), .we_b(we0), .we_c(we0), .d_a(d0), .d_b(d0), .d_c(d0),
         .rd_code(rd), .sc_code(sc));
 
-    // Bits of the state: {tel 38, io 18, spi 61, crc 16, fifo 70, frm 42, pipe 2, scr 10, cnv 9, mon 17}
+    // Bits of the state: {tel 38, io 17, spi 61, crc 16, fifo 70, frm 42, pipe 2, scr 10, cnv 9, mon 17}
     // The SEU counter is there to be different when something fails: it is left out of the comparison with the healthy chip, with its pulse,
-    // the register before it, the two that watch the samplers, and the MISO register and its shifter, which read it
+    // the register before it, the one that watches the samplers, and the MISO register and its shifter, which read it
     localparam [60:0]  M_SPI = ~{30'd0, 7'h7F, 8'd0, 1'b1, 15'd0};
-    localparam [N-1:0] SAME  = {8'hFF, 8'd0, 16'hFFFF, 1'b0, 1'b1, 1'b0, 3'b111, 2'b00, 16'hFFFF, M_SPI, {16{1'b1}}, {70{1'b1}}, {42{1'b1}}, 2'b11, {10{1'b1}}, {9{1'b1}}, 1'b1, 1'b0, 15'h7FFF};
-    // The places where a lost sampler gets in: the first stage of the pins, the two registers that watch it and the SEU pulse. Each lane may store something else, and the
+    localparam [N-1:0] SAME  = {8'hFF, 8'd0, 16'hFFFF, 1'b0, 1'b1, 1'b0, 3'b111, 1'b0, 16'hFFFF, M_SPI, {16{1'b1}}, {70{1'b1}}, {42{1'b1}}, 2'b11, {10{1'b1}}, {9{1'b1}}, 1'b1, 1'b0, 15'h7FFF};
+    // The places where a lost sampler gets in: the first stage of the pins, the register that watches it and the SEU pulse. Each lane may store something else, and the
     // next vote settles it
-    localparam [N-1:0] DOOR  = {38'd0, 2'b11, 11'd0, 5'h1F, 61'd0, 16'd0, 70'd0, 42'd0, 2'd0, 10'd0, 9'd0, 1'b0, 1'b1, 15'd0};
+    localparam [N-1:0] DOOR  = {38'd0, 1'b1, 11'd0, 5'h1F, 61'd0, 16'd0, 70'd0, 42'd0, 2'd0, 10'd0, 9'd0, 1'b0, 1'b1, 15'd0};
     wire               smp   = lost >= 3 && lost <= 5;
     wire [N-1:0]       open  = smp ? DOOR : {N{1'b0}};
     wire [N-1:0]       v     = (st[0] & st[1]) | (st[1] & st[2]) | (st[0] & st[2]);

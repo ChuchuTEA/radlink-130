@@ -56,7 +56,7 @@ jobs:
         if: ${{ inputs.check }}
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh run download ${{ inputs.check }} -n layout-v54 -D old && mkdir -p out/runs/old/final/nl out/runs/old/final/def && cp old/metrics.json out/runs/old/final/
+          gh run download ${{ inputs.check }} -n layout-v54 -D old && mkdir -p out/runs/old/final/nl out/runs/old/final/def && cp old/metrics.json out/runs/old/final/ && tar -xzf old/reports.tar.gz -C out/runs/old
           for x in nl.v:nl def:def; do zcat old/*.${x%:*}.gz > out/runs/old/final/${x#*:}/radlink_soc_v54_top.${x%:*}; done
       - name: Metrics
         run: |
@@ -68,16 +68,20 @@ jobs:
                     "magic__drc_error__count", "klayout__drc_error__count", "design__lvs_error__count"): print(f"{m.get(k)!s:>14}  {k}")
           for c in ("max_ss_100C_1v60", "max_ss_n40C_1v60", "nom_tt_025C_1v80"): print(f"{m.get(f'design__max_slew_violation__count__corner:{c}')!s:>14}  pins with a slow transition in {c}")
           PY
+          for c in max_ss_100C_1v60 max_ss_n40C_1v60; do
+            echo "the path with the least setup in $c: $(awk '/data arrival/ {exit} /\(net\)/ {print $1}' out/runs/*/*-openroad-stapostpnr/$c/checks.rpt | tr '\n' ' ')"
+          done
+          sha256sum out/runs/*/final/nl/* out/runs/*/final/def/*
       - name: Is it the published layout?
         if: ${{ !inputs.check }}
         run: |
           zcat "$PUBLISHED" | cmp - out/runs/*/final/nl/*.nl.v && echo "the same gates, one by one" || echo "::warning::other gates than in the published layout"
           zcat "$WIRES" | cmp - out/runs/*/final/def/*.def && echo "in the same places and with the same wires, byte by byte" || echo "::warning::other places or other wires than in the published layout"
-      - name: Each of the 20 parts lost, and the registers that have two cycles to settle
+      - name: Each of the 20 parts lost, pins that each part reads its own way, and the registers that have two cycles to settle
         if: matrix.chip == 'v54'
         run: |
           ln -s out/runs/*/final/nl/*.nl.v chip.nl.v && ln -s out/runs/*/final/def/*.def chip.def && echo "PDK_ROOT=$HOME/.ciel" >> "$GITHUB_ENV"
-          PDK_ROOT=~/.ciel python3 gen/routed.py radlink --netlist chip.nl.v --def chip.def --brief --json parts.json && python3 gen/two_cycles.py chip.nl.v
+          PDK_ROOT=~/.ciel python3 gen/routed.py radlink --netlist chip.nl.v --def chip.def --brief --json parts.json && python3 gen/two_cycles.py chip.nl.v && python3 gen/pins_apart.py radlink --netlist chip.nl.v
       - name: What the timing report does not say
         if: matrix.chip == 'v54'
         run: |

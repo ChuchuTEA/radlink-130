@@ -281,7 +281,8 @@ def power(c):
 
 def spice(c, name, deck):
     (c.work / f"{name}.sp").write_text(deck)
-    return subprocess.run(["ngspice", "-b", f"{name}.sp"], cwd=c.work, capture_output=True, text=True).stdout
+    # one thread for each: several of them run at the same time, and some versions of ngspice take all the cores for each one
+    return subprocess.run(["ngspice", "-b", f"{name}.sp"], cwd=c.work, capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "OMP_NUM_THREADS": "1"}).stdout
 
 
 def models(corner, cells=()):
@@ -439,12 +440,13 @@ def tau(c, corner, cell):
     head = head.replace(f".include {HD}/spice/sky130_fd_sc_hd.spice\n", sub)
     at = {"CLK": "vdd", "D": "0", "Q": "q", "VGND": "0", "VNB": "0", "VPWR": "vdd", "VPB": "vdd"}
     x, y = (f"xq.{n}" for n in first_latch(sub))
+    name = re.sub(r"\W+", "_", f"latch {corner} {cell}")
     for ns in (4, 16, 64, 256):
-        (c.work / "latch.dat").unlink(missing_ok=True)
-        spice(c, "latch", head + f".option method=gear reltol=1e-6 abstol=1e-15 vntol=1e-9 gmin=1e-15\nXq {' '.join(at[p] for p in order)} {cell}\nCq q 0 20f\n"
+        (c.work / f"{name}.dat").unlink(missing_ok=True)
+        spice(c, name, head + f".option method=gear reltol=1e-6 abstol=1e-15 vntol=1e-9 gmin=1e-15\nXq {' '.join(at[p] for p in order)} {cell}\nCq q 0 20f\n"
                           f"Ip 0 {x} PULSE(0 1n 0.2n 1p 1p 20p 1)\n.nodeset v({x})={0.47 * v} v({y})={0.47 * v}\n.tran {ns / 8000}n {ns}n\n"
-                          f".control\nset numdgt=14\nrun\nlinearize v({x}) v({y})\nwrdata latch.dat v({x}) v({y})\nquit\n.endc\n.end\n")
-        wave = [[float(n) for n in l.split()] for l in (c.work / "latch.dat").read_text().splitlines()]
+                          f".control\nset numdgt=14\nrun\nlinearize v({x}) v({y})\nwrdata {name}.dat v({x}) v({y})\nquit\n.endc\n.end\n")
+        wave = [[float(n) for n in l.split()] for l in (c.work / f"{name}.dat").read_text().splitlines()]
         away = [(row[0], abs(row[1] - row[3] - wave[0][1] + wave[0][3])) for row in wave]
         if away[-1][1] > v / 2:
             break
@@ -496,8 +498,15 @@ def flipflop(c, rate=5e6, window=1e-10):
     first = sorted(set().union(*cases.values()))
     after = sorted({m for v in cases.values() for w in v.values() for m in w or ()})
     slack, r = {}, {}
+    cells, usual, temperatures = sorted({types[n] for n in first + after}), "sky130_fd_sc_hd__dfxtp_2", (-40, -20, 0, 25, 60, 100)
+    slow = (("ss", -40, 1.71), ("ss", -40, 1.8), ("ss", 25, 1.6), ("tt", -40, 1.71))
+    for cell in {*cells, usual}:
+        with_its_wires(c, cell)
+    jobs = list(dict.fromkeys([(corner, cell) for corner in (SS, COLD, COOL, TT) for cell in cells] + [(x, usual) for x in (*slow, *(("ss", t, 1.71) for t in temperatures))]))
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        taus = dict(zip(jobs, pool.map(lambda j: tau(c, *j), jobs)))
     for corner, wires in ((SS, "max"), (COLD, "max"), (COOL, "max"), (TT, "nom")):
-        k = {t: tau(c, corner, t) for t in sorted({types[n] for n in first + after})}
+        k = {t: taus[corner, t] for t in cells}
         path = lambda i, a, b="": 'puts "== %s [get_property [lindex [find_timing_paths -from [get_cells {%s}]%s -path_delay max] 0] slack]"' % (i, quote(a), b)
         o = c.sta(corner, c.spef(wires), "\n".join([path(f"a{i}", n) for i, n in enumerate(first)] + [path(f"b{i}", n) for i, n in enumerate(after)]
                                                     + [path(f"c{i}", n, " -to [get_pins {%s}]" % " ".join(quote(m) + "/D" for m in v[n])) for v in cases.values() for i, n in enumerate(first) if v.get(n)]))
@@ -514,12 +523,12 @@ def flipflop(c, rate=5e6, window=1e-10):
                                    "time_to_decide_ns": 1e9 * min(t for x in ([x for x in left if x.startswith("gen_col")] if name == "a column lost" else [case]) for t in left[x].values()),
                                    "log10_of_the_chance_in_one_change": log10(risk(case)), "log10_of_the_seconds_between_failures": -log10(risk(case) * often)}
     # Where does it get slow? Only with slow transistors, in the cold and with little voltage
-    r["tau_ps"] = {f"{k} {t} C {v} V": 1e12 * tau(c, (k, t, v), "sky130_fd_sc_hd__dfxtp_2") for k, t, v in (("ss", -40, 1.71), ("ss", -40, 1.8), ("ss", 25, 1.6), ("tt", -40, 1.71))}
+    r["tau_ps"] = {f"{k} {t} C {v} V": 1e12 * taus[(k, t, v), usual] for k, t, v in slow}
     # A slower clock gives more time. How fast can it go with a part already lost, slow transistors and the lowest supply of the datasheet, 1.71 V, if one failure in 10 years is
     # what it may have? There is no library for that voltage: the time left is the one of 1.60 V, which is shorter, between its values at -40 and at 100 C.
     r["fastest_clock_MHz_at_1.71_V_with_a_part_lost"] = {}
-    for t in (-40, -20, 0, 25, 60, 100):
-        k = tau(c, ("ss", t, 1.71), "sky130_fd_sc_hd__dfxtp_2")
+    for t in temperatures:
+        k = taus[("ss", t, 1.71), usual]
         at = lambda case, n: slack[COLD][case][n] + (slack[SS][case][n] - slack[COLD][case][n]) * (t + 40) / 140
 
         def years(case, per_second, mhz):
