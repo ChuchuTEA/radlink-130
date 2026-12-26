@@ -1,16 +1,17 @@
 name: layout
-# From the Verilog to the GDS on a clean machine, in LibreLane 3.0.19 installed from its own repository, and lanecheck on the result.
-# It runs when something that the layout of v5.4 depends on changes, or by hand: other chips, or other settings for pnr/run_v54.py.
+# From the Verilog to the GDS on a clean machine, in LibreLane 3.0.19 installed from its own repository, and for v5.4 the proofs and the margins of the result.
+# It runs when something that the layout of v5.4 depends on changes, or by hand: other chips, other settings for pnr/run_v54.py, or only the checks, on the layout of a run that already finished.
 on:
   workflow_dispatch:
     inputs:
       chips: { description: "wdt, v53, v531 or v54, as a JSON list", default: '["v54"]' }
       settings: { description: "v54: settings of LibreLane, in JSON", default: "{}" }
       last: { description: "v54: settings only for the last routing, in JSON", default: "null" }
+      check: { description: "v54: the number of a run that finished, to check its layout and make none", default: "" }
   push:
     branches: ["v[0-9]*"]
     paths: [pnr/run_v54.py, pnr/local/config_v54.json, pnr/local/bigger_v54.txt]
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 jobs:
   layout:
     runs-on: ubuntu-26.04
@@ -35,6 +36,7 @@ jobs:
           ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/librelane/librelane/pdk_hashes.yaml)"
           which openroad sta yosys klayout magic netgen verilator yices-smt2
       - name: Verilog to GDS
+        if: ${{ !inputs.check }}
         run: |
           case ${{ matrix.chip }} in
             wdt)  set -- watchdog/pnr/run_wdt.py out;             P=watchdog/results/wdt_top.nl.v.gz; W=watchdog/results/wdt_top.def.gz ;;
@@ -50,6 +52,12 @@ jobs:
              [ "$free" -gt 1500 ] || pkill -9 openroad
            done) 2> /dev/null &
           ~/venv/bin/python "$@" > layout.log 2>&1 || (tail -150 layout.log; exit 1)
+      - name: The layout of another run
+        if: ${{ inputs.check }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download ${{ inputs.check }} -n layout-v54 -D old && mkdir -p out/runs/old/final/nl out/runs/old/final/def && cp old/metrics.json out/runs/old/final/
+          for x in nl.v:nl def:def; do zcat old/*.${x%:*}.gz > out/runs/old/final/${x#*:}/radlink_soc_v54_top.${x%:*}; done
       - name: Metrics
         run: |
           python3 - <<'PY'
@@ -61,14 +69,25 @@ jobs:
           for c in ("max_ss_100C_1v60", "max_ss_n40C_1v60", "nom_tt_025C_1v80"): print(f"{m.get(f'design__max_slew_violation__count__corner:{c}')!s:>14}  pins with a slow transition in {c}")
           PY
       - name: Is it the published layout?
+        if: ${{ !inputs.check }}
         run: |
           zcat "$PUBLISHED" | cmp - out/runs/*/final/nl/*.nl.v && echo "the same gates, one by one" || echo "::warning::other gates than in the published layout"
           zcat "$WIRES" | cmp - out/runs/*/final/def/*.def && echo "in the same places and with the same wires, byte by byte" || echo "::warning::other places or other wires than in the published layout"
-      - name: Pack the results
-        if: always()
+      - name: Each of the 20 parts lost, and the registers that have two cycles to settle
+        if: matrix.chip == 'v54'
         run: |
-          mkdir -p /tmp/r && cp layout.log /tmp/r/; cp pnr/local/bigger_v54.txt /tmp/r/ || true; (cd out/runs/* && tar -czf /tmp/r/reports.tar.gz $(find . -name "*.log" -size -3M -o -name "*.rpt" -size -3M) || true)
+          ln -s out/runs/*/final/nl/*.nl.v chip.nl.v && ln -s out/runs/*/final/def/*.def chip.def && echo "PDK_ROOT=$HOME/.ciel" >> "$GITHUB_ENV"
+          PDK_ROOT=~/.ciel python3 gen/routed.py radlink --netlist chip.nl.v --def chip.def --brief --json parts.json && python3 gen/two_cycles.py chip.nl.v
+      - name: What the timing report does not say
+        if: matrix.chip == 'v54'
+        run: |
+          sudo apt-get install -y -q iverilog ngspice > /dev/null
+          python3 pnr/margins/margins.py --netlist chip.nl.v --def chip.def --only tables,coupling,clocks,power,trunk,supply,flipflop,wires --json margins.json
+      - name: Pack the results
+        if: ${{ always() && !inputs.check }}
+        run: |
+          mkdir -p /tmp/r && cp layout.log /tmp/r/; cp pnr/local/bigger_v54.txt parts.json margins.json /tmp/r/ || true; (cd out/runs/* && tar -czf /tmp/r/reports.tar.gz $(find . -name "*.log" -size -3M -o -name "*.rpt" -size -3M) || true)
           (cd out/runs/*/final && cp metrics.json /tmp/r/ && for f in nl/*.v def/*.def gds/*.gds; do gzip -9 -c "$f" > /tmp/r/$(basename "$f").gz; done) || true
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !inputs.check }}
         with: { name: "layout-${{ matrix.chip }}", path: /tmp/r }

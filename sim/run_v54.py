@@ -57,7 +57,7 @@ MUTANTS = [
     ("a word is used as soon as it leaves the memory", FIFO, "assign ready = v_out_valid && !v_out_new;", "assign ready = v_out_valid;", "two:col[4]"),
     ("its errors are counted as soon as it leaves the memory", FIFO, "= v_out_seen && out_ded;", "= v_out_new && out_ded;", "two:col[4]"),
     ("the scrubber looks without waiting", FIFO, "SETTLE: begin\n                    s1_valid <= go;", "SETTLE: begin\n                    s1_ded   <= look_ded;\n                    s1_valid <= go;", "two:col[4]"),
-    ("the scrubber repairs a place that has just been written", FIFO, "wire        go      = v_s1_valid && !do_wr;", "wire        go      = v_s1_valid;", "fv_fifo_v54"),
+    ("a repair goes before a new word", FIFO, "assign mem_waddr = do_wr ?", "assign mem_waddr = do_wr && !(|v_s1_fix) ?", "fv_fifo_v54"),
     ("nobody looks at the check bit of a command", SPI, "(^rx_byte) ? 7'd0 : rx_byte[6:0]", "rx_byte[6:0]", FUN),
     ("a closed frame takes more bytes", SPI, "reject   <= 1'b1;       // closed", "", FUN),
     ("after a reset there is a frame open", SPI, "            abort_flag <= 1'b0;\n            reject     <= 1'b1;", "            abort_flag <= 1'b0;\n            reject     <= 1'b0;", FUN),

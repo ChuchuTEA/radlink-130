@@ -1,19 +1,24 @@
 name: campaign
 # Breaks the final netlist one cell at a time (gen/fault_campaign.py), and turns each part into noise (gen/noise.py). It runs when the one of v5.4 changes, or by hand
-# with the older ones too.
+# with the older ones too, or with the layout of v5.4 of a run of the `layout` action that is not published yet.
 on:
   workflow_dispatch:
     inputs:
       versions: { description: "v5.1, v5.2, v5.2_librelane, v5.3, v5.3.1 or v5.4, as a JSON list", default: '["v5.4"]' }
+      layout: { description: "the number of a run of the layout action, to break its netlist instead of the published one", default: "" }
   push:
     branches: ["v[0-9]*"]
     paths: [pnr/resultados/v5.4.nl.v.gz]
-permissions: { contents: read }
+permissions: { contents: read, actions: read }
 jobs:
   noise:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v4
+      - name: The netlist of a layout that is not published
+        if: ${{ inputs.layout }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh run download ${{ inputs.layout }} -n layout-v54 -D new && cp new/*.nl.v.gz pnr/resultados/v5.4.nl.v.gz
       - uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -32,6 +37,10 @@ jobs:
       matrix: { version: "${{ fromJSON(inputs.versions || '[\"v5.4\"]') }}" }
     steps:
       - uses: actions/checkout@v4
+      - name: The netlist of a layout that is not published
+        if: ${{ inputs.layout }}
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh run download ${{ inputs.layout }} -n layout-v54 -D new && cp new/*.nl.v.gz pnr/resultados/v5.4.nl.v.gz
       - uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -56,6 +65,7 @@ jobs:
           (to / "summary.json").write_text(json.dumps(all, indent=1) + "\n"); print(json.dumps(all, indent=1))
           PY
       - name: The same as the published ones
+        if: ${{ !inputs.layout }}
         run: diff faults/summary.json pnr/resultados/faults/${{ matrix.version }}/summary.json && echo "the same"
       - uses: actions/upload-artifact@v4
         if: always()
