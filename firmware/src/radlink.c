@@ -12,8 +12,6 @@ enum { DAMAGE = 1, MISCOUNT = 2 };
 #define FULL     0x80u /* READ_STATUS */
 #define EMPTY    0x40u
 #define TAIL     3u    /* bytes that may still be on their way out when the memory is empty */
-#define EARLY    12u   /* with this many bytes ahead there is time to check the first piece of a long frame. If the chip did not hear the order to start,
-                          the rest would be stuck to the end of the frame before */
 #define LOOK     8u    /* look at the counters every so many frames: the one of the frames sent turns around at 16 */
 #define UNSURE   127   /* radlink_t.owed, when it cannot be known how many frames the chip has begun */
 
@@ -214,7 +212,6 @@ radlink_err_t radlink_poll(radlink_t *r)
     size_t n = status & FULL || waiting > RADLINK_FIFO ? 0u : RADLINK_FIFO - waiting;
     if (n > r->left)
         n = r->left;
-    bool check = r->state == START && n && waiting + n >= EARLY;
     if (n) {
         tx[0] = RADLINK_TX_CONT;
         if (r->state == START) {
@@ -229,15 +226,12 @@ radlink_err_t radlink_poll(radlink_t *r)
         r->left -= n;
         r->state = LOAD;
     }
-    check |= !r->left;
-    if (check) {
-        /* The CRC that goes out is the one of what the chip received. If a byte changed on the way, it would hide the error */
-        const uint16_t hi = radlink_read(r, RADLINK_READ_CRC_HI);
-        if ((uint16_t)(hi << 8 | radlink_read(r, RADLINK_READ_CRC_LO)) != r->crc)
-            return drop(r, RADLINK_E_SPI);
-    }
     if (r->left)
         return RADLINK_BUSY;
+    /* The CRC that goes out is the one of what the chip received. If a byte changed on the way, or if the chip did not hear the order to start, it would hide the error */
+    const uint16_t hi = radlink_read(r, RADLINK_READ_CRC_HI);
+    if ((uint16_t)(hi << 8 | radlink_read(r, RADLINK_READ_CRC_LO)) != r->crc)
+        return drop(r, RADLINK_E_SPI);
     r->state = IDLE;
     for (int i = 0; i < 2; i++) /* the chip does not confirm this one. If it heard the first, the second one does nothing */
         radlink_command(r, RADLINK_TX_END_CRC);

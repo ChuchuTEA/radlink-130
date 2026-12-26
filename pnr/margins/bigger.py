@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Which cells have to be bigger so that no wire of the finished layout is slow, without spending the hold margin. It makes ../local/bigger_v531.txt.
+"""Which cells have to be bigger so that no wire of the finished layout is slow, without spending the hold margin. It makes the lists of ../local.
 
-    python pnr/margins/bigger.py [--slew 0.65] [--hold 0.21] [--out FILE]
+    python pnr/margins/bigger.py [--slew 0.65] [--hold 0.21] [--out FILE]                              bigger_v531.txt, from the layout of v5.3
+    python pnr/margins/bigger.py --top radlink_soc_v54_top --netlist N --def D --cold 1.3 --out FILE   bigger_v54.txt, from the one that run_v54.py makes with '{"BIGGER": null}' '{}'
 
 It changes cells on paper and measures again with the wires of the layout, corner by corner. Each round takes the next size of every cell that drives a
 slow pin. The delay cells that protect the hold are part of the problem: they are weak, and some of them drive long wires. A bigger buffer in their place
 would be faster and would spend the hold margin, so they become clkdlybuf4s18_2, which takes about the same time with 0.1 pF and has half the slew.
+
+--slew is the limit with slow transistors, 1.60 V and 100 C. --cold is the one at -40 C, where the same cells are weaker: v5.4 asks for both.
 
 The tree of a sampler is shorter than the one of a lane, so its clock arrives earlier, and the paths from the samplers to the lanes have the least hold
 margin of the chip. The first cell of those three trees becomes clkdlybuf4s50_2, which evens the arrival. In the end, the changes that leave some path with
@@ -21,11 +24,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-from margins import CORNERS, HD, PDK, ROOT, SS, Chip
+from margins import COLD, CORNERS, HD, PDK, ROOT, SS, Chip
 
 OUT = {"X", "Y", "Q", "Q_N", "HI", "LO", "COUT", "SUM"}
 DELAY, LONG = "clkdlybuf4s18_2", "clkdlybuf4s50_2"
-HOLD = [c for c in ((x, w) for x, w in CORNERS if x != SS)]
+HOLD = [(x, w) for x, w in CORNERS if x != SS]
 
 
 def weaker(spef, factor):
@@ -47,7 +50,9 @@ def weaker(spef, factor):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--top", default="radlink_soc_v53_top")
     ap.add_argument("--slew", type=float, default=0.65)
+    ap.add_argument("--cold", type=float)
     ap.add_argument("--hold", type=float, default=0.21)
     ap.add_argument("--trunk", type=float, default=0.2)
     ap.add_argument("--netlist", default=ROOT / "pnr/resultados/v5.3.nl.v.gz")
@@ -58,7 +63,7 @@ def main():
     cells = set(re.findall(r'cell \("sky130_fd_sc_hd__([^"]+)"\)', (HD / f"lib/sky130_fd_sc_hd__{SS}.lib").read_text())) - never
 
     with tempfile.TemporaryDirectory() as work:
-        chip = Chip("radlink_soc_v53_top", a.netlist, a.layout, work)
+        chip = Chip(a.top, a.netlist, a.layout, work)
         for wires in ("min", "nom", "max"):
             weaker(chip.spef(wires), a.trunk)
         kind, driver, net = {}, {}, {}
@@ -69,6 +74,7 @@ def main():
                 net[f"{name}/{pin}"] = wire = wire.lstrip("\\").strip()
                 if pin in OUT:
                     driver[wire] = name
+        limit = {SS: a.slew, **({COLD: a.cold} if a.cold else {})}
         first = {n for n in kind if re.search(r"u_smp_[abc]\.u_ck$", n)}
         change, fixed = {n: LONG for n in first}, set(first)
         assert len(first) == 3
@@ -82,20 +88,21 @@ def main():
 
         def measure(corner, wires, body):
             swap = "".join("replace_cell [get_cells {%s}] sky130_fd_sc_hd__%s\n" % (re.sub(r"[][]", lambda m: "\\" + m[0], n), c) for n, c in change.items())
-            return chip.sta(corner, chip.spef(wires), f'{swap}set_max_transition {a.slew} [current_design]\nputs "== [worst_slack -max] [worst_slack -min]"\n{body}')
+            return chip.sta(corner, chip.spef(wires), f'{swap}set_max_transition {limit.get(corner, a.slew)} [current_design]\nputs "== [worst_slack -max] [worst_slack -min]"\n{body}')
 
         def slow():
-            """{driver: its slowest pin}"""
+            """{driver: how many times over the limit its slowest pin is}"""
             worst = collections.defaultdict(float)
-            for w in (l.split() for l in measure(SS, "max", "report_check_types -max_slew -violators").split("\n") if "(VIOLATED)" in l):
-                wire = net.get(w[0], w[0])
-                worst[driver.get(wire, wire)] = max(worst[driver.get(wire, wire)], float(w[2]))
+            for corner in limit:
+                for w in (l.split() for l in measure(corner, "max", "report_check_types -max_slew -violators").split("\n") if "(VIOLATED)" in l):
+                    wire = net.get(w[0], w[0])
+                    worst[driver.get(wire, wire)] = max(worst[driver.get(wire, wire)], float(w[2]) / limit[corner])
             return worst
 
         def grow():
             for _ in range(9):
                 worst = slow()
-                print(f"{len(change)} changes: {len(worst)} slow nets, the worst {max(worst.values()):.2f} ns", flush=True)
+                print(f"{len(change)} changes: {len(worst)} slow nets, the worst {max(worst.values(), default=0):.2f} times the limit", flush=True)
                 new = {n: c for n in worst if n in kind and n not in fixed and (c := bigger(n))}
                 if not new:
                     return

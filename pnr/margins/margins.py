@@ -11,7 +11,7 @@
     wires       how long is the wire between two gates of the same part?
     cost        how much more area does the chip take than the same one with a single lane and no votes? The watchdog too
 
-    python pnr/margins/margins.py [--only coupling,clocks,...] [--json FILE]           v5.3.1
+    python pnr/margins/margins.py [--only coupling,clocks,...] [--json FILE]           v5.4
     python pnr/margins/margins.py --top NAME --netlist chip.nl.v --def chip.def        another layout with the same pins
 
 It needs openroad, sta, iverilog, magic, ngspice and yosys in the PATH, and PDK_ROOT with sky130A. `trunk`, `supply` and `flipflop` use the transistors of the PDK.
@@ -54,7 +54,9 @@ set_propagated_clock [get_clocks clk]
 """
 SOURCE = "set_driving_cell -lib_cell sky130_fd_sc_hd__%s -pin %s [get_ports clk]"
 SDC, WEAK, SLOW_EDGE = (SDC.replace("CLOCK_SOURCE", x) for x in (SOURCE % ("clkbuf_16", "X"), SOURCE % ("inv_2", "Y"), "set_input_transition 3.0 [get_ports clk]"))
-NOT_BUSY = SDC + "set_false_path -to [get_ports tx_busy]\n"        # the pin that takes the longest only says that the chip is at work: what is left without it?
+NOT_BUSY = SDC + "set_false_path -to [get_ports tx_busy]\n"        # in v5.3, the pin that takes the longest only says that the chip is at work: what is left without it?
+HALF = SDC.replace("-period 20", "-period 40")                    # below 0 C, the datasheet of v5.4 asks for 25 MHz
+LABEL = {SDC: "", NOT_BUSY: ", but for tx_busy", HALF: ", at 25 MHz"}
 
 
 def run(cmd, cwd, **kw):
@@ -218,8 +220,9 @@ def coupling(c):
     r = {"all_the_neighbours": {}, "setup_ns_with_quiet_neighbours": slack(SS, "max", 0)[0], "hold_ns_with_quiet_neighbours": slack(FF, "min", 0)[1]}
     for corner, wires in CORNERS:
         r["all_the_neighbours"][f"{corner} {wires}"] = dict(zip(("setup_ns", "hold_ns"), slack(corner, wires, 1)))
+    r["all_the_neighbours"][f"{COLD} max{LABEL[HALF]}"] = dict(zip(("setup_ns", "hold_ns"), slack(COLD, "max", 1, HALF)))
     r["setup_ns_with_quiet_neighbours_in_the_cold"] = slack(COLD, "max", 0)[0]
-    for k, cases, side, sdc in (("setup", ((SS, "max"),), 0, SDC), ("setup_in_the_cold", ((COLD, "max"),), 0, SDC), ("setup_in_the_cold_but_for_tx_busy", ((COLD, "max"),), 0, NOT_BUSY),
+    for k, cases, side, sdc in (("setup", ((SS, "max"),), 0, SDC), ("setup_in_the_cold", ((COLD, "max"),), 0, SDC), ("setup_in_the_cold_but_for_tx_busy", ((COLD, "max"),), 0, NOT_BUSY), ("setup_in_the_cold_at_25_MHz", ((COLD, "max"),), 0, HALF),
                                 ("hold", ((FF, "min"), (FF, "max")), 1, SDC)):
         lo, hi = 0.0, 1.0
         while hi - lo > 0.01:
@@ -241,8 +244,8 @@ foreach u {%s} { set_clock_uncertainty $u [get_clocks clk]
   puts "== $u [expr $x > 5 ? $x-1 : 0]" }"""      # 0: not even the 5 % that the flow always supposes
     whole, reserve, both = "percent_with_the_reserve_untouched", "percent_using_the_reserve_of_0.25_ns", "percent_using_the_reserve_and_with_half_of_the_neighbours_against"
     r = {whole: {}, reserve: {}, both: {}, "hold_ns": {}, "setup_and_hold_with_a_slow_edge_at_the_clock_pin": {}}
-    for corner, wires, sdc in [(*x, SDC) for x in CORNERS] + [(COLD, "max", NOT_BUSY)]:
-        k = f"{corner} {wires}" + ("" if sdc is SDC else ", but for tx_busy")
+    for corner, wires, sdc in [(*x, SDC) for x in CORNERS] + [(COLD, "max", x) for x in (NOT_BUSY, HALF)]:
+        k = f"{corner} {wires}{LABEL[sdc]}"
         o = c.sta(corner, c.spef(wires), f'puts "hold [worst_slack -min]"\n{loop % "0.25 0.0"}', sdc=sdc)
         for u, x in re.findall(r"== (\S+) (\d+)", o):
             r[whole if float(u) else reserve][k] = int(x)
@@ -555,11 +558,12 @@ def wires(c):
 def cost(c):
     """Area of the cells after the synthesis. The memory of RadLink-130 has its error-correcting code in both. With one lane there is nothing to keep apart, so everything is flat."""
     lib, r = HD / f"lib/sky130_fd_sc_hd__{TT}.lib", {}
-    never = " ".join(f"-dont_use {x}" for x in json.loads((ROOT / "pnr/local/config_v53.json").read_text())["EXTRA_EXCLUDED_CELLS"])
+    conf = {v: json.loads((ROOT / f"pnr/local/config_v{v}.json").read_text()) for v in ("53", "54")}
+    never = " ".join(f"-dont_use {x}" for x in conf["53"]["EXTRA_EXCLUDED_CELLS"])
     rtl = ROOT / "rtl"
     dog = [*sorted((ROOT / "watchdog/rtl").glob("*.v")), rtl / "tmr_maj_v51.v", rtl / "clk_root_v53.v", rtl / "io_sync_v53.v"]
-    chip = [(ROOT / "pnr/local" / f).resolve() for f in json.loads((ROOT / "pnr/local/config_v53.json").read_text())["VERILOG_FILES"]]
-    for name, top, files in (("RadLink-130 v5.3", "radlink_soc_v53_top", chip), ("watchdog", "wdt_top", dog)):
+    chip = {v: [(ROOT / "pnr/local" / f).resolve() for f in conf[v]["VERILOG_FILES"]] for v in conf}
+    for name, top, files in (("RadLink-130 v5.4", "radlink_soc_v54_top", chip["54"]), ("RadLink-130 v5.3", "radlink_soc_v53_top", chip["53"]), ("watchdog", "wdt_top", dog)):
         area = []
         for lanes in (1, 0):
             flat = "" if lanes else "setattr -mod -unset keep_hierarchy *\nsetattr -unset keep_hierarchy */*\nflatten\n"
@@ -651,9 +655,9 @@ ALL = {f.__name__: f for f in (tables, coupling, clocks, power, trunk, supply, f
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--top", default="radlink_soc_v53_top")
-    ap.add_argument("--netlist", default=ROOT / "pnr/resultados/v5.3.1.nl.v.gz")
-    ap.add_argument("--def", dest="layout", default=ROOT / "gds/radlink_v531.def.gz")
+    ap.add_argument("--top", default="radlink_soc_v54_top")
+    ap.add_argument("--netlist", default=ROOT / "pnr/resultados/v5.4.nl.v.gz")
+    ap.add_argument("--def", dest="layout", default=ROOT / "gds/radlink_v54.def.gz")
     ap.add_argument("--only", default=",".join(ALL))
     ap.add_argument("--json")
     a = ap.parse_args()

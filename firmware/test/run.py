@@ -334,15 +334,16 @@ def right_behind(desk):
         b.order("t", 20_000 * k)
         return b, ok, b.order("c"), len(b.orders)
 
-    b, _, start, _ = after(0)
-    word = b.order("d")
-    while b.order("d") == word:
-        b.order("t", 20_000)
-    leaves = b.order("c") - start
     b, _, start, first = after(0)
     b.send(frames[1])
     look = b.when[b.orders.index(READ_STATUS, first)][0] - start + 124              # its first byte is in: 8 bits of 14.3 cycles, and the pauses
-    for k in range(max(0, leaves - look - 20), max(0, leaves - look) + 20):
+    b, _, start, _ = after(0)
+    leaves, word = 0, b.order("d")
+    while leaves < look:                                                            # the next word that leaves after that
+        while b.order("d") == word:
+            b.order("t", 20_000)
+        leaves, word = b.order("c") - start, b.order("d")
+    for k in range(max(0, leaves - look - 20), leaves - look + 20):
         b, ok, *_ = after(k)
         good &= ok and b.send(frames[1]) == b.flush() == OK and b.received()[0] == frames
     return good, "one frame right after another: the second one waits until the CRC of the first one is in the memory"
@@ -661,7 +662,6 @@ def against_the_verilog(desk, seed, runs):
 MUTANTS = [
     ("it fills half of the room that there is", ": RADLINK_FIFO - waiting;", ": (RADLINK_FIFO - waiting + 1u) / 2u;"),
     ("radlink_flush does not wait for the last bytes", "#define TAIL     3u", "#define TAIL     0u"),
-    ("the first piece of a long frame is not checked at once", "#define EARLY    12u", "#define EARLY    99u"),
     ("the counters are not looked at in time", "#define LOOK     8u", "#define LOOK     60u"),
     ("a new frame does not wait for the CRC of the last one", "if (radlink_read(r, RADLINK_READ_FLAGS) & CRC_WAITS)", "if (0)"),
     ("a frame starts without asking who is there", "        if (e != RADLINK_OK)\n            return drop(r, e);\n        if (r->unseen", "        (void)e;\n        if (r->unseen"),
