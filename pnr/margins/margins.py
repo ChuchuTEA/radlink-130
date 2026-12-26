@@ -33,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PDK = Path(os.environ.get("PDK_ROOT", ".")) / "sky130A"
 HD = PDK / "libs.ref/sky130_fd_sc_hd"
+TECH = next((PDK / "libs.tech" / x for x in ("librelane", "openlane") if (PDK / "libs.tech" / x / "rules.openrcx.sky130A.max.calibre").exists()), PDK / "libs.tech/openlane")
 SS, TT, FF, COLD, COOL = "ss_100C_1v60", "tt_025C_1v80", "ff_n40C_1v95", "ss_n40C_1v60", "ss_n40C_1v76"
 CORNERS = [(SS, "max"), (TT, "nom"), (FF, "min"), (FF, "max"), (COLD, "max")]       # transistors, wires
 # The flow looks at the first four. With so little voltage the slow transistors are slower in the cold than in the heat, so at 1.60 V the slowest corner is COLD.
@@ -81,7 +82,7 @@ class Chip:
             (self.work / "rcx.tcl").write_text(
                 f"read_lef {HD}/techlef/sky130_fd_sc_hd__{wires}.tlef\nread_lef {HD}/lef/sky130_fd_sc_hd.lef\nread_lef {HD}/lef/sky130_ef_sc_hd.lef\n"
                 f"read_def {self.df}\ndefine_process_corner -ext_model_index 0 X\n"
-                f"extract_parasitics -ext_model_file {PDK}/libs.tech/openlane/rules.openrcx.sky130A.{wires}.calibre -lef_res"
+                f"extract_parasitics -ext_model_file {TECH}/rules.openrcx.sky130A.{wires}.calibre -lef_res"
                 f"{' -coupling_threshold 0.0 -context_depth 5' if coupled else ''}\nwrite_spef {out}\n")
             run(["openroad", "-exit", "rcx.tcl"], self.work)
         return out

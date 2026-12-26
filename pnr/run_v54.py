@@ -1,26 +1,41 @@
 """RadLink-130 v5.4, RTL to GDS in LibreLane (Colab or local): SKY130A, 50 MHz, 20 parts, each one with its box and its clock tree.
 
     python pnr/run_v54.py [work folder] ['{"SETTING": value}'] ['{"SETTING": value}' only for the last routing]
+    python pnr/run_v54.py [work folder] '{"BIGGER": "make"}'       makes local/bigger_v54.txt again before: it routes twice, in some two hours
+
+The boxes are the ones of v5.3, and the way is the one of v5.3.1 (run_v531.py): a list of bigger cells for the slow wires, which comes from the wires of a first layout
+(margins/bigger.py), a slower first cell in the trees of the samplers, and a last routing that sets aside less room. What is new:
+* The corner of -40 C and 1.60 V. The slow corners of the flow are all at 100 C, and with so little voltage slow transistors are slower in the cold. It is in the final
+  analysis and in the list of bigger cells. The steps that place and route still work with the nine corners of the flow.
+* The repair steps ask for less margin. With 50 % of the slew, as in v5.3, OpenROAD.RepairDesignPostGPL does not end with this circuit: it adds buffers until there is
+  no memory left. With 60, 45, 40 or 30 % it takes seconds.
 """
 import json
+import os
+import subprocess
 import sys
+from pathlib import Path
 
 from parts_flow import run
 from run_v53 import HERE, SETTINGS
 
-BIGGER, LAST = None, None
-# The slow corners of the flow are all at 100 C, and at 1.60 V slow transistors are slower in the cold: that corner goes with the other nine in the final analysis,
-# and the steps that place and route work with the nine
+TOP = "radlink_soc_v54_top"
+BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3", GRT_ADJUSTMENT=0.25)      # still being chosen
+REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=30, DESIGN_REPAIR_MAX_CAP_PCT=30)
 LIBRARY = "pdk_dir::libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__{}.lib"
-CORNERS = ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")
-COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in CORNERS}, STA_CORNERS=[f"{w}_{c}" for w in ("nom", "min", "max") for c in CORNERS],
-            PNR_CORNERS=[f"{w}_{c}" for w in ("nom", "min", "max") for c in CORNERS[:3]])
+CORNERS = [f"{w}_{c}" for w in ("nom", "min", "max") for c in ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")]
+COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")}, STA_CORNERS=CORNERS,
+            PNR_CORNERS=[c for c in CORNERS if "ss_n40C" not in c])
 
 
 def v54(work="run_v54", settings="{}", last="null", pdk_root=None, to=None):
-    settings = {"BIGGER": BIGGER, **SETTINGS, **COLD, **json.loads(settings)}
-    bigger = settings.pop("BIGGER")
-    return run(HERE / "local/config_v54.json", work, "v54", pdk_root, to, bigger and HERE / bigger, LAST if last == "null" else json.loads(last), **settings)
+    settings = {"BIGGER": BIGGER, **SETTINGS, **REPAIR, **COLD, **json.loads(settings)}
+    bigger, config = settings.pop("BIGGER"), HERE / "local/config_v54.json"
+    if bigger == "make":
+        base, bigger = run(config, Path(work) / "first", "v54", pdk_root, "OpenROAD.RCX", **settings), "local/bigger_v54.txt"
+        env = {**os.environ, "PDK_ROOT": str(pdk_root or os.environ.get("PDK_ROOT") or Path.home() / ".ciel")}
+        subprocess.run([sys.executable, HERE / "margins/bigger.py", "--top", TOP, "--netlist", base / f"nl/{TOP}.nl.v", "--def", base / f"def/{TOP}.def", "--cold", "1.3", "--out", HERE / bigger], check=True, env=env)
+    return run(config, work, "v54", pdk_root, to, bigger and HERE / bigger, LAST if last == "null" else json.loads(last), **settings)
 
 
 if __name__ == "__main__":

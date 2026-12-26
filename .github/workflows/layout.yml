@@ -33,7 +33,7 @@ jobs:
           sudo apt-get install -y -q python3-tk python3-venv > /dev/null
           python3 -m venv ~/venv && ~/venv/bin/pip install -q ~/librelane
           ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/librelane/librelane/pdk_hashes.yaml)"
-          which openroad yosys klayout magic netgen verilator yices-smt2
+          which openroad sta yosys klayout magic netgen verilator yices-smt2
       - name: Verilog to GDS
         run: |
           case ${{ matrix.chip }} in
@@ -46,7 +46,7 @@ jobs:
           # A line every 20 seconds, so that a run that dies says where. A step that takes all the memory is stopped before it takes the machine with it
           (while sleep 20; do
              read -r used free <<< "$(free -m | awk '/^Mem/ {print $3, $7}')"
-             echo "$(date +%T) $used MB in use, $free free; $(grep -a "Running '" layout.log | tail -1 | cut -d"'" -f2): $(tail -qn1 "$(ls -t out/runs/*/*/*.log | head -1)" | cut -c1-150)"
+             echo "$(date +%T) $used MB in use, $free free; $(grep -a "Running '" layout.log | tail -1 | cut -d"'" -f2): $(tail -qn1 "$(ls -t out/runs/*/*/*.log out/first/runs/*/*/*.log | head -1)" | cut -c1-150)"
              [ "$free" -gt 1500 ] || pkill -9 openroad
            done) 2> /dev/null &
           ~/venv/bin/python "$@" > layout.log 2>&1 || (tail -150 layout.log; exit 1)
@@ -58,6 +58,7 @@ jobs:
           for k in ("timing__setup__ws__corner:max_ss_100C_1v60", "timing__setup__ws__corner:max_ss_n40C_1v60", "timing__setup__ws__corner:nom_tt_025C_1v80", "timing__hold__ws", "design__die__area",
                     "route__wirelength", "route__antenna_violation__count", "design__max_slew_violation__count", "design__max_cap_violation__count",
                     "magic__drc_error__count", "klayout__drc_error__count", "design__lvs_error__count"): print(f"{m.get(k)!s:>14}  {k}")
+          for c in ("max_ss_100C_1v60", "max_ss_n40C_1v60", "nom_tt_025C_1v80"): print(f"{m.get(f'design__max_slew_violation__count__corner:{c}')!s:>14}  pins with a slow transition in {c}")
           PY
       - name: Is it the published layout?
         run: |
@@ -66,7 +67,7 @@ jobs:
       - name: Pack the results
         if: always()
         run: |
-          mkdir -p /tmp/r && cp layout.log /tmp/r/ && (cd out/runs/* && tar -czf /tmp/r/reports.tar.gz $(find . -name "*.log" -size -3M -o -name "*.rpt" -size -3M) || true)
+          mkdir -p /tmp/r && cp layout.log /tmp/r/; cp pnr/local/bigger_v54.txt /tmp/r/ || true; (cd out/runs/* && tar -czf /tmp/r/reports.tar.gz $(find . -name "*.log" -size -3M -o -name "*.rpt" -size -3M) || true)
           (cd out/runs/*/final && cp metrics.json /tmp/r/ && for f in nl/*.v def/*.def gds/*.gds; do gzip -9 -c "$f" > /tmp/r/$(basename "$f").gz; done) || true
       - uses: actions/upload-artifact@v4
         if: always()

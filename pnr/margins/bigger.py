@@ -8,7 +8,8 @@ It changes cells on paper and measures again with the wires of the layout, corne
 slow pin. The delay cells that protect the hold are part of the problem: they are weak, and some of them drive long wires. A bigger buffer in their place
 would be faster and would spend the hold margin, so they become clkdlybuf4s18_2, which takes about the same time with 0.1 pF and has half the slew.
 
---slew is the limit with slow transistors, 1.60 V and 100 C. --cold is the one at -40 C, where the same cells are weaker: v5.4 asks for both.
+--slew is the limit with slow transistors, 1.60 V and 100 C. --cold is the one at -40 C, where the same cells are weaker. v5.4 asks for both. There, a small
+buffer that takes hold margin away when it grows becomes a delay cell too, and any other change goes back one size at a time, and not all the way.
 
 The tree of a sampler is shorter than the one of a lane, so its clock arrives earlier, and the paths from the samplers to the lanes have the least hold
 margin of the chip. The first cell of those three trees becomes clkdlybuf4s50_2, which evens the arrival. In the end, the changes that leave some path with
@@ -59,7 +60,7 @@ def main():
     ap.add_argument("--def", dest="layout", default=ROOT / "gds/radlink_v53.def.gz")
     ap.add_argument("--out", default=ROOT / "pnr/local/bigger_v531.txt")
     a = ap.parse_args()
-    never = {l.split("__")[1].strip() for l in (PDK / "libs.tech/openlane/sky130_fd_sc_hd/drc_exclude.cells").read_text().split("\n") if "__" in l}
+    never = {l.split("__")[1].strip() for l in next(PDK.glob("libs.tech/*lane/sky130_fd_sc_hd/drc_exclude.cells")).read_text().split("\n") if "__" in l}
     cells = set(re.findall(r'cell \("sky130_fd_sc_hd__([^"]+)"\)', (HD / f"lib/sky130_fd_sc_hd__{SS}.lib").read_text())) - never
 
     with tempfile.TemporaryDirectory() as work:
@@ -76,7 +77,7 @@ def main():
                     driver[wire] = name
         limit = {SS: a.slew, **({COLD: a.cold} if a.cold else {})}
         first = {n for n in kind if re.search(r"u_smp_[abc]\.u_ck$", n)}
-        change, fixed = {n: LONG for n in first}, set(first)
+        change, fixed, before = {n: LONG for n in first}, set(first), collections.defaultdict(list)
         assert len(first) == 3
 
         def bigger(name):
@@ -106,13 +107,16 @@ def main():
                 new = {n: c for n in worst if n in kind and n not in fixed and (c := bigger(n))}
                 if not new:
                     return
+                for n in new:
+                    before[n].append(change.get(n))
                 change.update(new)
 
         def keep_hold():
-            for _ in range(14):
+            for _ in range(20):
                 guilty = set()
                 for corner, wires in HOLD:
-                    o = measure(corner, wires, f"report_checks -path_delay min -format full -group_count 600 -endpoint_count 600 -slack_max {a.hold}")
+                    ask = f"report_checks -path_delay min -format full -slack_max {a.hold} -group_%s 600 -endpoint_%s 600"
+                    o = measure(corner, wires, f"if {{[catch {{{ask % ('path_count', 'path_count')}}}]}} {{{ask % ('count', 'count')}}}")        # OpenSTA changed the names
                     for path in o.split("Startpoint:")[1:]:
                         guilty |= {m[1] for m in re.finditer(r"[v^] (\S+)/(\w+) \(", path.split("data arrival time")[0]) if m[2] in OUT and m[1] in change and m[1] not in first and "clk" not in m[1]}
                 if not guilty:
@@ -120,14 +124,19 @@ def main():
                 print(f"  {len(guilty)} changes take hold margin away", flush=True)
                 for n in guilty:
                     fixed.add(n)
-                    if n.startswith("hold") and change[n] != DELAY:
+                    back = before[n].pop() if a.cold else None
+                    if change[n] != DELAY and (n.startswith("hold") or a.cold and kind[n] == "clkbuf_1"):
                         change[n] = DELAY
+                    elif back:
+                        change[n] = back
                     else:
                         del change[n]
 
         for _ in range(2):
             grow()
             keep_hold()
+        for n, x in sorted(slow().items(), key=lambda x: -x[1])[:12]:
+            print(f"  still slow: {x:.2f} times the limit, {change.get(n, kind.get(n))} {n}{', not to be changed' if n in fixed else ''}")
         for corner, wires in CORNERS:
             s = re.search(r"== (\S+) (\S+)", measure(corner, wires, ""))
             print(f"{corner} {wires}: setup {float(s[1]):+.3f} hold {float(s[2]):+.3f}")
