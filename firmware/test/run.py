@@ -591,6 +591,18 @@ def silent(desk):
     return good, "says when the chip does not transmit, and not too soon"
 
 
+def to_the_end(desk):
+    """radlink_flush, called at sixteen moments, at the slowest rate."""
+    good = True
+    for k in range(16):
+        b = Board(*desk, gap=(60, 60))
+        frame = data(b.rnd, 3 + k % 4)
+        good &= b.init(195_313) == b.send(frame) == OK
+        b.wait(k / 8 * b.byte())
+        good &= b.flush() == OK and b.quiet() and b.received()[0] == [frame]
+    return good, "when radlink_flush returns, nothing else is going to go out"
+
+
 def bad_start(desk):
     """One wrong bit in what radlink_init says, in each place: either it complains, or the chip works as it should."""
     good, said, frame = True, Counter(), bytes(range(30))
@@ -654,7 +666,7 @@ def lost_part(work, lib, netlist, part):
 
 
 def against_the_verilog(desk, seed, runs):
-    return [(arguments, desk), (self_test, desk), (silent, desk), (by_others, desk), (between_two_reads, desk), (bad_start, desk), (counts, desk), (reset_by_others, desk),
+    return [(arguments, desk), (self_test, desk), (silent, desk), (to_the_end, desk), (by_others, desk), (between_two_reads, desk), (bad_start, desk), (counts, desk), (reset_by_others, desk),
             (everyday, desk, [1, 2, 13, 14, 15, 16, 17, 23, 24, 25, 40, 223, 255]), (slow_clock, desk), (right_behind, desk), (always_late, desk), (damaged, desk, seed), (slow_host, desk, seed),
             (nobody, desk), *[(one_wrong_bit, desk, seed, what) for what in WRONG], (anything, desk, seed, runs), (timing, desk, seed)]
 
