@@ -16,10 +16,10 @@ module radlink_lane_v54 #(
     input  wire [4:0]   s1_a,           // the pins {rst_n, tx_en, spi_cs_n, spi_sck, spi_mosi}, as each sampler saw them
     input  wire [4:0]   s1_b,
     input  wire [4:0]   s1_c,
-    input  wire [282:0] st_a,
-    input  wire [282:0] st_b,
-    input  wire [282:0] st_c,
-    output wire [282:0] st_out,
+    input  wire [281:0] st_a,
+    input  wire [281:0] st_b,
+    input  wire [281:0] st_c,
+    output wire [281:0] st_out,
     output wire         dis_out,        // this lane differs from the vote
     input  wire [2:0]   dis_q,          // the flags of the three lanes, two cycles later, from the samplers
     input  wire [13:0]  rd_code,
@@ -35,7 +35,7 @@ module radlink_lane_v54 #(
 
     // ---- State of the lane, and the same state after the vote ----
     wire [37:0] s_tel,  v_tel;
-    wire [17:0] s_io,   v_io;
+    wire [16:0] s_io,   v_io;
     wire [60:0] s_spi,  v_spi;
     wire [15:0] s_crc,  v_crc;
     wire [69:0] s_fifo, v_fifo;
@@ -44,10 +44,10 @@ module radlink_lane_v54 #(
     wire [9:0]  s_scr,  v_scr;
     wire [8:0]  s_cnv,  v_cnv;
     wire [16:0] s_mon,  v_mon;
-    wire [282:0] v;
+    wire [281:0] v;
 
     assign st_out = {s_tel, s_io, s_spi, s_crc, s_fifo, s_frm, s_pipe, s_scr, s_cnv, s_mon};
-    tmr_maj_v51 #(.WIDTH(283)) u_local_vote (.a(st_a), .b(st_b), .c(st_c), .y(v));
+    tmr_maj_v51 #(.WIDTH(282)) u_local_vote (.a(st_a), .b(st_b), .c(st_c), .y(v));
     assign {v_tel, v_io, v_spi, v_crc, v_fifo, v_frm, v_pipe, v_scr, v_cnv, v_mon} = v;
     assign dis_out = (st_out != v);
 

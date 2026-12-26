@@ -66,6 +66,7 @@ SUITE_GROUPS = {
         "fv_cura_v54.sby",
         "fv_fifo_v54.sby",
         "fv_start_v54.sby",
+        "fv_odd_v54.sby",
     ],
 }
 

@@ -4,7 +4,7 @@
     python sim/run_v54.py              functional test, one hit in every flip-flop, a fault in the clock of every part, cosimulation
                                        against v5.3, and the receiver in Python
     python sim/run_v54.py --gates      the chip turned into gates, with each of its 20 parts lost, and the registers that need two cycles to settle (needs yices)
-    python sim/run_v54.py --mutants    adds 36 faults on purpose, one at a time, and checks that some test or proof catches each one (needs sby)
+    python sim/run_v54.py --mutants    adds 48 faults on purpose, one at a time, and checks that some test or proof catches each one (needs sby)
 It needs iverilog, vvp and yosys in the PATH (they come with OSS CAD Suite).
 """
 import argparse
@@ -24,6 +24,7 @@ V53 = [f for f in F53 if f not in FILES]      # v5.3, for the cosimulation
 TOP, LANE, FIFO, MEM, IO = "radlink_soc_v54_top.v", "radlink_lane_v54.v", "fifo_ctrl_v54.v", "ecc_mem_v53.v", "io_sync_v54.v"
 SPI, FRM = "spi_slave_v54.v", "asm_framer_v52.v"
 FUN, SEU = "tb_radlink_soc_v54", "tb_seu_v54"
+NEW = FUN + " +nuevo"                         # only what v5.4 adds
 # (name, file, right text, text with the fault, who has to catch it)
 MUTANTS = [
     ("a lane uses its own register without the vote", LANE, ".v_st(v_scr)", ".v_st(s_scr)", SEU),
@@ -58,11 +59,24 @@ MUTANTS = [
     ("its errors are counted as soon as it leaves the memory", FIFO, "= v_out_seen && out_ded;", "= v_out_new && out_ded;", "two:col[4]"),
     ("the scrubber looks without waiting", FIFO, "SETTLE: begin\n                    s1_valid <= go;", "SETTLE: begin\n                    s1_ded   <= look_ded;\n                    s1_valid <= go;", "two:col[4]"),
     ("a repair goes before a new word", FIFO, "assign mem_waddr = do_wr ?", "assign mem_waddr = do_wr && !(|v_s1_fix) ?", "fv_fifo_v54"),
-    ("nobody looks at the check bit of a command", SPI, "(^rx_byte) ? 7'd0 : rx_byte[6:0]", "rx_byte[6:0]", FUN),
-    ("a closed frame takes more bytes", SPI, "reject   <= 1'b1;       // closed", "", FUN),
-    ("after a reset there is a frame open", SPI, "            abort_flag <= 1'b0;\n            reject     <= 1'b1;", "            abort_flag <= 1'b0;\n            reject     <= 1'b0;", FUN),
-    ("a sampler that stays quiet is not noticed", LANE, " || pin_err || odd_smp;", " || pin_err;", FUN),
-    ("a sampler that reads a pin one cycle late is a false alarm", IO, "assign odd = v_odd2 && now_odd;", "assign odd = now_odd;", FUN),
+    ("nobody looks at the check bit of a command", SPI, "(^rx_byte) ? 7'd0 : rx_byte[6:0]", "rx_byte[6:0]", NEW),
+    ("a closed frame takes more bytes", SPI, "reject   <= 1'b1;       // closed", "", NEW),
+    ("after a reset there is a frame open", SPI, "            abort_flag <= 1'b0;\n            reject     <= 1'b1;", "            abort_flag <= 1'b0;\n            reject     <= 1'b0;", NEW),
+    ("a sampler that stays quiet is not noticed", LANE, " || pin_err || odd_smp;", " || pin_err;", NEW),
+    ("a sampler that reads a pin one cycle late is a false alarm", IO, "assign odd = v_st[16] && now_odd;", "assign odd = now_odd;", NEW),
+    ("pins that change one after another are a false alarm", IO, "(|((s1_a ^ v_s1) | (s1_b ^ v_s1) | (s1_c ^ v_s1))) && (v_s1 == v1);", "|(((s1_a ^ v_s1) | (s1_b ^ v_s1) | (s1_c ^ v_s1)) & ~(v_s1 ^ v1));", NEW),
+    ("the same fault, by formal proof", IO, "(|((s1_a ^ v_s1) | (s1_b ^ v_s1) | (s1_c ^ v_s1))) && (v_s1 == v1);", "|(((s1_a ^ v_s1) | (s1_b ^ v_s1) | (s1_c ^ v_s1)) & ~(v_s1 ^ v1));", "fv_odd_v54"),
+    # These ten were found by an AI agent whose job was to break v5.4: no test noticed them
+    ("a repair that a new word cancels is counted", FIFO, "slot_ok && !do_wr && !(do_mem_pop", "slot_ok && !(do_mem_pop", NEW),
+    ("the same, if the new word comes while the scrubber looks", FIFO, "go && look_sec;", "look_sec;", NEW),
+    ("the count of lost bytes turns around", SPI, "if (v_drop != 4'hF)\n                            drop_cnt <= v_drop + 4'd1;", "drop_cnt <= v_drop + 4'd1;", NEW),
+    ("a frame whose first byte does not fit loses its sync word", SPI, "ovf_flag <= 1'b1;", "ovf_flag <= 1'b1; first_data <= 1'b0;", NEW),
+    ("nobody says that the low byte of the CRC waits", SPI, "v_abort, crc_busy, v_drop}", "v_abort, v_crc_push[0], v_drop}", NEW),
+    ("the ECC self-test waits for the next bytes", FIFO, "(v_mem_cnt != 5'd0) && (bist_inj_ecc", "(count != 5'd0) && (bist_inj_ecc", NEW),
+    ("a word that is repaired at the exit is counted when it goes", FIFO, "(v_out_seen && out_sec)", "(do_rd && out_sec)", NEW),
+    ("a word that cannot be repaired is counted when it goes", FIFO, "= v_out_seen && out_ded;", "= do_rd && out_ded;", NEW),
+    ("a pin shows a word that has not settled", LANE, "busy_q, s_tel[5], s_tel[4]}", "busy_q, s_tel[5], s_tel[4] | (rd_bad && !ready)}", "two:col[4]"),
+    ("the flag of a lane has one register, as in v5.3", IO, "dis_q <= dis_0;", "dis_q <= dis;", "two:a"),
 ]
 # What some faults need besides the change
 EXTRA = {
@@ -72,17 +86,17 @@ EXTRA = {
 
 
 def simulate(rtl: Path, tb: str, work: Path, *plus: str) -> str:
-    out = work / f"{tb}.vvp"
+    tb, *more = tb.split()
+    plus, out = (*more, *plus), work / f"{tb}.vvp"
     cmd = ["iverilog", "-g2005", "-s", tb, "-o", str(out)] + [str(rtl / f) for f in FILES + (V53 if "cosim" in tb else [])] + [f"sim/{tb}.v"]
     subprocess.run(cmd, cwd=ROOT, check=True, stderr=subprocess.DEVNULL)
     return subprocess.run(["vvp", str(out), *plus], cwd=ROOT, capture_output=True, text=True).stdout
 
 
 def caught(rtl: Path, tb: str, work: Path) -> bool:
-    if tb == "cdc":
-        return subprocess.run([sys.executable, str(ROOT / "gen" / "check_cdc_v54.py"), str(rtl)], capture_output=True).returncode != 0
-    if tb.startswith("two"):
-        return subprocess.run([sys.executable, str(ROOT / "gen" / "two_cycles.py"), "--rtl", str(rtl), "--only", tb.partition(":")[2]], capture_output=True).returncode != 0
+    if tb == "cdc" or tb.startswith("two"):       # it has to say FAIL: a program that stops halfway has caught nothing
+        what = ["check_cdc_v54.py", rtl] if tb == "cdc" else ["two_cycles.py", "--rtl", rtl, "--only", tb.partition(":")[2]]
+        return "-> FAIL" in subprocess.run([sys.executable, *map(str, [ROOT / "gen" / what[0], *what[1:]])], capture_output=True, text=True).stdout
     if tb.startswith("gates"):
         return not gates(rtl, tb.partition(":")[2], quiet=True)
     if tb.startswith("fv_"):
@@ -111,7 +125,10 @@ def main() -> int:
         if a.gates:
             bad += not gates()
             bad += subprocess.run([sys.executable, str(ROOT / "gen" / "two_cycles.py")]).returncode != 0
-            bad += subprocess.run([sys.executable, str(ROOT / "gen" / "two_cycles.py"), "--top", "radlink_soc_v53_top", "--only", "col[4]"]).returncode == 0      # the control: v5.3 has to fail
+            for part in ("pins", "a", "col[4]"):                                        # the control: v5.3 has to fail in all three
+                r = subprocess.run([sys.executable, str(ROOT / "gen" / "two_cycles.py"), "--top", "radlink_soc_v53_top", "--only", part], capture_output=True, text=True).stdout
+                print(r, end="", flush=True)
+                bad += "-> FAIL" not in r
         elif a.mutants:
             for name, f, good, broken, tb in MUTANTS:
                 rtl = work / "rtl"

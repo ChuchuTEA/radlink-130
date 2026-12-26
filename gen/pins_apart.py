@@ -28,7 +28,7 @@ import lanecheck as lc  # noqa: E402
 
 CHIPS = {
     "radlink": dict(netlist="pnr/resultados/v5.4.nl.v.gz", top="radlink_soc_v54_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"],
-                    assume=r"u_local_vote\.gen_bit\[(80|166|167)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected", alarm=r"\bst_[abc]\[(15|243|244|248)\]\s*$"),
+                    assume=r"u_local_vote\.gen_bit\[(80|166|167)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected", alarm=r"\bst_[abc]\[(15|243|247)\]\s*$"),
     "v5.3.1": dict(netlist="pnr/resultados/v5.3.1.nl.v.gz", top="radlink_soc_v53_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b", r"gen_(col\[\d+\])"],
                    assume=r"u_local_vote\.gen_bit\[(79|164|165)\]\.u_maj\.[ABC]=0", must="tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"),
     "watchdog": dict(netlist="watchdog/results/wdt_top.nl.v.gz", top="wdt_top", reset="rst_n=0", parts=[r"u_(smp_[abc])\b"], assume=None, must="sys_rst_n,pwr_cut,warn"),

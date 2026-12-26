@@ -82,14 +82,16 @@ module tb_radlink_soc_v54;
         end
     endtask
 
-    // Pins that change right at the clock edge: at random, each sampler reads each pin as it was one cycle before
-    reg        skew = 0;
+    // Pins that change right at the clock edge: at random, each sampler reads each pin as it was one cycle before. With `step`, the host goes in step
+    // with the clock of the chip, and it is always the same sampler, `first`, that reads each change before the other two
+    reg        skew = 0, step = 0;
+    integer    first = 0;
     reg  [4:0] was, late_a, late_b, late_c;
     always @(posedge clk) begin
         late_a = was; was = dut.pins; late_b = late_a; late_c = late_a;
         #2;
         if (skew) begin
-            {late_a, late_b, late_c} = {3{late_a ^ was}} & $random(seed);         // the pins that moved, and who sees them late
+            {late_a, late_b, late_c} = {3{late_a ^ was}} & (step ? ~(15'h7C00 >> 5 * first) : $random(seed));     // the pins that moved, and who sees them late
             dut.u_smp_a.s0         = was ^ late_a;
             dut.gen_tmr.u_smp_b.s0 = was ^ late_b;
             dut.gen_tmr.u_smp_c.s0 = was ^ late_c;
@@ -97,6 +99,14 @@ module tb_radlink_soc_v54;
     end
 
     initial begin
+        if (!$test$plusargs("nuevo")) old_ones;             // con +nuevo, solo lo que agrega la v5.4
+        new_ones;
+        check(lost == 0 && early == 0, "Sin escrituras con FIFO llena; tx_busy cubre todo");
+        $display("\n%0d pruebas, %0d fallas -> %0s", tests, errors, errors ? "FALLA" : "PASS");
+        $finish;
+    end
+
+    task old_ones; begin
         // ---- Compatibilidad con v5.0 ----
         reset_all;
         spi_read(WHO, v);                               check(v == 8'h54, "WHO_AM_I = 0x54");
@@ -355,6 +365,9 @@ module tb_radlink_soc_v54;
         check(sym != exp_n, "Clock of two lanes stopped: the frame does not go out (control)");
         @(negedge clk); #1 give_clock(0); give_clock(1);
 
+    end endtask
+
+    task new_ones; begin
         // ---- New in v5.4 ----
         // A command with one wrong bit does nothing: the 17 commands, each of the 8 bits, in the middle of loading a frame
         n = 0;
@@ -409,14 +422,72 @@ module tb_radlink_soc_v54;
         skew = 0; spi_read(SEUS, v); spi_read(FLAGS, w);
         check(v == 0 && w == 0 && bad == 0 && sym == exp_n, "The fastest SPI, with samplers that disagree: no false alarm");
 
+        // The same times, with a host in step with this clock: after the last bit MOSI, SCK and CS change one after another, and one sampler sees all of it first
+        n = 0; step = 1;
+        for (first = 0; first < 3; first = first + 1) for (off = 3; off < 8; off = off + 1) begin
+            reset_all; skew = 1;
+            for (f = 0; f < 12; f = f + 1) begin
+                spi_cs_n = 0; spi_wait(3); v = WHO;
+                for (j = 7; j >= 0; j = j - 1) begin
+                    spi_mosi = v[j]; spi_wait(1); spi_sck = 1; spi_wait(2); if (j == 0) spi_mosi = 0;
+                    spi_wait(1); if (j == 0 && off == 3) spi_cs_n = 1; spi_sck = 0; spi_wait(j ? 2 : off - 3);
+                end
+                spi_cs_n = 1; spi_wait(8);
+            end
+            skew = 0; if (dut.u_lane_a.seu_count != 0) n = n + 1;
+        end
+        step = 0; check(n == 0, "A host in step with the chip: no hits that never happened");
+
+        // A wrong bit in the memory, and a new word that comes in while the scrubber is on it, at each of its 64 phases: it is repaired and counted, once
+        n = 0; total = 0;
+        for (off = -1; off < 64; off = off + 1) begin       // the first time, only to see how many cycles that word takes
+            reset_all; spi_half = 3; for (i = 0; i < 15; i = i + 1) fr[i] = $random(seed);
+            ref_frame(15); spi_frame(14); @(negedge clk);
+            while ({dut.u_lane_a.u_fifo.scrub_ptr, dut.u_lane_a.u_fifo.phase} != (off < 0 ? 0 : off)) @(negedge clk);
+            fork
+                begin spi_open; spi_byte(CONT, rx_tmp); spi_byte(fr[14], rx_tmp); spi_close; end
+                if (off < 0) while (!dut.u_lane_a.wr_en) begin @(negedge clk); total = total + 1; end
+                else begin
+                    repeat (total - 20) @(negedge clk); k5 = ((total + off) % 64) / 4;      // the place that the scrubber will be on
+                    dut.u_mem.gen_col[6].u_col.mem[k5] = ~dut.u_mem.gen_col[6].u_col.mem[k5];
+                end
+            join
+            spi_half = 5; repeat (140) @(posedge clk); spi_read(SCRUBS, v); spi_read(SEUS, w);
+            spi_cmd(CLOSE); tx_en = 1; drain; if (off >= 0 && k5 > 0 && k5 < 14 && (v != 1 || w != 1 || bad != 0 || sym != exp_n)) n = n + 1;
+        end
+        check(n == 0, "A repair that a new word cancels: done later, and counted once");
+
+        reset_all; for (i = 0; i < 40; i = i + 1) fr[i] = i; spi_frame(40); spi_read(FLAGS, v);
+        check(v == 8'h8F, "24 lost bytes: the count stays at 15");
+
+        // The memory is full and the first byte of a new frame does not fit. The frame keeps its sync word, and the CRC, which counts that byte, gives it away
+        reset_all; spi_write(SET_DIV, 8'd5); for (i = 0; i < 14; i = i + 1) fr[i] = $random(seed); ref_frame(14); spi_frame(14); spi_cmd(CLOSE);
+        for (i = 0; i < 3; i = i + 1) fr[i] = 8'hE1 + i; spi_frame(1); spi_read(FLAGS, w); tx_en = 1; while (dut.u_lane_a.count > 10) @(posedge clk);
+        #1 spi_open; spi_byte(CONT, rx_tmp); spi_byte(fr[1], rx_tmp); spi_byte(fr[2], rx_tmp); spi_close; spi_cmd(CLOSE);
+        {fr[2], fr[3]} = ref_crc(3); fr[0] = 8'hE2; fr[1] = 8'hE3; ref_bytes(4); drain; spi_read(FRAMES, v);
+        check(w == 8'h81 && v == 8'h02 && bad == 0 && sym == exp_n, "A frame whose first byte does not fit still starts");
+
+        reset_all; for (i = 0; i < 15; i = i + 1) fr[i] = $random(seed); ref_frame(15); spi_frame(15); spi_cmd(CLOSE); spi_read(FLAGS, v); spi_read(STATUS, w);
+        spi_write(SET_DIV, 8'd3); tx_en = 1; drain; spi_read(FLAGS, rx_tmp);
+        check(v == 8'h10 && w == 8'h90 && rx_tmp == 8'h00 && bad == 0 && sym == exp_n, "Only the low byte of the CRC waits for room: the flag says it");
+
+        reset_all; for (i = 0; i < 9; i = i + 1) fr[i] = $random(seed); ref_frame(9); spi_frame(1); spi_cmd(BIST_ECC);
+        spi_open; spi_byte(CONT, rx_tmp); for (i = 1; i < 9; i = i + 1) spi_byte(fr[i], rx_tmp); spi_close; repeat (140) @(posedge clk); spi_read(SEUS, v); spi_read(SCRUBS, w);
+        spi_cmd(CLOSE); tx_en = 1; drain; check(v == 0 && w == 0 && bad == 0 && sym == exp_n, "BIST ECC with a single byte: nothing, now or later");
+
+        // A wrong word is counted as soon as it is next to go out, not when it goes: here that takes the 32 bits of the sync word, 8192 cycles
+        n = 0;
+        for (j = 1; j < 3; j = j + 1) begin
+            reset_all; spi_write(SET_DIV, 8'd255); text9; spi_frame(2); tx_en = 1; repeat (2) @(posedge clk); #1;
+            for (i = 0; i < j; i = i + 1) if (i) dut.u_mem.gen_col[3].u_col.mem[1] = ~dut.u_mem.gen_col[3].u_col.mem[1]; else dut.u_mem.gen_col[8].u_col.mem[1] = ~dut.u_mem.gen_col[8].u_col.mem[1];
+            repeat (20) @(posedge clk); spi_read(j == 1 ? SEUS : MBUS, v); spi_read(SCRUBS, w);
+            if (v != 1 || w != 0 || sym > 8) n = n + 1;
+        end
+        check(n == 0, "A wrong word at the exit is counted before it goes out");
+
         // BIST de ECC sin datos: no hace nada ni queda pendiente
         reset_all; spi_cmd(BIST_ECC); repeat (40) @(posedge clk); text9; spi_frame(9); ref_frame(9); spi_cmd(CLOSE); tx_en = 1; drain;
         spi_read(SEUS, v); spi_read(SCRUBS, w);           check(v == 0 && w == 0 && bad == 0, "BIST ECC con la FIFO vacia: sin efecto");
-
-        check(lost == 0 && early == 0, "Sin escrituras con FIFO llena; tx_busy cubre todo");
-
-        $display("\n%0d pruebas, %0d fallas -> %0s", tests, errors, errors ? "FALLA" : "PASS");
-        $finish;
-    end
+    end endtask
 endmodule
 `default_nettype wire

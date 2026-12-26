@@ -63,5 +63,5 @@ jobs:
       - uses: YosysHQ/setup-oss-cad-suite@v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Los 36 errores de la v5.4, uno por vez, y quien detecta cada uno
+      - name: Los 48 errores de la v5.4, uno por vez, y quien detecta cada uno
         run: python3 sim/run_v54.py --mutants

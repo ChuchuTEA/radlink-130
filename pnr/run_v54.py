@@ -9,6 +9,7 @@ The boxes are the ones of v5.3, and the way is the one of v5.3.1 (run_v531.py): 
   analysis and in the list of bigger cells. The steps that place and route still work with the nine corners of the flow.
 * The repair steps ask for less margin. With 50 % of the slew, as in v5.3, OpenROAD.RepairDesignPostGPL does not end with this circuit: it adds buffers until there is
   no memory left. With 60, 45, 40 or 30 % it takes seconds.
+* The wire of the clock pin, which all the parts share, keeps its neighbours three times as far away.
 """
 import json
 import os
@@ -20,7 +21,8 @@ from parts_flow import run
 from run_v53 import HERE, SETTINGS
 
 TOP = "radlink_soc_v54_top"
-BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3", GRT_ADJUSTMENT=0.25)      # still being chosen
+BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3", GRT_ADJUSTMENT=0.25)
+CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})
 REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=30, DESIGN_REPAIR_MAX_CAP_PCT=30)
 LIBRARY = "pdk_dir::libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__{}.lib"
 CORNERS = [f"{w}_{c}" for w in ("nom", "min", "max") for c in ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")]
@@ -29,7 +31,7 @@ COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100
 
 
 def v54(work="run_v54", settings="{}", last="null", pdk_root=None, to=None):
-    settings = {"BIGGER": BIGGER, **SETTINGS, **REPAIR, **COLD, **json.loads(settings)}
+    settings = {"BIGGER": BIGGER, **SETTINGS, **REPAIR, **CLOCK, **COLD, **json.loads(settings)}
     bigger, config = settings.pop("BIGGER"), HERE / "local/config_v54.json"
     if bigger == "make":
         base, bigger = run(config, Path(work) / "first", "v54", pdk_root, "OpenROAD.RCX", **settings), "local/bigger_v54.txt"

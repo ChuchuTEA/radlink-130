@@ -15,7 +15,7 @@ module fv_parts_v54 (
     input wire [4:0] pin_a, pin_b, pin_c        // the same pins, as each sampler catches them
 );
     (* anyconst *) wire [2:0] lost;             // 0-2: that lane; 3-5: that sampler; 6-7: none
-    localparam N = 283;
+    localparam N = 282;
 
     // What reader i sees of the lost part. Readers 0-2 are the lanes; the samplers read only the flag of their lane
     (* anyseq *) wire [N-1:0] x_st0, x_st1, x_st2;

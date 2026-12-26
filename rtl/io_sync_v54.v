@@ -34,16 +34,17 @@ endmodule
 // Each signal changes only if it repeats in 2 of the last 3 samples: a pulse on a pin that lasts one sample does
 // nothing, or at most moves by one cycle an edge that was right next to it. One cycle later than in v5.3.
 //
-// `odd` says that a sampler has been contradicting the other two for three cycles in a row, about pins that were not
-// changing. When a pin changes right at the clock edge a good sampler may see it one cycle before the others, and only one:
-// three in a row would take three pins that change in three consecutive cycles, all of them right at the edge.
+// `odd` says that a sampler has been contradicting the other two for two cycles in a row, and that the vote of no pin changed
+// in either of them. When a pin changes right at the clock edge, a good sampler may see it one cycle before the others, and if
+// the host goes in step with this clock it will always be the same one. But the vote changes in the next cycle, so that never
+// makes two in a row: formal/fv_odd_v54 proves it.
 module io_filter_v54 (
     input  wire        clk,
     input  wire [4:0]  s1_a,            // the pins, as each sampler saw them
     input  wire [4:0]  s1_b,
     input  wire [4:0]  s1_c,
-    input  wire [17:0] v_st,            // voted state: {odd2, odd1, rst_q, h3, h2, h1}
-    output wire [17:0] st_out,
+    input  wire [16:0] v_st,            // voted state: {odd_q, rst_q, h3, h2, h1}
+    output wire [16:0] st_out,
     output wire        rst_n,
     output wire        tx_en_s,
     output wire        cs_high,
@@ -55,28 +56,26 @@ module io_filter_v54 (
     tmr_maj_v51 #(.WIDTH(5)) u_pin_vote (.a(s1_a), .b(s1_b), .c(s1_c), .y(v_s1));
 
     reg [4:0] h1, h2, h3;
-    reg       rst_q, odd1, odd2;
-    assign st_out = {odd2, odd1, rst_q, h3, h2, h1};
+    reg       rst_q, odd_q;
+    assign st_out = {odd_q, rst_q, h3, h2, h1};
 
     wire [4:0] v1 = v_st[4:0], v2 = v_st[9:5], v3 = v_st[14:10];
     wire [4:0] f  = (v1 & v2) | (v2 & v3) | (v1 & v3);
-    wire       v_odd1 = v_st[16], v_odd2 = v_st[17];
 
-    // One sampler says something else about a pin whose vote is the same as in the last cycle
-    wire now_odd = |(((s1_a ^ v_s1) | (s1_b ^ v_s1) | (s1_c ^ v_s1)) & ~(v_s1 ^ v1));
+    // One sampler says something else, and the vote of every pin is the one of the last cycle
+    wire now_odd = (|((s1_a ^ v_s1) | (s1_b ^ v_s1) | (s1_c ^ v_s1))) && (v_s1 == v1);
 
     always @(posedge clk) begin
         h1    <= v_s1;
         h2    <= v1;
         h3    <= v2;
         rst_q <= f[4];
-        odd1  <= now_odd;
-        odd2  <= v_odd1 && now_odd;
+        odd_q <= now_odd;
     end
 
     assign rst_n = v_st[15];
     assign {tx_en_s, cs_high, sck_s, mosi_s} = f[3:0];
-    assign odd = v_odd2 && now_odd;
+    assign odd = v_st[16] && now_odd;
 endmodule
 
 `default_nettype wire

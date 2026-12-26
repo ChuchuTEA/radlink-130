@@ -24,7 +24,7 @@ module radlink_soc_v54_top #(
     output wire mbu_detected
 );
     wire [4:0]   pins = {rst_n, tx_en, spi_cs_n, spi_sck, spi_mosi};
-    wire [282:0] st_a, st_b, st_c;
+    wire [281:0] st_a, st_b, st_c;
     wire [4:0]   s1_a, s1_b, s1_c;
     wire [2:0]   dis, dis_q;
     wire [12:0]  q_a, q_b, q_c;

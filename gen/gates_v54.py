@@ -23,11 +23,11 @@ module clk_root_v53 (input a, output y); BUF _TECHMAP_REPLACE_ (.A(a), .Y(y)); e
 # The options of lanecheck for this chip. The self-test commands, 0x0C and 0x0D, are left out: they inject faults on purpose
 PARTS = ["--part", r"u_(smp_[abc])\b", "--part", r"gen_(col\[\d+\])"]
 SELF_TEST = ["--assume", r"u_local_vote\.gen_bit\[(80|166|167)\]\.u_maj\.[ABC]=0"]
-# When a part is lost, which registers of the others can differ? Those that sample a column of the memory, the counts of hits and of words repaired, with their flags, the two
-# that watch the samplers, and the byte that answers by SPI, which may be showing them. The numbers are bits of the state of a lane (rtl/radlink_lane_v54.v). Nothing else can:
+# When a part is lost, which registers of the others can differ? Those that sample a column of the memory, the counts of hits and of words repaired, with their flags, the one
+# that watches the samplers, and the byte that answers by SPI, which may be showing them. The numbers are bits of the state of a lane (rtl/radlink_lane_v54.v). Nothing else can:
 # neither the count of damaged frames, nor the CRC, nor the other flags
-BITS = [*range(85, 113), *range(116, 130), *range(190, 197), 243, 244, *range(251, 259), *range(267, 275)]
-MAY_DIFFER = ["--may-differ", rf"st_[abc]\[({'|'.join(map(str, BITS))})\]$|\bpad_(out|[abc])\[6\]$|\bdis_[q0]\b|\bseu_(q|reg)$|\bscrub_q$|\bs1_(val|sec)$|\bodd[12]$"]
+BITS = [*range(85, 113), *range(116, 130), *range(190, 197), 243, *range(250, 258), *range(266, 274)]
+MAY_DIFFER = ["--may-differ", rf"st_[abc]\[({'|'.join(map(str, BITS))})\]$|\bpad_(out|[abc])\[6\]$|\bdis_[q0]\b|\bseu_(q|reg)$|\bscrub_q$|\bs1_(val|sec)$|\bodd_q$"]
 OPTIONS = ["--top", TOP, "--reset", "rst_n=0", *PARTS, *SELF_TEST, *MAY_DIFFER, "--must", "tx_valid,tx_c1,tx_c2,tx_busy,mbu_detected"]
 
 
@@ -43,7 +43,7 @@ def synth(rtl, work):
 
 
 def gates(rtl=ROOT / "rtl", only=None, quiet=False):
-    """True if every part can be lost, with any value at any time and since the power comes on, and every clock cell feeds its own part only."""
+    """True if every part can be lost, with any value at any time and since the power comes on, no output pin flickers meanwhile, and every clock cell feeds its own part only."""
     with tempfile.TemporaryDirectory() as d:
         d = Path(d)
         (d / "n.v").write_text(synth(rtl, d))
@@ -57,7 +57,7 @@ def gates(rtl=ROOT / "rtl", only=None, quiet=False):
         j = json.loads((d / "r.json").read_text())
     clock = j["clock_cells_in_no_part"] == 0 and not j["clock_cells_that_feed_other_parts"]
     return j["verdict"] == "PASS" and clock and len(j["parts"]) == (1 if only else 20) and all(
-        p["dead_since_power_on"] and not p["others_that_differ"] for p in j["parts"])
+        p["dead_since_power_on"] and not p["others_that_differ"] and not p["may_flicker"] for p in j["parts"])
 
 
 if __name__ == "__main__":

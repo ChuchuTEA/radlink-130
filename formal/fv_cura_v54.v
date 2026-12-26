@@ -2,7 +2,7 @@
 // RadLink-130 v5.4 - The whole chip heals itself, with no limit of cycles.
 //
 // Theorem: whatever the state of each lane (any three states, even impossible ones), one cycle later the three are equal in all of their
-// 283 registers. The samplers may disagree between them, and so may their flags: the three lanes read the same samplers, so they
+// 282 registers. The samplers may disagree between them, and so may their flags: the three lanes read the same samplers, so they
 // agree anyway. In v5.2 the 10 registers that sampled the pins inside each lane were an exception; now there is none.
 // The self-test of the vote stays off, because its job is to push a lane aside.
 module fv_cura_v54 (
@@ -14,7 +14,7 @@ module fv_cura_v54 (
 );
     reg past = 1'b0;
     always @(posedge clk) past <= 1'b1;
-    wire [282:0] st [0:2];
+    wire [281:0] st [0:2];
     wire [2:0]   dis;
     wire [12:0]  q  [0:2];
     wire [13:0]  we [0:2], d [0:2];

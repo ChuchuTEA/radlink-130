@@ -36,6 +36,19 @@ function [15:0] ref_crc(input integer n);
     end
 endfunction
 
+// Lo mismo, con los n bytes tal cual: sin agregar el CRC
+task ref_bytes(input integer n);
+    integer i, j; reg [31:0] asm_w; reg [7:0] b;
+    begin
+        asm_w = 32'h1ACFFC1D;
+        for (i = 31; i >= 0; i = i - 1) ref_bit(asm_w[i]);
+        for (i = 0; i < n; i = i + 1) begin
+            b = fr[i] ^ PN[8*(63 - i) +: 8];
+            for (j = 7; j >= 0; j = j - 1) ref_bit(b[j]);
+        end
+    end
+endtask
+
 // Agrega a la lista esperada una trama de n bytes + FECF
 task ref_frame(input integer n);
     integer i, j; reg [31:0] asm_w; reg [7:0] b; reg [15:0] c;

@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 6
+cover: mode cover
+cover: depth 10
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal tmr_maj_v51.v clk_root_v53.v io_sync_v54.v fv_odd_v54.v
+prep -top fv_odd_v54
+
+[files]
+../rtl/tmr_maj_v51.v
+../rtl/clk_root_v53.v
+../rtl/io_sync_v54.v
+fv_odd_v54.v

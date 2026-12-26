@@ -8,7 +8,7 @@
 // It is bounded because the fact is bounded: from any state, in cycles 8 to 12.
 module fv_start_v54 (input wire clk, input wire [4:0] pin_a, pin_b, pin_c);
     (* anyconst *) wire [4:0] lost;             // 0-2: that lane; 3-5: that sampler; 6-19: that column of the memory
-    localparam N = 283;
+    localparam N = 282;
     (* anyseq *) wire [3*N-1:0] x_st; (* anyseq *) wire [14:0] x_s; (* anyseq *) wire [2:0] x_dq, x_dis; (* anyseq *) wire [6:0] x_pad;
     (* anyseq *) wire [209:0] x_q; (* anyseq *) wire [41:0] x_rd, x_sc;
     wire [N-1:0] st [0:2]; wire [2:0] dis; wire [12:0] q [0:2]; wire [13:0] we [0:2], d [0:2]; wire [6:0] pad [0:2]; wire [13:0] rd, sc; wire [6:0] y;
@@ -36,7 +36,7 @@ module fv_start_v54 (input wire clk, input wire [4:0] pin_a, pin_b, pin_c);
     tmr_maj_v51 #(.WIDTH(7)) u_pad (.a(lost == 0 ? x_pad : pad[0]), .b(lost == 1 ? x_pad : pad[1]), .c(lost == 2 ? x_pad : pad[2]), .y(y));
     wire [2:0] ok = ~{lost == 2, lost == 1, lost == 0};
     // From cycle 8 on: each good lane is fully reset, except for the history of the pins. The registers that do not start at zero are checked below
-    localparam [N-1:0] ZERO = {{38{1'b1}}, 18'd0, 1'b0, {60{1'b1}}, 16'd0, {70{1'b1}}, {42{1'b1}}, 2'b11, 10'd0, {9{1'b1}}, {17{1'b1}}};
+    localparam [N-1:0] ZERO = {{38{1'b1}}, 17'd0, 1'b0, {60{1'b1}}, 16'd0, {70{1'b1}}, {42{1'b1}}, 2'b11, 10'd0, {9{1'b1}}, {17{1'b1}}};
     integer i;
     always @(posedge clk) if (t >= 8 && t <= 12) begin
         for (i = 0; i < 3; i = i + 1) if (ok[i]) begin
