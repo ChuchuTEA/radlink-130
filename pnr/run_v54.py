@@ -24,10 +24,15 @@ from parts_flow import run
 from run_v53 import HERE, SETTINGS
 
 TOP = "radlink_soc_v54_top"
-BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3", GRT_ADJUSTMENT=0.25)
+BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3")
+# How much of each metal the global routing sets aside: li1, met1 to met5. The pins of the cells take a good part of met1. With the same share for all of them, the wires that
+# cross a lane end up on met1, and the detailed routing does not manage to separate them
+ROUTING = dict(GRT_LAYER_ADJUSTMENTS=[0.99, 0.5, 0.2, 0.1, 0.1, 0])
 CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})
 REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=25, DESIGN_REPAIR_MAX_CAP_PCT=25)
-ANTENNAS = dict(RUN_HEURISTIC_DIODE_INSERTION=False, GRT_ANTENNA_REPAIR_JUMPER_ONLY=True)
+CTS = dict(CTS_APPLY_NDR="none")
+# The first layout only has to say how long each wire is: some wires may still touch each other
+DRAFT = dict(DRT_OPT_ITERS=3, DRT_ANTENNA_REPAIR_ITERS=0, ERROR_ON_TR_DRC=False)
 LIBRARY = "pdk_dir::libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__{}.lib"
 CORNERS = [f"{w}_{c}" for w in ("nom", "min", "max") for c in ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")]
 COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")}, STA_CORNERS=CORNERS,
@@ -35,13 +40,13 @@ COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100
 
 
 def v54(work="run_v54", settings="{}", last="null", pdk_root=None, to=None):
-    settings = {"BIGGER": BIGGER, **SETTINGS, **REPAIR, **ANTENNAS, **CLOCK, **COLD, **json.loads(settings)}
+    settings = {"BIGGER": BIGGER, **SETTINGS, **ROUTING, **REPAIR, **CTS, **CLOCK, **COLD, **json.loads(settings)}
     bigger, config = settings.pop("BIGGER"), HERE / "local/config_v54.json"
     if bigger == "make":
-        base, bigger = run(config, Path(work) / "first", "v54", pdk_root, "OpenROAD.RCX", **settings), "local/bigger_v54.txt"
+        base, bigger = run(config, Path(work) / "first", "v54", pdk_root, "OpenROAD.RCX", jumpers=True, **{**settings, **DRAFT}), "local/bigger_v54.txt"
         env = {**os.environ, "PDK_ROOT": str(pdk_root or os.environ.get("PDK_ROOT") or Path.home() / ".ciel")}
         subprocess.run([sys.executable, HERE / "margins/bigger.py", "--top", TOP, "--netlist", base / f"nl/{TOP}.nl.v", "--def", base / f"def/{TOP}.def", "--cold", "1.3", "--out", HERE / bigger], check=True, env=env)
-    return run(config, work, "v54", pdk_root, to, bigger and HERE / bigger, LAST if last == "null" else json.loads(last), **settings)
+    return run(config, work, "v54", pdk_root, to, bigger and HERE / bigger, LAST if last == "null" else json.loads(last), True, **settings)
 
 
 if __name__ == "__main__":

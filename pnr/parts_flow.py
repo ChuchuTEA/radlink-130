@@ -12,9 +12,10 @@ Classic = Flow.factory.get("Classic")
 step = {s.id: s for s in Classic.Steps}
 
 
-def parts_flow(parts, placer, bigger=None, last=None):
+def parts_flow(parts, placer, bigger=None, last=None, jumpers=False):
     """parts: [[name, text that appears in the names of its cells, x0, y0, x1, y1, density], ...], in microns. placer: local/place_parts.c, compiled.
-    bigger: a list of cells to change for a bigger size of the same one, see local/bigger_cells.tcl. last: settings only for the last global routing."""
+    bigger: a list of cells to change for a bigger size of the same one, see local/bigger_cells.tcl. last: settings only for the last global routing. jumpers: antennas
+    without diodes where they would take a wire of one part inside another one, see local/antennas.tcl."""
     def with_parts(base, ident, title, tcl=None, **settings):
         class Step(base):
             id, name = ident, title
@@ -25,7 +26,7 @@ def parts_flow(parts, placer, bigger=None, last=None):
             def run(self, state_in, **kw):
                 kw, env = self.extract_env(kw)
                 env["PARTS"], env["PLACE_PARTS_BIN"], env["PART_MARGIN"] = " ".join(str(x) for p in parts for x in p), str(placer), "8"
-                env["BIGGER_CELLS"] = str(bigger)
+                env["BIGGER_CELLS"], env["PARTS_TCL"] = str(bigger), str(HERE / "local/parts.tcl")
                 return super().run(state_in, env=env, **kw)
 
             def prepare_env(self, env, state):
@@ -38,6 +39,10 @@ def parts_flow(parts, placer, bigger=None, last=None):
            "OpenROAD.CTS": with_parts(step["OpenROAD.CTS"], "Custom.PartClocks", "One clock tree for each part", "part_clocks.tcl")}
     back = with_parts(OpenROADStep, "Custom.PartBuffers", "Buffers back to their part", "local/part_buffers.tcl")
     size = [with_parts(OpenROADStep, "Custom.BiggerCells", "Bigger drivers for the slow wires", "local/bigger_cells.tcl")] if bigger else []
+    if jumpers:
+        low, last = dict(RT_MAX_LAYER="met4"), {**(last or {}), "RT_MAX_LAYER": "met4"}
+        new.update({s: with_parts(step[s], s, step[s].name, **low) for s in ("OpenROAD.GlobalRouting", "OpenROAD.RepairDesignPostGRT")})
+        new["OpenROAD.RepairAntennasPostGRT"] = with_parts(step["OpenROAD.GlobalRouting"], "Custom.Antennas", "Antennas, with no part inside another", "local/antennas.tcl")
     route = with_parts(step["OpenROAD.GlobalRouting"], "Custom.LastRouting", "Global routing, the last one", **last) if last else step["OpenROAD.GlobalRouting"]
     steps = []
     for s in Classic.Steps:
@@ -54,14 +59,15 @@ def parts_flow(parts, placer, bigger=None, last=None):
     return PartsFlow
 
 
-def run(config_file, work, tag, pdk_root=None, to=None, bigger=None, last=None, **extra):
-    """config_file: the one of pnr/local/run_pnr.py. The keys that LibreLane needs different go in `extra`. Returns the folder with the results."""
+def run(config_file, work, tag, pdk_root=None, to=None, bigger=None, last=None, jumpers=False, **extra):
+    """config_file: the one of pnr/local/run_pnr.py. The keys that LibreLane needs different go in `extra`; there, `_parts` replaces the boxes of the file.
+    Returns the folder with the results."""
     config_file, work = Path(config_file).resolve(), Path(work).resolve()
     work.mkdir(parents=True, exist_ok=True)
     # The kind of processor is fixed (any PC since 2013) because the compiler of each system picks another one, the sums round differently and the cells
     # end up somewhere else. This way the layout is the same everywhere
     subprocess.run(["gcc", "-O3", "-ffast-math", "-march=x86-64-v3", "-o", str(work / "place_parts"), str(HERE / "local/place_parts.c"), "-lm"], check=True)
-    base = json.loads(config_file.read_text(encoding="utf-8"))
+    base = {**json.loads(config_file.read_text(encoding="utf-8")), **{k: extra.pop(k) for k in list(extra) if k.startswith("_")}}
     keep = ("PDK", "CLOCK_PORT", "CLOCK_PERIOD", "SYNTH_PARAMETERS", "DESIGN_NAME", "SYNTH_STRATEGY", "EXTRA_EXCLUDED_CELLS", "FP_SIZING", "DIE_AREA",
             "PL_TARGET_DENSITY_PCT", "SYNTH_CLK_DRIVING_CELL", "RSZ_DONT_TOUCH_RX")
     cfg = {k: base[k] for k in keep if k in base}
@@ -72,5 +78,5 @@ def run(config_file, work, tag, pdk_root=None, to=None, bigger=None, last=None, 
                DESIGN_REPAIR_MAX_SLEW_PCT=50, DESIGN_REPAIR_MAX_CAP_PCT=50, RUN_POST_GRT_DESIGN_REPAIR=True,
                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=40, GRT_DESIGN_REPAIR_MAX_CAP_PCT=40)
     cfg.update(extra)
-    parts_flow(base["_parts"], work / "place_parts", bigger, last)(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
+    parts_flow(base["_parts"], work / "place_parts", bigger, last, jumpers)(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
     return work / "runs" / tag / "final"

@@ -44,7 +44,7 @@ def con_partes(base, ident, nombre, tcl):                        # un paso que r
         def get_script_path(self): return str(Path(__file__).resolve().parent / tcl)
         def run(self, state_in, **kw):
             kw, env = self.extract_env(kw); env["PARTS"] = " ".join(str(x) for p in raw["_parts"] for x in p)
-            env["PLACE_PARTS_BIN"] = os.environ.get("PLACE_PARTS_BIN", "place_parts"); env["CTS_CHAIN"] = str(raw.get("_cts_chain", ""))
+            env["PLACE_PARTS_BIN"] = os.environ.get("PLACE_PARTS_BIN", "place_parts"); env["CTS_CHAIN"] = str(raw.get("_cts_chain", "")); env["PARTS_TCL"] = str(Path(__file__).resolve().parent / "parts.tcl")
             return OpenROADStep.run(self, state_in, env=env, **kw)
     return Paso
 CTS = next(s for s in Classic.Steps if s.id == "OpenROAD.CTS")
