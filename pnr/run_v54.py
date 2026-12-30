@@ -1,15 +1,18 @@
-"""RadLink-130 v5.4, RTL to GDS in LibreLane (Colab or local): SKY130A, 50 MHz, 20 parts, each one with its box and its clock tree.
+"""RadLink-130 v5.4, RTL to GDS in LibreLane 3.1.1 (Colab or local): SKY130A, 50 MHz, 20 parts, each one with its box and its clock tree.
 
     python pnr/run_v54.py [work folder] ['{"SETTING": value}'] ['{"SETTING": value}' only for the last routing]
     python pnr/run_v54.py [work folder] '{"BIGGER": "make"}'       makes local/bigger_v54.txt again before: it routes twice, in some two hours
 
-The boxes are the ones of v5.3, and the way is the one of v5.3.1 (run_v531.py): a list of bigger cells for the slow wires, which comes from the wires of a first layout
-(margins/bigger.py), a slower first cell in the trees of the samplers, and a last routing that sets aside less room. What is new:
+The way is the one of v5.3.1 (run_v531.py): a list of bigger cells for the slow wires, which comes from the wires of a first layout (margins/bigger.py), a slower first
+cell in the trees of the samplers, and a last routing that sets aside less room. What is new:
 * The corner of -40 C and 1.60 V. The slow corners of the flow are all at 100 C, and with so little voltage slow transistors are slower in the cold. It is in the final
   analysis and in the list of bigger cells. The steps that place and route still work with the nine corners of the flow.
 * The repair steps ask for less margin. With 50 % of the slew, as in v5.3, OpenROAD.RepairDesignPostGPL does not end with this circuit: it adds buffers until there is
-  no memory left. With 60, 45, 40 or 30 % it takes seconds.
+  no memory left. With 60, 45, 40, 30 or 25 % it takes seconds.
 * The wire of the clock pin, which all the parts share, keeps its neighbours three times as far away.
+* No antenna diodes. The router hangs them next to the gate that listens, so the wire of a lane that the other two hear had a diode, a piece of that lane, inside each of
+  them: one particle there reaches two lanes. In v5.3.1 there are 32 of those. Here a long wire goes up to another metal just before it arrives.
+* The boxes of the lanes end 16 microns lower, and those of the samplers are wider. The tools add buffers at those edges, and some went out and came near another part.
 """
 import json
 import os
@@ -23,7 +26,8 @@ from run_v53 import HERE, SETTINGS
 TOP = "radlink_soc_v54_top"
 BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3", GRT_ADJUSTMENT=0.25)
 CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})
-REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=30, DESIGN_REPAIR_MAX_CAP_PCT=30)
+REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=25, DESIGN_REPAIR_MAX_CAP_PCT=25)
+ANTENNAS = dict(RUN_HEURISTIC_DIODE_INSERTION=False, GRT_ANTENNA_REPAIR_JUMPER_ONLY=True)
 LIBRARY = "pdk_dir::libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__{}.lib"
 CORNERS = [f"{w}_{c}" for w in ("nom", "min", "max") for c in ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")]
 COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100C_1v60", "ff_n40C_1v95", "ss_n40C_1v60")}, STA_CORNERS=CORNERS,
@@ -31,7 +35,7 @@ COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100
 
 
 def v54(work="run_v54", settings="{}", last="null", pdk_root=None, to=None):
-    settings = {"BIGGER": BIGGER, **SETTINGS, **REPAIR, **CLOCK, **COLD, **json.loads(settings)}
+    settings = {"BIGGER": BIGGER, **SETTINGS, **REPAIR, **ANTENNAS, **CLOCK, **COLD, **json.loads(settings)}
     bigger, config = settings.pop("BIGGER"), HERE / "local/config_v54.json"
     if bigger == "make":
         base, bigger = run(config, Path(work) / "first", "v54", pdk_root, "OpenROAD.RCX", **settings), "local/bigger_v54.txt"

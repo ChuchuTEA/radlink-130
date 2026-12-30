@@ -5,12 +5,15 @@
     python gen/routed.py watchdog         watchdog/results/wdt_top.nl.v.gz
 
 It needs yosys and yices. The functions of the cells are in examples/published/lib, so there is no need for the PDK. With PDK_ROOT it also measures
-the distance between parts, in the DEF. More options, such as --json FILE, go to lanecheck.
+the distance between parts, in the DEF, and it fails if two of them are closer than 20 microns, or if an antenna diode puts a wire of one part inside another one.
+Up to v5.3.1 nobody looked at those diodes, and there are some: there they are counted, and no more. More options, such as --brief, go to lanecheck.
 """
 import argparse
+import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import gates_v53
@@ -28,13 +31,21 @@ def main():
     ap.add_argument("chip", choices=CHIPS)
     ap.add_argument("--netlist")
     ap.add_argument("--def", dest="layout")
+    ap.add_argument("--json")
     a, more = ap.parse_known_args()
     netlist, layout, options = CHIPS[a.chip]
     cmd = [sys.executable, ROOT / "tools/lanecheck.py", a.netlist or ROOT / netlist, "--liberty", os.environ.get("LIB") or ROOT / "examples/published/lib/sky130.lib", *options, "--attack"]
     if os.environ.get("PDK_ROOT"):
         lef = Path(os.environ["PDK_ROOT"]) / "sky130A/libs.ref/sky130_fd_sc_hd/lef"
         cmd += ["--def", a.layout or ROOT / layout, "--lef", lef / "sky130_fd_sc_hd.lef", lef / "sky130_ef_sc_hd.lef"]
-    return subprocess.run([*map(str, cmd), *more]).returncode
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(a.json or Path(d) / "out.json")
+        bad = subprocess.run([*map(str, cmd), "--json", str(out), *more]).returncode
+        j = json.loads(out.read_text()) if out.exists() else {}
+    close = {**j.get("distance_between_parts", {}).get("closer", {}), **(j["antenna_diodes"].get("inside_another_part", {}) if a.chip == "radlink" and j.get("antenna_diodes") else {})}
+    for n, m in sorted(close.items()):
+        print(f"  too close: {n} - {m}")
+    return bad or int(bool(close))
 
 
 if __name__ == "__main__":

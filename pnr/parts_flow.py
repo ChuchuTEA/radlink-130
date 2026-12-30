@@ -41,6 +41,8 @@ def parts_flow(parts, placer, bigger=None, last=None):
     route = with_parts(step["OpenROAD.GlobalRouting"], "Custom.LastRouting", "Global routing, the last one", **last) if last else step["OpenROAD.GlobalRouting"]
     steps = []
     for s in Classic.Steps:
+        if s.id.startswith("OpenROAD.STAMidPNR"):   # only a report, and in LibreLane 3.1.1 it stops with more than one corner
+            continue
         steps.append(new.get(s.id, s))
         steps += [back] if s.id in ("OpenROAD.RepairDesignPostGPL", "OpenROAD.ResizerTimingPostCTS") else []
         steps += [back, *size, route] if s.id == "OpenROAD.RepairDesignPostGRT" else []       # moved, so routed again

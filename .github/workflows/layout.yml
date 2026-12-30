@@ -1,5 +1,6 @@
 name: layout
-# From the Verilog to the GDS on a clean machine, in LibreLane 3.0.19 installed from its own repository, and for v5.4 the proofs and the margins of the result.
+# From the Verilog to the GDS on a clean machine, and for v5.4 the proofs and the margins of the result. v5.4 uses LibreLane 3.1.1, which comes from PyPI with all its tools.
+# The other chips were made with LibreLane 3.0.19, which is installed from its own repository.
 # It runs when something that the layout of v5.4 depends on changes, or by hand: other chips, other settings for pnr/run_v54.py, or only the checks, on the layout of a run that already finished.
 on:
   workflow_dispatch:
@@ -22,12 +23,26 @@ jobs:
     env: { SETTINGS: "${{ inputs.settings || '{}' }}", LAST: "${{ inputs.last || 'null' }}" }
     steps:
       - uses: actions/checkout@v4
+      - name: LibreLane 3.1.1 and SKY130A, from Python packages
+        if: matrix.chip == 'v54'
+        run: |
+          python3 -m venv ~/venv && ~/venv/bin/pip install -q "librelane[tools]==3.1.1"
+          ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/venv/lib/python*/site-packages/librelane/pdk_hashes.yaml)"
+          sudo apt-get install -y -q verilator > /dev/null; echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+          cd ~/.ciel/sky130A && sha256sum libs.ref/sky130_fd_sc_hd/{lef,techlef,gds}/* libs.ref/sky130_fd_sc_hd/lib/*__{tt_025C_1v80,ss_100C_1v60,ss_n40C_1v60,ff_n40C_1v95}.lib libs.tech/{magic/sky130A.tech,netgen/sky130A_setup.tcl,klayout/drc/sky130A_mr.drc} | sed 's#libs[^ ]*/##'
+          find -L libs.tech/{librelane,openlane} -type f 2> /dev/null | sort | xargs sha256sum | grep -v "sky130_fd_sc_[^h]\|_hdll\|_hs\|_hvl"
+      - uses: YosysHQ/setup-oss-cad-suite@v3
+        if: matrix.chip == 'v54'
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
       - uses: cachix/install-nix-action@v31
+        if: matrix.chip != 'v54'
         with:
           extra_nix_config: |
             extra-substituters = https://nix-cache.fossi-foundation.org
             extra-trusted-public-keys = nix-cache.fossi-foundation.org:3+K59iFwXqKsL7BNu6Guy0v+uTlwsxYQxjspXzqLYQs=
       - name: LibreLane 3.0.19, Yices and SKY130A
+        if: matrix.chip != 'v54'
         run: |
           git clone -q --depth 1 -b 3.0.19 https://github.com/librelane/librelane ~/librelane
           (cd ~/librelane && nix profile install .#colab-env && nix profile install nixpkgs#yices)

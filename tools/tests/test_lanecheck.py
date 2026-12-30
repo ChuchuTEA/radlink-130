@@ -173,11 +173,11 @@ import lanecheck
 
 
 class Two:
-    cells, lane_of, inst = {"x": 0, "y": 0}, {"x": "a", "y": "b"}, {}
+    cells, lane_of, inst, diodes = {"x": 0, "y": 0}, {"x": "a", "y": "b"}, {}, {}
 
 
-d, near = lanecheck.separation(Two, {"x": (0, 17.0, 1, 19.72), "y": (0, 37.2, 1, 39.92)})
-ok = abs(d[0] - 17.48) < 1e-6 and near == {"x", "y"}
+d, near, _ = lanecheck.separation(Two, {"x": (0, 17.0, 1, 19.72), "y": (0, 37.2, 1, 39.92)})
+ok = abs(d[0] - 17.48) < 1e-6 and near == {"x": "y", "y": "x"}
 bad += not ok
 print("PASS" if ok else "FAIL", "distance between two lanes ->", round(d[0], 2))
 # Two repeaters take a register of lane C to the vote of lane A. Both are part of A, whatever the order of the netlist
@@ -190,5 +190,19 @@ with tempfile.TemporaryDirectory() as tmp:
 ok = nl.lane("r1") == nl.lane("r2") == "a"
 bad += not ok
 print("PASS" if ok else "FAIL", "repeaters from lane C to lane A ->", nl.lane("r1"), nl.lane("r2"))
+# Antenna diodes next to a vote of lane A. d1 and d2 hang from the wires of B and C, which the output reads too: a particle there reaches two lanes. d3, from a wire that only A
+# hears. d4 is next to B, which drives it. d5, on a pin, moves no part
+text = """module t(input clk, input d, output o); wire qa, qb, qc, n, m, x; ANT d1(.A(qb)); ANT d2(.A(qc)); ANT d3(.A(x)); ANT d4(.A(qb)); ANT d5(.A(d));
+ MAJ3 u_lane_a_v(.A(qa), .B(qb), .C(qc), .Y(n)); AND2 u_lane_a_g(.A(n), .B(x), .Y(m)); DFF u_lane_a_r(.CK(clk), .D(m), .Q(qa)); BUF u_lane_b_x(.A(d), .Y(x));
+ DFF u_lane_b_r(.CK(clk), .D(d), .Q(qb)); DFF u_lane_c_r(.CK(clk), .D(d), .Q(qc)); MAJ3 v(.A(qa), .B(qb), .C(qc), .Y(o)); endmodule"""
+with tempfile.TemporaryDirectory() as tmp:
+    (Path(tmp) / "t.v").write_text(text)
+    nl = lanecheck.Netlist([Path(tmp) / "t.v"], [LIB], "t", r"u_lane_([abc])", tmp)
+where = {"u_lane_a_v": 0, "u_lane_a_g": 4, "u_lane_a_r": 8, "d1": 3, "d2": 12, "d3": 16, "d5": 17, "u_lane_b_r": 100, "u_lane_b_x": 110, "d4": 101, "u_lane_c_r": 200}
+box = {n: (x, 0, x + 1, 2.72) for n, x in where.items()}
+_, near, inside = lanecheck.separation(nl, box)
+ok = sorted(nl.shared_wires()) == ["qb", "qc"] and not near and set(inside) == {"d1", "d2"}
+bad += not ok
+print("PASS" if ok else "FAIL", "antenna diodes of a lane inside another one ->", nl.shared_wires(), inside)
 print(f"{len(CASES)} netlists, {len(TRAPS)} traps, {len(HEALTHY)} healthy circuits")
 sys.exit(bool(bad))

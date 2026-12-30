@@ -108,6 +108,11 @@ module tb_radlink_soc_v54;
 
     task old_ones; begin
         // ---- Compatibilidad con v5.0 ----
+        // The self-test of the code spoils one bit, and no more. In words of zeros a second one would be seen
+        reset_all; for (i = 0; i < 12; i = i + 1) fr[i] = 8'h00; spi_frame(12); n = 0;
+        for (j = 1; j < 5; j = j + 1) begin
+            spi_cmd(BIST_ECC); repeat (140) @(posedge clk); spi_read(SCRUBS, v); spi_read(MBUS, w); if (v != j || w != 0) n = n + 1;
+        end
         reset_all;
         spi_read(WHO, v);                               check(v == 8'h54, "WHO_AM_I = 0x54");
         text9; spi_frame(9); ref_frame(9);
@@ -115,7 +120,7 @@ module tb_radlink_soc_v54;
         spi_read(STATUS, v); spi_cmd(CLOSE); spi_read(STATUS, w);
         check(v[4:0] == 9 && w[4:0] == 11, "END_CRC agrega 2 bytes (9 -> 11)");
         spi_cmd(BIST_ECC); repeat (140) @(posedge clk);
-        spi_read(SCRUBS, v); spi_read(SEUS, w);           check(v == 1 && w == 1, "BIST ECC: 1 reparacion, 1 SEU");
+        spi_read(SCRUBS, v); spi_read(SEUS, w);           check(v == 1 && w == 1 && n == 0, "BIST ECC: 1 reparacion, 1 SEU");
         spi_cmd(CLEAR); spi_cmd(BIST_TMR); spi_read(SEUS, v); check(v == 1, "BIST TMR: 1 SEU");
         spi_cmd(CLEAR); spi_read(SEUS, v);               check(v == 0, "CLEAR_SEU");
         tx_en = 1; drain;

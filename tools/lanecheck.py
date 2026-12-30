@@ -96,6 +96,8 @@ class Netlist:
                 raise SystemExit(f"{n} ({c['type']}) has an inout pin: not modelled")
             if con:
                 self.cells[n] = (c["type"], con, {p for p in con if d[p] == "output"})
+        no_output = {t for t in {c[0] for c in self.cells.values()} if all(p["direction"] != "output" for p in lib[t]["ports"].values())}
+        self.diodes = {n: b for n, (t, con, out) in self.cells.items() if t in no_output for b in con.values()}  # antenna diodes
         self.cells = {n: c for n, c in self.cells.items() if c[2]}  # fill, tap and antenna cells drive nothing
         off, cell = set(), None  # an old Yosys reads a cell that can let go of its output as if it could not
         for l in self.liberty:
@@ -332,7 +334,7 @@ class Netlist:
                 f"nets with more than one driver: {short(sorted(self.nets.get(b, [f'constant {b}'])[0] for b in many))}"
             )
         self.drv, self.use = {b: n for b, n in drv.items() if n}, use
-        ext = {b for p in self.ports.values() for b in p["bits"]}
+        ext = self.pin_nets = {b for p in self.ports.values() for b in p["bits"]}
         loose = [n for n in self.cells if n not in self.lane_of]
         if self.keep_shared:
             loose = [n for n in loose if not self.keep_shared.search(n)]
@@ -358,6 +360,22 @@ class Netlist:
                 rule = drivers
             else:
                 break
+
+    def listeners(self, b):
+        """The parts that read this wire. None: a cell of no part, or an output pin."""
+        return {self.lane(u) for u in self.use.get(b, ())} | ({None} if b in self.pin_nets else set())
+
+    def shared_wires(self):
+        """The wires that go from one part to another and that more than one part reads, the one that drives it included. A particle on an antenna diode
+        moves the whole wire, so one of these is a piece of a part that may end up inside another one."""
+        return sorted(self.nets[b][0] for b, n in self.drv.items() if (p := self.lane(n)) and len(l := self.listeners(b)) > 1 and l - {p, None})
+
+    def covered_by(self, n):
+        """The parts whose loss covers what a particle on this antenna diode does: it moves the wire, and the one that drives it can do that too. If only one part
+        listens, that one too. Empty: the wire of an input pin, or of a cell of no part."""
+        b = self.diodes[n]
+        d, l = self.lane(self.drv.get(b, "")), self.listeners(b)
+        return {d} | (l - {None} if len(l) == 1 else set()) if d else set()
 
     def merged(self):
         """Lanes where no register and no gate is left, only buffers: synthesis merged that copy into another one, and only its names are there."""
@@ -1573,25 +1591,42 @@ def placement(def_file, lef_files):
     return box, [int(v) / u for v in re.search(r"DIEAREA \( (\d+) (\d+) \) \( (\d+) (\d+) \)", t).groups()]
 
 
-def separation(nl, box, limit=20.0):
-    """Distance between cells of different lanes, counting the buffers that the tools added. Returns the smallest one and the cells closer than `limit`."""
-    grid, best, near = defaultdict(list), (1e9, None, None), set()
-    tall = max((y1 - y0 for _, y0, _, y1 in box.values()), default=0)
-    mine = [(n, nl.lane_of[n], box[i]) for n in nl.cells if n in nl.lane_of and (i := nl.inst.get(n, n)) in box]
-    for c in mine:
-        for i in range(int(c[2][0] // limit), int(c[2][2] // limit) + 1):
-            grid[i, int(c[2][1] // limit)].append(c)
-    for n, l, (x0, y0, x1, y1) in mine:
+def neighbours(things, limit):
+    """things: {name: (parts, box)}. Every two that are around `limit` from each other, or closer, and that have no part in common: (one, the other, distance)."""
+    grid = defaultdict(list)
+    tall = max((b[3] - b[1] for _, b in things.values()), default=0)
+    for n, (_, b) in things.items():
+        for i in range(int(b[0] // limit), int(b[2] // limit) + 1):
+            grid[i, int(b[1] // limit)].append(n)
+    for n, (l, (x0, y0, x1, y1)) in things.items():
         for i in range(int(x0 // limit) - 1, int(x1 // limit) + 2):
             for j in range(int((y0 - limit - tall) // limit), int((y1 + limit) // limit) + 1):
-                for m, k, (u0, v0, u1, v1) in grid.get((i, j), ()):
-                    if k != l:
-                        d = (max(0, u0 - x1, x0 - u1) ** 2 + max(0, v0 - y1, y0 - v1) ** 2) ** 0.5
-                        if d < best[0]:
-                            best = (d, n, m)
-                        if d < limit:
-                            near.add(n)
-    return (best if best[1] else (limit, None, None)), near
+                for m in grid.get((i, j), ()):
+                    k, (u0, v0, u1, v1) = things[m]
+                    if not k & l:
+                        yield n, m, (max(0, u0 - x1, x0 - u1) ** 2 + max(0, v0 - y1, y0 - v1) ** 2) ** 0.5
+
+
+def separation(nl, box, limit=20.0):
+    """Distance between the cells of different parts, counting the buffers that the tools added. Returns the closest two, (distance, one, the other), what has
+    a cell of another part closer than `limit`, {name: that cell}, and the antenna diodes that take a wire of one part inside another one, {diode: what it has close}.
+    A diode close to a cell does no harm if the loss of a single part covers both."""
+    here = lambda n: box.get(nl.inst.get(n, n))
+    cells = {n: ({nl.lane_of[n]}, b) for n in nl.cells if n in nl.lane_of and (b := here(n))}
+    best, near, inside = (limit, None, None), {}, {}
+    for n, m, d in neighbours(cells, limit):
+        if d < best[0] or not best[1]:
+            best = d, n, m
+        if d < limit:
+            near[n] = m
+    diodes = {n: (c, b) for n in nl.diodes if (c := nl.covered_by(n)) and (b := here(n))}
+    for n, m, d in neighbours(cells | diodes, limit):
+        if d < limit and n in diodes and m not in diodes:
+            inside[n] = m
+    for n, m, d in neighbours({n: x for n, x in diodes.items() if n not in inside}, limit):  # two diodes of two parts, both where they can be, but close to each other
+        if d < limit:
+            inside[n] = m
+    return best, near, inside
 
 
 def short(names, k=6):
@@ -1781,9 +1816,15 @@ def describe(nl, a, copies, ck, sh, fixed):
         print(f"  WARNING: only {len(nl.lanes)} lane(s) left in the netlist. Were they merged?")
     if not a.reset:
         print("  WARNING: no --reset. The proof assumes that the lanes agree at the start, nobody checked it")
+    wires, diodes, apart = nl.shared_wires(), {}, {}
+    print(f"  wires from one part to another that several parts hear: {len(wires)}")
+    if nl.diodes:
+        on = lambda wires: sum(1 for b in nl.diodes.values() if b in wires)
+        diodes = {"all": len(nl.diodes), "clock_pin": on(nl.clock_pin), "other_pins": on(nl.pin_nets - nl.clock_pin)}
     if a.def_file:
-        best, near = separation(nl, placement(a.def_file, a.lef)[0], a.distance)
+        best, near, inside = separation(nl, placement(a.def_file, a.lef)[0], a.distance)
         moved = [n for n in near if not nl.says(n)]
+        apart = {"um": round(best[0], 1), "closer": near}
         print(
             "  distance between parts: "
             + (
@@ -1791,6 +1832,15 @@ def describe(nl, a, copies, ck, sh, fixed):
                 if best[1]
                 else f"more than {a.distance:g} um"
             )
+        )
+        diodes |= {"inside_another_part": inside} if diodes else {}
+    if diodes:
+        print(f"  antenna diodes: {diodes['all']}, {diodes['clock_pin']} on the wire of the clock pin and {diodes['other_pins']} on those of other pins", end="")
+        inside = diodes.get("inside_another_part")
+        print(
+            "" if inside is None
+            else ". None hangs from a wire of one part inside another one" if not inside
+            else f". {len(inside)} hang from a wire that one part drives and others hear, and are inside one of these: a particle there reaches two parts"
         )
     return {
         "top": a.top,
@@ -1805,6 +1855,9 @@ def describe(nl, a, copies, ck, sh, fixed):
         "clock_cells": len(ck),
         "clock_cells_in_no_part": len(loose),
         "clock_cells_that_feed_other_parts": cross,
+        "wires_heard_by_several_parts": wires,
+        "distance_between_parts": apart,
+        "antenna_diodes": diodes,
         "parts": [],
     }
 
