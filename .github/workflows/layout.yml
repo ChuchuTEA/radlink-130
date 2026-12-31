@@ -27,8 +27,8 @@ jobs:
         if: matrix.chip == 'v54'
         run: |
           python3 -m venv ~/venv && ~/venv/bin/pip install -q "librelane[tools]==3.1.1"
-          ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/venv/lib/python*/site-packages/librelane/pdk_hashes.yaml)"
-          sudo apt-get install -y -q verilator > /dev/null; echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+          for i in 1 2 3 4; do ~/venv/bin/ciel enable --pdk-family sky130 "$(sed -n 's/^sky130: *//p' ~/venv/lib/python*/site-packages/librelane/pdk_hashes.yaml)" && break; done
+          sudo apt-get install -y -q verilator klayout > /dev/null; echo "$HOME/venv/bin" >> "$GITHUB_PATH"; klayout -v
           cd ~/.ciel/sky130A && sha256sum libs.ref/sky130_fd_sc_hd/{lef,techlef,gds}/* libs.ref/sky130_fd_sc_hd/lib/*__{tt_025C_1v80,ss_100C_1v60,ss_n40C_1v60,ff_n40C_1v95}.lib libs.tech/{magic/sky130A.tech,netgen/sky130A_setup.tcl,klayout/drc/sky130A_mr.drc} | sed 's#libs[^ ]*/##'
           find -L libs.tech/{librelane,openlane} -type f 2> /dev/null | sort | xargs sha256sum | grep -v "sky130_fd_sc_[^h]\|_hdll\|_hs\|_hvl"
       - uses: YosysHQ/setup-oss-cad-suite@v3
@@ -66,7 +66,9 @@ jobs:
              echo "$(date +%T) $used MB in use, $free free; $(grep -a "Running '" layout.log | tail -1 | cut -d"'" -f2): $(tail -qn1 "$(ls -t out/runs/*/*/*.log out/first/runs/*/*/*.log | head -1)" | cut -c1-150)"
              [ "$free" -gt 1500 ] || pkill -9 openroad
            done) 2> /dev/null &
-          ~/venv/bin/python "$@" > layout.log 2>&1 || (tail -150 layout.log; exit 1)
+          ~/venv/bin/python "$@" > layout.log 2>&1 || BAD=1
+          for d in out/first/runs/*/*detailedrouting out/runs/*/*{detailedrouting,antennaspostdrt}; do echo "$d: $(cat "$d"/*.log 2> /dev/null | tr '\r' '\n' | awk '/Completing 100%/ {printf "%s ", $4}')"; done
+          [ -z "$BAD" ] || (cat "$(ls -t out/runs/*/*/*.drc | head -1)" | head -90; tail -150 layout.log; exit 1)
       - name: The layout of another run
         if: ${{ inputs.check }}
         env: { GH_TOKEN: "${{ github.token }}" }

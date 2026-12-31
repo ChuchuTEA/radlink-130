@@ -1,6 +1,7 @@
 // Global placer with one box for each part of the chip, by simulated annealing. v5.3: any number of boxes, each with its own density.
 // It minimizes wire length (half perimeter) with a limit of occupation per bin. OpenROAD makes the result legal afterwards.
 // Usage: place_parts input.txt output.txt [millions of moves] [seed]
+// MIDDLE, in the environment: 0.2 lets the middle of a tall box have 0.8 times its occupation, and its ends 1.2 times. The wires crowd in the middle.
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -61,11 +62,12 @@ int main(int argc, char **argv) {
     for (int n = 0; n < M; n++) for (int k = ns[n]; k < ns[n + 1]; k++) if (np_c[k] >= 0) { int i = np_c[k]; cn[cs[i] + t[i]++] = n; }
     const float H = 2.72f; bw = 9.2f; bh = 3 * H;
     BX = (int)((core.x1 - core.x0) / bw); BY = (int)((core.y1 - core.y0) / bh); bw = (core.x1 - core.x0) / BX; bh = (core.y1 - core.y0) / BY;
-    use_ = calloc(BX * BY, 4); cap = malloc(BX * BY * 4);
+    use_ = calloc(BX * BY, 4); cap = malloc(BX * BY * 4); const float middle = getenv("MIDDLE") ? atof(getenv("MIDDLE")) : 0;
     for (int b = 0; b < BX * BY; b++) {                           // each bin admits what its box admits, over the area that is inside
         float x = core.x0 + (b % BX) * bw, y = core.y0 + (b / BX) * bh; int in = 0; cap[b] = 0;
         for (int k = 0; k < K; k++) {
-            float s = shared(x, x + bw, box[k].x0, box[k].x1) * shared(y, y + bh, box[k].y0, box[k].y1);
+            float s = shared(x, x + bw, box[k].x0, box[k].x1) * shared(y, y + bh, box[k].y0, box[k].y1), tall = box[k].y1 - box[k].y0;
+            if (s > 0 && middle && tall > 100) s *= 1 + middle * (4 * fabsf((y + bh / 2 - box[k].y0) / tall - 0.5f) - 1);
             if (s > 0) { cap[b] += box[k].u * s; in = 1; }
         }
         if (!in) cap[b] = util * bw * bh;

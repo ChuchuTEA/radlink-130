@@ -461,7 +461,7 @@ def chains(c):
     """Which registers may read a signal in motion, and which ones read them in turn. {case: {register: the ones that store it again, or None if in the next cycle it is already in use}}
     In v5.3 there are two cases, and each register has one cycle to decide. In v5.4 there are three, and each one has two: gen/two_cycles.py proves it on the gates."""
     types = {n.strip().lstrip("\\"): t for t, n in re.findall(r"\n\s*(sky130_fd_sc_hd__\w+)\s+(\\\S+ |\w+)\s*\(", c.nl.read_text())}
-    ffs = [n for n in types if "__df" in types[n]]
+    ffs = [n for n in types if re.search("__e?df", types[n])]
     samplers, columns = [n for n in ffs if "u_smp_" in n], defaultdict(list)
     for n in ffs:
         if "gen_col[" in n:

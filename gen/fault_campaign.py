@@ -100,15 +100,17 @@ def word(b):
     )
 
 
-def expression(m, b, con):
-    """The value of net b, inside cell type m, as a function of its pins."""
+def expression(m, b, con, own={}):
+    """The value of net b, inside cell type m, as a function of its pins. own: what the cell itself keeps, for a register with an enable pin."""
+    if b in own:
+        return own[b]
     for p, d in m["ports"].items():
         if d["direction"] == "input" and d["bits"][0] == b:
             return word(con[p])
     if b in ("0", "1"):
         return word(b)
     c = next(c for c in m["cells"].values() if b in c["connections"].get("Y", ()))
-    return OPS[c["type"]].format(**{p: expression(m, v[0], con) for p, v in c["connections"].items() if p != "Y"})
+    return OPS[c["type"]].format(**{p: expression(m, v[0], con, own) for p, v in c["connections"].items() if p != "Y"})
 
 
 index = {f: i for i, f in enumerate(nl.ff)}
@@ -121,7 +123,7 @@ for n, (t, con, outputs) in nl.cells.items():
         i, ff = index[n], next(c for c in m["cells"].values() if "DFF" in c["type"])
         assert ff["type"] == "$_DFF_P_", (n, ff["type"])
         load.append(
-            f"d = {expression(m, ff['connections']['D'][0], con)}; q[{i}] = (d & en[{i}]) | (q[{i}] & ~en[{i}]);"
+            f"d = {expression(m, ff['connections']['D'][0], con, {ff['connections']['Q'][0]: f'q[{i}]'})}; q[{i}] = (d & en[{i}]) | (q[{i}] & ~en[{i}]);"
         )
         for p in outputs:
             sign = "" if m["ports"][p]["bits"][0] == ff["connections"]["Q"][0] else "~"

@@ -7,11 +7,11 @@ The way is the one of v5.3.1 (run_v531.py): a list of bigger cells for the slow 
 cell in the trees of the samplers, and a last routing that sets aside less room. What is new:
 * The corner of -40 C and 1.60 V. The slow corners of the flow are all at 100 C, and with so little voltage slow transistors are slower in the cold. It is in the final
   analysis and in the list of bigger cells. The steps that place and route still work with the nine corners of the flow.
-* The repair steps ask for less margin. With 50 % of the slew, as in v5.3, OpenROAD.RepairDesignPostGPL does not end with this circuit: it adds buffers until there is
-  no memory left. With 60, 45, 40, 30 or 25 % it takes seconds.
+* The repair steps ask for less margin. With 50 % of the slew, as in v5.3, OpenROAD.RepairDesignPostGPL (in LibreLane 3.0.19) did not end with this circuit: it added buffers
+  until there was no memory left. With 60, 45, 40, 30 or 25 % it took seconds.
 * The wire of the clock pin, which all the parts share, keeps its neighbours three times as far away.
-* No antenna diodes. The router hangs them next to the gate that listens, so the wire of a lane that the other two hear had a diode, a piece of that lane, inside each of
-  them: one particle there reaches two lanes. In v5.3.1 there are 32 of those. Here a long wire goes up to another metal just before it arrives.
+* No antenna diode takes a wire of one part inside another one. The router hangs them next to the gate that listens, so the wire of a lane that the other two hear had a
+  diode, a piece of that lane, inside each of them: one particle there reaches two lanes. In v5.3.1 there are 32 of those. See local/antennas.tcl.
 * The boxes of the lanes end 16 microns lower, and those of the samplers are wider. The tools add buffers at those edges, and some went out and came near another part.
 """
 import json

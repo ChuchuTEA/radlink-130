@@ -12,10 +12,10 @@ Classic = Flow.factory.get("Classic")
 step = {s.id: s for s in Classic.Steps}
 
 
-def parts_flow(parts, placer, bigger=None, last=None, jumpers=False):
+def parts_flow(parts, placer, bigger=None, last=None, jumpers=False, middle=0):
     """parts: [[name, text that appears in the names of its cells, x0, y0, x1, y1, density], ...], in microns. placer: local/place_parts.c, compiled.
     bigger: a list of cells to change for a bigger size of the same one, see local/bigger_cells.tcl. last: settings only for the last global routing. jumpers: antennas
-    without diodes where they would take a wire of one part inside another one, see local/antennas.tcl."""
+    without diodes where they would take a wire of one part inside another one, see local/antennas.tcl. middle: see local/place_parts.c."""
     def with_parts(base, ident, title, tcl=None, **settings):
         class Step(base):
             id, name = ident, title
@@ -26,7 +26,7 @@ def parts_flow(parts, placer, bigger=None, last=None, jumpers=False):
             def run(self, state_in, **kw):
                 kw, env = self.extract_env(kw)
                 env["PARTS"], env["PLACE_PARTS_BIN"], env["PART_MARGIN"] = " ".join(str(x) for p in parts for x in p), str(placer), "8"
-                env["BIGGER_CELLS"], env["PARTS_TCL"] = str(bigger), str(HERE / "local/parts.tcl")
+                env["BIGGER_CELLS"], env["PARTS_TCL"], env["MIDDLE"] = str(bigger), str(HERE / "local/parts.tcl"), str(middle)
                 return super().run(state_in, env=env, **kw)
 
             def prepare_env(self, env, state):
@@ -62,7 +62,7 @@ def parts_flow(parts, placer, bigger=None, last=None, jumpers=False):
 
 
 def run(config_file, work, tag, pdk_root=None, to=None, bigger=None, last=None, jumpers=False, **extra):
-    """config_file: the one of pnr/local/run_pnr.py. The keys that LibreLane needs different go in `extra`; there, `_parts` replaces the boxes of the file.
+    """config_file: the one of pnr/local/run_pnr.py. The keys that LibreLane needs different go in `extra`; there, `_parts` and `_middle` replace the ones of the file.
     Returns the folder with the results."""
     config_file, work = Path(config_file).resolve(), Path(work).resolve()
     work.mkdir(parents=True, exist_ok=True)
@@ -80,5 +80,5 @@ def run(config_file, work, tag, pdk_root=None, to=None, bigger=None, last=None, 
                DESIGN_REPAIR_MAX_SLEW_PCT=50, DESIGN_REPAIR_MAX_CAP_PCT=50, RUN_POST_GRT_DESIGN_REPAIR=True,
                GRT_DESIGN_REPAIR_MAX_SLEW_PCT=40, GRT_DESIGN_REPAIR_MAX_CAP_PCT=40)
     cfg.update(extra)
-    parts_flow(base["_parts"], work / "place_parts", bigger, last, jumpers)(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
+    parts_flow(base["_parts"], work / "place_parts", bigger, last, jumpers, base.get("_middle", 0))(cfg, design_dir=str(work), **({"pdk_root": pdk_root} if pdk_root else {})).start(tag=tag, overwrite=True, to=to)
     return work / "runs" / tag / "final"
