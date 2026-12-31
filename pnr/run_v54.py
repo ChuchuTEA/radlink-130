@@ -27,6 +27,11 @@ TOP = "radlink_soc_v54_top"
 BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3")
 # How much of each metal the global routing sets aside. LibreLane takes 30 %, and the wires that cross the lane in the middle, which find no room, go around: up to a millimeter more
 ROUTING = dict(GRT_ADJUSTMENT=0.25)
+CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})
+REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=25, DESIGN_REPAIR_MAX_CAP_PCT=25)
+CTS = dict(CTS_APPLY_NDR="none")
+# There are no pads here, and the libraries of the pads do not have the corner of -40 C and 1.60 V
+NO_PADS = dict(PAD_LIBS={}, PAD_LEFS=[], PAD_GDS=[], PAD_VERILOG_MODELS=[], PAD_CDLS=[])
 # Each round makes room for a few diodes and gates, and the wires that it moves may need one more
 ANTENNAS = dict(DRT_ANTENNA_REPAIR_ITERS=20)
 # The first layout only has to say how long each wire is: some wires may still touch each other
