@@ -265,6 +265,10 @@ foreach u {%s} { set_clock_uncertainty $u [get_clocks clk]
     return r
 
 
+# OpenSTA changed the name of the command that reads how much each net moves
+ACTIVITY = "if {{[llength [info commands read_vcd]]}} {{read_vcd -scope bench/dut {0}.vcd}} else {{read_power_activities -scope bench/dut -vcd {0}.vcd}}\n"
+
+
 def power(c):
     """No glitches are counted: the simulation has no delays."""
     v, r = HD / "verilog", {}
@@ -273,7 +277,11 @@ def power(c):
     for use, arg in (("wait", "+wait"), ("send", "+send")):
         pairs, gap = re.search(r"(\d+) pairs of symbols, the longest gap (\d+) cycles", run(["vvp", "bench.vvp", arg], c.work)).groups()
         assert (int(pairs) > 300 and gap == "13") if use == "send" else pairs == "0", (pairs, gap)
-        o = c.sta(TT, c.spef("nom"), f"read_power_activities -scope bench/dut -vcd {use}.vcd\nreport_power")
+        # The recording starts after the reset, and older versions of OpenSTA divide the changes by the whole time, from zero on: they gave 28 % fewer
+        lines = (c.work / f"{use}.vcd").read_text().split("\n")
+        start = next(int(l[1:]) for l in lines if l[:1] == "#" and l[1:].isdigit())
+        (c.work / f"{use}.vcd").write_text("\n".join(f"#{int(l[1:]) - start}" if l[:1] == "#" and l[1:].isdigit() else l for l in lines))
+        o = c.sta(TT, c.spef("nom"), ACTIVITY.format(use) + "report_power")
         r[use + "_mW"] = 1000 * float(re.search(r"^Total\s+\S+\s+\S+\s+\S+\s+(\S+)", o, re.M)[1])
         r["clock_mW"] = 1000 * float(re.search(r"^Clock\s+\S+\s+\S+\s+\S+\s+(\S+)", o, re.M)[1])
     return r
@@ -592,17 +600,16 @@ def supply(c, pins=3, henries=1.5e-9, ohms=0.4, board=0.3e-9, grid=0.14):
     pad. These two, and the 0.3 nH of the board, are typical values and not measured ones. grid: the static analysis of the flow, 0.4 mV with 2.8 mA."""
     power(c)                                                     # leaves send.vcd
     f, v, dt = 50e6, 1.8, 0.01                                   # Hz, V and ns
-    text = c.sta(TT, c.spef("nom"), """read_power_activities -scope bench/dut -vcd send.vcd
-report_power -instances [get_cells *] -digits 6
+    text = c.sta(TT, c.spef("nom"), ACTIVITY.format("send") + """report_power -instances [get_cells *] -digits 6
 foreach i [get_cells *] { foreach p [get_pins -of_objects $i] { set n [get_property $p full_name]
   if {[get_property $p direction] eq "output" || [string match */CLK $n]} { puts "@ $n"; report_arrival $p; report_slews $p } } }""")
     charge = {}
     for inside, load, name in re.findall(r"^ *(-?[\d.]+e[-+]\d+) +(-?[\d.]+e[-+]\d+) +\S+ +\S+ (\S+)$", text, re.M):
-        charge[name] = float(inside) / f / v, float(load) / f / v
+        charge[name.replace("\\", "")] = float(inside) / f / v, float(load) / f / v
     when = defaultdict(dict)
     for block in text.split("\n@ ")[1:]:
-        name, pin = block.split("\n", 1)[0].rsplit("/", 1)
-        at = {(m[1], m[2]): (float(m[3]) + float(m[4])) / 2 for l in block.split("\n") for m in [re.match(r" \(clk (.)\) (r) ([\d.]+):([\d.]+)", l) or re.match(r" \(clk (.)\).* (f) ([\d.]+):([\d.]+)", l)] if m}
+        name, pin = block.split("\n", 1)[0].replace("\\", "").rsplit("/", 1)
+        at = {(m[1], m[2]): (float(m[3]) + float(m[4])) / 2 for l in block.split("\n") for m in [re.match(r" ?\(clk (.)\) (r) ([\d.]+):([\d.]+)", l) or re.match(r" ?\(clk (.)\).* (f) ([\d.]+):([\d.]+)", l)] if m}
         slew = re.search(r"\^ \S+:(\S+) v \S+:(\S+)", block)
         when[name][pin] = at, [float(x) / 0.6 for x in slew.groups()]
     now = {"clock": [0.0] * round(1e9 / f / dt), "data": [0.0] * round(1e9 / f / dt)}
@@ -644,10 +651,11 @@ foreach i [get_cells *] { foreach p [get_pins -of_objects $i] { set n [get_prope
     others = [x - clock_changes for t, x in changes.items() if t != first]
     busy = max(others) / (sum(others) / len(others))
     current = [a + busy * b for a, b in zip(now["clock"], now["data"])]
-    head, _ = models(TT, ["sky130_fd_sc_hd__decap_3"])
-    o = spice(c, "decap", head + "Va a 0 PWL(0 1.8 1n 1.8 11n 1.6)\nX1 0 0 a a sky130_fd_sc_hd__decap_3\n.tran 10p 11n\n.control\nrun\nmeas tran q integ i(va) from=1n to=11n\nquit\n.endc\n.end\n")
-    assert set(re.findall(r"sky130_\w+__decap_\w+", c.df.read_text())) <= {"sky130_fd_sc_hd__decap_3"}
-    farads = abs(float(re.search(r"^q\s*=\s*(\S+)", o, re.M)[1])) / 0.2 * len(re.findall(r"sky130_fd_sc_hd__decap_3 ", c.df.read_text()))
+    capacitors, farads = Counter(re.findall(r"^\s*- \S+ (sky130_\w+__decap_\w+) ", c.df.read_text(), re.M)), 0
+    head, _ = models(TT, capacitors)
+    for cell, n in capacitors.items():
+        o = spice(c, cell, head + f"Va a 0 PWL(0 1.8 1n 1.8 11n 1.6)\nX1 0 0 a a {cell}\n.tran 10p 11n\n.control\nrun\nmeas tran q integ i(va) from=1n to=11n\nquit\n.endc\n.end\n")
+        farads += n * abs(float(re.search(r"^q\s*=\s*(\S+)", o, re.M)[1])) / 0.2
     l, r, step = 2 * henries / pins + board, 2 * ohms / pins + grid, dt * 1e-9
     amps, volts, lowest, highest = sum(current) / len(current), v, v, v
     for cycle in range(40):

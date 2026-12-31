@@ -5,7 +5,8 @@
 #  2. Where that is not enough and a diode would do harm, more gate: an inverter that drives nothing hangs from the wire. The rule is metal over gate, and a gate collects nothing.
 #     The wires of the pins too, the clock first of all: every part hears them.
 #  3. Diodes only for the rest: wires that stay inside one part, or that only that part hears.
-# It runs twice: after the global routing, and after the detailed one (AFTER_ROUTING), whose wires are not exactly the ones that the first time counted on.
+# It runs twice: after the global routing, and after the detailed one (AFTER_ROUTING), whose wires are not exactly the ones that the first time counted on. There, the wires
+# that get a gate go back to the router with their long stretches in met3 or higher: the rule counts, for each metal, only the gates that hang from it through the metals below.
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
 read_current_odb
 set block [[[ord::get_db] getChip] getBlock]
@@ -43,6 +44,7 @@ proc harmful {} {
 # are the same thing, so that the flow does not take the free output for a mistake
 proc more_gate {bad} {
     global block gate
+    if {[info exists ::env(AFTER_ROUTING)]} { set_routing_layers -signal met3-met5 -clock met3-met5 }
     global_route -start_incremental -allow_congestion
     set there {}; foreach i [$block getInsts] { if {[$i getPlacementStatus] eq "PLACED"} { lappend there $i } }
     foreach b $bad {
@@ -58,13 +60,14 @@ proc more_gate {bad} {
     detailed_placement
     foreach i $there { $i setPlacementStatus PLACED }
     global_route -end_incremental -allow_congestion
+    set_routing_layers -signal $::env(RT_MIN_LAYER)-met5 -clock $::env(RT_MIN_LAYER)-met5
 }
 
 if {[info exists ::env(AFTER_ROUTING)]} {
     source $::env(SCRIPTS_DIR)/openroad/common/drt.tcl
     drt_ndr
     for {set round 0} {$round < $::env(DRT_ANTENNA_REPAIR_ITERS)} {incr round} {
-        if {[llength [set bad [harmful]]]} { more_gate $bad } elseif {$all} { repair_antennas $diode -iterations 1 -ratio_margin $::env(DRT_ANTENNA_REPAIR_MARGIN) -allow_congestion } else break
+        if {[llength [set bad [harmful]]]} { more_gate $bad } elseif {$all} { repair_antennas $diode -iterations 1 -ratio_margin 0 -allow_congestion } else break
         drt_run $round -droute_end_iter $::env(DRT_OPT_ITERS) -or_seed $::env(DRT_SEED) -verbose 1
     }
 } else {

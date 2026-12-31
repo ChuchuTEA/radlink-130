@@ -15,21 +15,21 @@
   "power": {
    "wait_mW": 3.39,
    "clock_mW": 1.33,
-   "send_mW": 3.63
+   "send_mW": 3.85
   }
  },
  "v5.2": {
   "power": {
-   "wait_mW": 4.87,
+   "wait_mW": 4.88,
    "clock_mW": 1.84,
-   "send_mW": 5.3
+   "send_mW": 5.86
   }
  },
  "v5.2_librelane": {
   "power": {
-   "wait_mW": 5.43,
+   "wait_mW": 5.44,
    "clock_mW": 2.01,
-   "send_mW": 5.8
+   "send_mW": 6.49
   }
  },
  "v5.3": {
@@ -167,9 +167,9 @@
    }
   },
   "power": {
-   "wait_mW": 4.92,
+   "wait_mW": 4.93,
    "clock_mW": 2.1,
-   "send_mW": 5.13
+   "send_mW": 5.48
   },
   "trunk": {
    "first_gates": 20,
@@ -434,9 +434,9 @@
    }
   },
   "power": {
-   "wait_mW": 4.91,
+   "wait_mW": 4.92,
    "clock_mW": 2.11,
-   "send_mW": 5.12
+   "send_mW": 5.47
   },
   "trunk": {
    "first_gates": 20,
@@ -479,13 +479,13 @@
    }
   },
   "supply": {
-   "average_mA": 2.8448,
-   "largest_mA": 101.8146,
+   "average_mA": 3.0389,
+   "largest_mA": 102.3741,
    "busiest_cycle_over_the_average": 4.2914,
    "capacitors_pF": 445.3768,
    "supply_pins": 3,
-   "falls_mV": 67.6856,
-   "rises_mV": 50.7244
+   "falls_mV": 67.9707,
+   "rises_mV": 51.5404
   },
   "flipflop": {
    "ss_100C_1v60": {

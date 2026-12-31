@@ -253,6 +253,43 @@ def symbols():
     save(fig, "simbolos")
 
 
+def antenna():
+    """El diodo de antena que quedaba en la rama equivocada, y como llega ahora el cable."""
+    fig, ax = page(6.5, 2.35, (0, 6.5), (0, 2.35))
+    for x0, title, now in ((0.08, "Versión 5.3.1", False), (3.36, "Versión 5.4", True)):
+        ax.text(x0, 2.24, title, fontsize=8.5, weight="bold", va="center")
+        for k, name in enumerate("ABC"):
+            ax.add_patch(FancyBboxPatch((x0 + 1.06 * k, 0.5), 0.94, 1.55, boxstyle="round,pad=0,rounding_size=0.05", fc=PALE, ec=SOFT, lw=0.8, zorder=1))
+            ax.text(x0 + 1.06 * k + 0.07, 1.96, f"Rama {name}", fontsize=7.2, color=SOFT, va="center", zorder=3)
+        box(ax, x0 + 1.31, 1.42, 0.44, 0.28, "registro", "white", size=6.8)
+        # el cable de B, que escuchan los tres votadores
+        ax.plot([x0 + 1.53, x0 + 1.53], [1.42, 1.18], color=BLUE, lw=1.3, zorder=4)
+        ax.plot([x0 + 0.47, x0 + 2.59], [1.18, 1.18], color=BLUE, lw=1.3, zorder=4)
+        for k in range(3):
+            x = x0 + 1.06 * k + 0.47
+            box(ax, x - 0.2, 0.6, 0.4, 0.26, "voto", "white", size=6.8)
+            if now:                                                     # sube a otro metal justo antes de llegar
+                ax.plot([x, x], [1.18, 1.05], color=BLUE, lw=1.3, zorder=4)
+                ax.plot([x, x], [1.05, 0.95], color=BLUE, lw=3.4, zorder=5, solid_capstyle="butt")
+                ax.plot([x, x], [0.95, 0.86], color=BLUE, lw=1.3, zorder=4)
+                ax.text(x + 0.06, 1.0, "otro\nmetal", fontsize=5.8, color=BLUE, va="center", linespacing=1.05, zorder=5)
+            else:
+                ax.plot([x, x], [1.18, 0.86], color=BLUE, lw=1.3, zorder=4)
+        if not now:                                                     # el diodo, junto al votador de A, y la particula
+            x, y = x0 + 0.17, 1.02
+            ax.plot([x0 + 0.47, x], [y, y], color=BLUE, lw=1.3, zorder=4)
+            ax.add_patch(Polygon([(x - 0.07, y - 0.17), (x + 0.07, y - 0.17), (x, y - 0.05)], fc=SKY, ec=BLUE, lw=0.9, zorder=5))
+            ax.plot([x - 0.07, x + 0.07], [y - 0.05, y - 0.05], color=BLUE, lw=1, zorder=5)
+            ax.plot([x, x], [y, y - 0.05], color=BLUE, lw=1.3, zorder=4)
+            ax.plot([x, x], [y - 0.17, y - 0.25], color=BLUE, lw=1, zorder=4)
+            ax.plot([x - 0.06, x + 0.06], [y - 0.25, y - 0.25], color=BLUE, lw=1, zorder=4)
+            arrow(ax, (x0 + 0.42, 1.76), (x + 0.03, 0.99), color=INK, lw=1.1, z=6)
+            ax.text(x0 + 0.44, 1.8, "partícula", fontsize=6.8, ha="center", va="center", zorder=6)
+    ax.text(0.08, 0.36, "El diodo es un pedazo del cable de B adentro de A.\nUn golpe ahí toca A y le cambia a C lo que lee de B.", fontsize=7.4, va="top", linespacing=1.3)
+    ax.text(3.36, 0.36, "El cable sube a otro metal justo antes de llegar.\nNo hace falta el diodo, y nada de B queda en A.", fontsize=7.4, va="top", linespacing=1.3)
+    save(fig, "antena")
+
+
 def layout():
     """El layout de la v5.3.1, visto dos veces: el metal, como queda dibujado, y las celdas, pintadas según la parte a la que pertenecen, con los veinte árboles de reloj."""
     root = OUT.parents[2]
@@ -310,5 +347,5 @@ def layout():
 
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
-    for f in [layout] if "layout" in sys.argv else (blocks, package, connection, spi, symbols):
+    for f in [layout] if "layout" in sys.argv else (blocks, package, connection, spi, symbols, antenna):
         f()

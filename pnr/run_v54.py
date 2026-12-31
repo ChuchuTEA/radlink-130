@@ -25,14 +25,16 @@ from run_v53 import HERE, SETTINGS
 
 TOP = "radlink_soc_v54_top"
 BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3")
-# How much of each metal the global routing sets aside: li1, met1 to met5. The pins of the cells take a good part of met1. With the same share for all of them, the wires that
-# cross a lane end up on met1, and the detailed routing does not manage to separate them
-ROUTING = dict(GRT_LAYER_ADJUSTMENTS=[0.99, 0.5, 0.2, 0.1, 0.1, 0])
+# How much of each metal the global routing sets aside: li1, met1 to met5. In LibreLane 3.1.1 it is nothing but li1, and then the detailed routing does not manage to separate the
+# wires that cross the lane in the middle. With 30 % it does, but the wires that find no room go around
+ROUTING = dict(GRT_LAYER_ADJUSTMENTS=[0.99, 0.3, 0.3, 0.3, 0.3, 0])
 CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})
 REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=25, DESIGN_REPAIR_MAX_CAP_PCT=25)
 CTS = dict(CTS_APPLY_NDR="none")
 # There are no pads here, and the libraries of the pads do not have the corner of -40 C and 1.60 V
 NO_PADS = dict(PAD_LIBS={}, PAD_LEFS=[], PAD_GDS=[], PAD_VERILOG_MODELS=[], PAD_CDLS=[])
+# Each round makes room for a few diodes and gates, and the wires that it moves may need one more
+ANTENNAS = dict(DRT_ANTENNA_REPAIR_ITERS=20)
 # The first layout only has to say how long each wire is: some wires may still touch each other
 DRAFT = dict(DRT_OPT_ITERS=3, DRT_ANTENNA_REPAIR_ITERS=0, ERROR_ON_TR_DRC=False)
 LIBRARY = "pdk_dir::libs.ref/sky130_fd_sc_hd/lib/sky130_fd_sc_hd__{}.lib"
@@ -42,7 +44,7 @@ COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100
 
 
 def v54(work="run_v54", settings="{}", last="null", pdk_root=None, to=None):
-    settings = {"BIGGER": BIGGER, **SETTINGS, **ROUTING, **REPAIR, **CTS, **NO_PADS, **CLOCK, **COLD, **json.loads(settings)}
+    settings = {"BIGGER": BIGGER, **SETTINGS, **ROUTING, **ANTENNAS, **REPAIR, **CTS, **NO_PADS, **CLOCK, **COLD, **json.loads(settings)}
     bigger, config = settings.pop("BIGGER"), HERE / "local/config_v54.json"
     if bigger == "make":
         base, bigger = run(config, Path(work) / "first", "v54", pdk_root, "OpenROAD.RCX", jumpers=True, **{**settings, **DRAFT}), "local/bigger_v54.txt"
