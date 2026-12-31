@@ -39,15 +39,16 @@ proc harmful {} {
     return $bad
 }
 
-# More gate next to each of those pins, on its wire. The cells that are already there stay where they are
+# More gate next to each of those pins, on its wire. The cells that are already there stay where they are. The names start like those of the dummy loads of the clock, which
+# are the same thing, so that the flow does not take the free output for a mistake
 proc more_gate {bad} {
     global block gate
     global_route -start_incremental -allow_congestion
     set there {}; foreach i [$block getInsts] { if {[$i getPlacementStatus] eq "PLACED"} { lappend there $i } }
     foreach b $bad {
         lassign $b t ratio
-        for {set n 0} {[$block findInst "antenna_gate_$n"] ne "NULL"} {incr n} {}
-        set to [$t getInst]; set i [odb::dbInst_create $block $gate "antenna_gate_$n"]
+        for {set n 0} {[$block findInst "clkload_antenna_$n"] ne "NULL"} {incr n} {}
+        set to [$t getInst]; set i [odb::dbInst_create $block $gate "clkload_antenna_$n"]
         [$i findITerm A] connect [$t getNet]
         foreach p [$i getITerms] { if {[[$p getMTerm] getSigType] in {POWER GROUND}} { $p connect [[$to findITerm [[$p getMTerm] getName]] getNet] } }
         $i setSourceType TIMING; $i setOrient R0; $i setLocation {*}[$to getLocation]; $i setPlacementStatus PLACED
@@ -78,6 +79,6 @@ if {[info exists ::env(AFTER_ROUTING)]} {
     estimate_parasitics -global_routing
 }
 harmful
-puts ">>> gates that only add area: [llength [lsearch -all [lmap i [$block getInsts] {$i getName}] antenna_gate_*]]; diodes: [llength [lsearch -all [lmap i [$block getInsts] {[$i getMaster] getName}] *diode*]]"
+puts ">>> gates that only add area: [llength [lsearch -all [lmap i [$block getInsts] {$i getName}] clkload_antenna_*]]; diodes: [llength [lsearch -all [lmap i [$block getInsts] {[$i getMaster] getName}] *diode*]]"
 check_placement -verbose
 write_views
