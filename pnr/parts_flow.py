@@ -2,6 +2,7 @@
 box, gets its own clock tree, and takes back the buffers that the flow adds (repeaters, clock, hold), which otherwise end up next to another part."""
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 from librelane.flows import Flow
@@ -27,6 +28,7 @@ def parts_flow(parts, placer, bigger=None, last=None, jumpers=False, middle=0):
                 kw, env = self.extract_env(kw)
                 env["PARTS"], env["PLACE_PARTS_BIN"], env["PART_MARGIN"] = " ".join(str(x) for p in parts for x in p), str(placer), "8"
                 env["BIGGER_CELLS"], env["PARTS_TCL"], env["MIDDLE"] = str(bigger), str(HERE / "local/parts.tcl"), str(middle)
+                env["PYTHON"], env["ANTENNAS_PY"] = sys.executable, str(HERE / "antennas.py")
                 return super().run(state_in, env=env, **kw)
 
             def prepare_env(self, env, state):

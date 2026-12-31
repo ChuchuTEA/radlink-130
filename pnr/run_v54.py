@@ -29,7 +29,8 @@ BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3")
 ROUTING = dict(GRT_ADJUSTMENT=0.25)
 CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})
 REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=25, DESIGN_REPAIR_MAX_CAP_PCT=25)
-CTS = dict(CTS_APPLY_NDR="none")
+# The leaves of the clock trees are clkbuf_8, as in v5.3. The PDK of LibreLane 3.1.1 takes clkbuf_16, and the clock spends a fifth more
+CTS = dict(CTS_APPLY_NDR="none", CTS_CLK_BUFFERS=[f"sky130_fd_sc_hd__clkbuf_{n}" for n in (8, 4, 2)])
 # There are nanoseconds to spare in the slow corners, and the hold is what gives in first if two of the 20 trees drift apart
 HOLD = dict(PL_RESIZER_HOLD_SLACK_MARGIN=0.3)
 # There are no pads here, and the libraries of the pads do not have the corner of -40 C and 1.60 V

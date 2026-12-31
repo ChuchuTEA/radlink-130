@@ -16,7 +16,7 @@ set diode [lindex [split $::env(DIODE_CELL) "/"] 0]
 set gate [[ord::get_db] findMaster sky130_fd_sc_hd__inv_4]
 proc part_of {i} { global part; set n [$i getName]; return [expr {[info exists part($n)] ? $part($n) : ""}] }
 
-# {pin of a cell, how many times over the rule} of every pin that has an antenna too big and where a diode would take a wire of a part inside another one. all: how many more there are
+# {pin of a cell, by how much} of every pin that has an antenna too big and where a diode would take a wire of a part inside another one. all: how many more there are
 proc harmful {} {
     global block all
     set report $::env(STEP_DIR)/antennas.rpt
@@ -34,10 +34,31 @@ proc harmful {} {
         foreach u [$net getITerms] { if {[$u isOutputSignal]} { set from [part_of [$u getInst]] } elseif {![string match *diode* [[[$u getInst] getMaster] getName]]} { lappend hear [part_of [$u getInst]] } }
         if {$from eq $here || ([llength [lsort -unique $hear]] == 1 && ![llength [$net getBTerms]])} { incr all; continue }
         # one for each wire in each round, where it is worst: in the wire of the clock it helps all the others
-        if {![info exists done([$net getName])]} { set done([$net getName]) 1; lappend bad [list $t $worst($k)] }
+        if {![info exists done([$net getName])]} { set done([$net getName]) 1; lappend bad [list $t "[format %.2f $worst($k)] times the rule"] }
     }
     puts ">>> pins with too much antenna: [array size worst]; wires where a diode would do harm: [llength $bad]"
     return $bad
+}
+
+# OpenROAD looks at each piece of a wire on its own. KLayout adds up the ones that are in the same metal and hang from the same gate, see ../antennas.py. More gate goes next to
+# the pin of the wire that is closest to those pieces
+proc in_pieces {} {
+    global block
+    write_def $::env(STEP_DIR)/now.def
+    exec $::env(PYTHON) $::env(ANTENNAS_PY) $::env(STEP_DIR)/now.def --nets $::env(STEP_DIR)/now.txt >@ stdout 2>@ stderr
+    set f [open $::env(STEP_DIR)/now.txt]
+    while {[gets $f line] >= 0} {
+        lassign $line name x0 y0 x1 y1
+        foreach t [[$block findNet [string map {\[ \\\[ \] \\\]} $name]] getITerms] {
+            if {![$t isInputSignal] || [string match *diode* [[[$t getInst] getMaster] getName]]} continue
+            set b [[$t getInst] getBBox]
+            set d [expr {max(0, $x0 - [$b xMax], [$b xMin] - $x1) + max(0, $y0 - [$b yMax], [$b yMin] - $y1)}]
+            if {![info exists near($name)] || $d < $near($name)} { set near($name) $d; set pin($name) $t }
+        }
+    }
+    close $f
+    puts ">>> wires with too much antenna if their pieces count together: [array size pin]"
+    return [lmap n [lsort [array names pin]] {list $pin($n) "its pieces together"}]
 }
 
 # More gate next to each of those pins, on its wire. The cells that are already there stay where they are. The names start like those of the dummy loads of the clock, which
@@ -48,13 +69,13 @@ proc more_gate {bad} {
     global_route -start_incremental -allow_congestion
     set there {}; foreach i [$block getInsts] { if {[$i getPlacementStatus] eq "PLACED"} { lappend there $i } }
     foreach b $bad {
-        lassign $b t ratio
+        lassign $b t why
         for {set n 0} {[$block findInst "clkload_antenna_$n"] ne "NULL"} {incr n} {}
         set to [$t getInst]; set i [odb::dbInst_create $block $gate "clkload_antenna_$n"]
         [$i findITerm A] connect [$t getNet]
         foreach p [$i getITerms] { if {[[$p getMTerm] getSigType] in {POWER GROUND}} { $p connect [[$to findITerm [[$p getMTerm] getName]] getNet] } }
         $i setSourceType TIMING; $i setOrient R0; $i setLocation {*}[$to getLocation]; $i setPlacementStatus PLACED
-        puts ">>>   [$i getName] for [[$t getNet] getName], next to [$to getName] ([format %.2f $ratio] times the rule)"
+        puts ">>>   [$i getName] for [[$t getNet] getName], next to [$to getName] ($why)"
     }
     foreach i $there { $i setPlacementStatus FIRM }
     detailed_placement
@@ -67,7 +88,8 @@ if {[info exists ::env(AFTER_ROUTING)]} {
     source $::env(SCRIPTS_DIR)/openroad/common/drt.tcl
     drt_ndr
     for {set round 0} {$round < $::env(DRT_ANTENNA_REPAIR_ITERS)} {incr round} {
-        if {[llength [set bad [harmful]]]} { more_gate $bad } elseif {$all} { repair_antennas $diode -iterations 1 -ratio_margin 0 -allow_congestion } else break
+        if {![llength [set bad [harmful]]] && !$all} { set bad [in_pieces] }
+        if {[llength $bad]} { more_gate $bad } elseif {$all} { repair_antennas $diode -iterations 1 -ratio_margin 0 -allow_congestion } else break
         drt_run $round -droute_end_iter $::env(DRT_OPT_ITERS) -or_seed $::env(DRT_SEED) -verbose 1
     }
 } else {
