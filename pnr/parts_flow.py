@@ -43,6 +43,8 @@ def parts_flow(parts, placer, bigger=None, last=None, jumpers=False):
         low, last = dict(RT_MAX_LAYER="met4"), {**(last or {}), "RT_MAX_LAYER": "met4"}
         new.update({s: with_parts(step[s], s, step[s].name, **low) for s in ("OpenROAD.GlobalRouting", "OpenROAD.RepairDesignPostGRT")})
         new["OpenROAD.RepairAntennasPostGRT"] = with_parts(step["OpenROAD.GlobalRouting"], "Custom.Antennas", "Antennas, with no part inside another", "local/antennas.tcl")
+        after = step["OpenROAD.RepairAntennasPostDRT"].Steps[0]
+        new["OpenROAD.RepairAntennasPostDRT"] = with_parts(after, "Custom.AntennasPostDRT", "The same, on the final wires", "local/antennas.tcl", AFTER_ROUTING="1")
     route = with_parts(step["OpenROAD.GlobalRouting"], "Custom.LastRouting", "Global routing, the last one", **last) if last else step["OpenROAD.GlobalRouting"]
     steps = []
     for s in Classic.Steps:
