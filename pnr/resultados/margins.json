@@ -1,5 +1,10 @@
 {
  "cost": {
+  "RadLink-130 v5.4": {
+   "three_lanes_um2": 85107.8752,
+   "one_lane_um2": 26300.224,
+   "times": 3.236
+  },
   "RadLink-130 v5.3": {
    "three_lanes_um2": 83880.448,
    "one_lane_um2": 25921.1104,
@@ -606,6 +611,410 @@
    "median_fF": 2.0534,
    "over_10_fF": 0.1211,
    "over_20_fF": 0.0522
+  }
+ },
+ "v5.4": {
+  "tables": {
+   "ss_100C_1v60 max": {
+    "nets": 10363,
+    "largest_load_pF": 0.4619,
+    "closest_to_its_end": 0.2076,
+    "nets_outside": 0,
+    "slowest_edge_ns": 1.0681,
+    "slowest_edge_in_the_tables_ns": 5.0,
+    "pins_over_0.75_ns": 297,
+    "in_nets": 53,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0,
+    "of_those_nets_between_two_parts_or_more": 23
+   },
+   "tt_025C_1v80 nom": {
+    "nets": 10363,
+    "largest_load_pF": 0.4376,
+    "closest_to_its_end": 0.4061,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.6153,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 0,
+    "in_nets": 0,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0,
+    "of_those_nets_between_two_parts_or_more": 0
+   },
+   "ff_n40C_1v95 min": {
+    "nets": 10363,
+    "largest_load_pF": 0.4135,
+    "closest_to_its_end": 0.282,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.4275,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 0,
+    "in_nets": 0,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0,
+    "of_those_nets_between_two_parts_or_more": 0
+   },
+   "ff_n40C_1v95 max": {
+    "nets": 10363,
+    "largest_load_pF": 0.4627,
+    "closest_to_its_end": 0.3507,
+    "nets_outside": 0,
+    "slowest_edge_ns": 0.5358,
+    "slowest_edge_in_the_tables_ns": 1.5,
+    "pins_over_0.75_ns": 0,
+    "in_nets": 0,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0,
+    "of_those_nets_between_two_parts_or_more": 0
+   },
+   "ss_n40C_1v60 max": {
+    "nets": 10363,
+    "largest_load_pF": 0.4548,
+    "closest_to_its_end": 0.2771,
+    "nets_outside": 0,
+    "slowest_edge_ns": 1.4473,
+    "slowest_edge_in_the_tables_ns": 5.0,
+    "pins_over_0.75_ns": 2526,
+    "in_nets": 449,
+    "pins_over_1.5_ns": 0,
+    "in_those_nets": 0,
+    "of_those_nets_between_two_parts_or_more": 263
+   }
+  },
+  "coupling": {
+   "all_the_neighbours": {
+    "ss_100C_1v60 max": {
+     "setup_ns": 2.4701,
+     "hold_ns": 0.4387
+    },
+    "tt_025C_1v80 nom": {
+     "setup_ns": 11.0488,
+     "hold_ns": -0.0092
+    },
+    "ff_n40C_1v95 min": {
+     "setup_ns": 13.5551,
+     "hold_ns": -0.1236
+    },
+    "ff_n40C_1v95 max": {
+     "setup_ns": 13.3485,
+     "hold_ns": -0.1076
+    },
+    "ss_n40C_1v60 max": {
+     "setup_ns": -0.2756,
+     "hold_ns": 0.2102
+    },
+    "ss_n40C_1v60 max, at 25 MHz": {
+     "setup_ns": 19.7244,
+     "hold_ns": 0.2102
+    }
+   },
+   "setup_ns_with_quiet_neighbours": 4.94,
+   "hold_ns_with_quiet_neighbours": 0.32,
+   "setup_ns_with_quiet_neighbours_in_the_cold": 2.8945,
+   "share_with_which_setup_still_holds": 0.9922,
+   "share_with_which_setup_in_the_cold_still_holds": 0.9141,
+   "share_with_which_setup_in_the_cold_but_for_tx_busy_still_holds": 0.9141,
+   "share_with_which_setup_in_the_cold_at_25_MHz_still_holds": 0.9922,
+   "share_with_which_hold_still_holds": 0.7188,
+   "share_of_wire_capacitance_to_neighbours": 0.5379
+  },
+  "clocks": {
+   "percent_with_the_reserve_untouched": {
+    "ss_100C_1v60 max": 43,
+    "tt_025C_1v80 nom": 33,
+    "ff_n40C_1v95 min": 25,
+    "ff_n40C_1v95 max": 26,
+    "ss_n40C_1v60 max": 37,
+    "ss_n40C_1v60 max, but for tx_busy": 37,
+    "ss_n40C_1v60 max, at 25 MHz": 37
+   },
+   "percent_using_the_reserve_of_0.25_ns": {
+    "ss_100C_1v60 max": 49,
+    "tt_025C_1v80 nom": 44,
+    "ff_n40C_1v95 min": 40,
+    "ff_n40C_1v95 max": 40,
+    "ss_n40C_1v60 max": 42,
+    "ss_n40C_1v60 max, but for tx_busy": 42,
+    "ss_n40C_1v60 max, at 25 MHz": 42
+   },
+   "percent_using_the_reserve_and_with_half_of_the_neighbours_against": {
+    "ss_100C_1v60 max": 35,
+    "tt_025C_1v80 nom": 30,
+    "ff_n40C_1v95 min": 27,
+    "ff_n40C_1v95 max": 27,
+    "ss_n40C_1v60 max": 28,
+    "ss_n40C_1v60 max, but for tx_busy": 28,
+    "ss_n40C_1v60 max, at 25 MHz": 28
+   },
+   "hold_ns": {
+    "ss_100C_1v60 max": 1.5746,
+    "tt_025C_1v80 nom": 0.6755,
+    "ff_n40C_1v95 min": 0.3157,
+    "ff_n40C_1v95 max": 0.3494,
+    "ss_n40C_1v60 max": 1.5032
+   },
+   "setup_and_hold_with_a_slow_edge_at_the_clock_pin": {
+    "ss_100C_1v60 max": [
+     5.0359,
+     1.567
+    ],
+    "tt_025C_1v80 nom": [
+     12.4226,
+     0.6729
+    ],
+    "ff_n40C_1v95 min": [
+     14.1929,
+     0.3299
+    ],
+    "ff_n40C_1v95 max": [
+     14.0438,
+     0.3647
+    ],
+    "ss_n40C_1v60 max": [
+     3.0192,
+     1.6117
+    ]
+   },
+   "slow_corner_with_clkbuf_16_at_the_clock_pin": {
+    "setup_ns": 5.0423,
+    "setup_between_registers_ns": 5.0423,
+    "hold_between_registers_ns": 1.5746
+   },
+   "slow_corner_with_inv_2_at_the_clock_pin": {
+    "setup_ns": 4.8006,
+    "setup_between_registers_ns": 4.8006,
+    "hold_between_registers_ns": 1.3311
+   },
+   "cold_corner_with_clkbuf_16_at_the_clock_pin": {
+    "setup_ns": 3.0158,
+    "setup_between_registers_ns": 3.0158,
+    "hold_between_registers_ns": 1.6769
+   },
+   "cold_corner_with_inv_2_at_the_clock_pin": {
+    "setup_ns": 2.6778,
+    "setup_between_registers_ns": 2.6778,
+    "hold_between_registers_ns": 1.3387
+   }
+  },
+  "power": {
+   "wait_mW": 4.8,
+   "clock_mW": 2.15,
+   "send_mW": 5.35
+  },
+  "trunk": {
+   "first_gates": 20,
+   "length_mm": 2.293,
+   "capacitance_fF": 376.0545,
+   "to_neighbours_fF": 109.2933,
+   "largest_bump_V": 0.4265,
+   "largest_bump_after_the_first_gate_V": 0.0006696,
+   "neighbours_against_an_edge": {
+    "clkbuf_16": {
+     "wire_goes_back": 0.2305,
+     "first_gate_goes_back": 0.0645,
+     "second_gate_goes_back": 0.0413,
+     "edges_after_the_second_gate": 1
+    },
+    "a ramp of 0.5 ns": {
+     "wire_goes_back": 0.0467,
+     "first_gate_goes_back": 0.0263,
+     "second_gate_goes_back": 0.0257,
+     "edges_after_the_second_gate": 1
+    },
+    "a ramp of 1.0 ns": {
+     "wire_goes_back": 0.0707,
+     "first_gate_goes_back": 0.0258,
+     "second_gate_goes_back": 0.0249,
+     "edges_after_the_second_gate": 1
+    },
+    "a ramp of 3.0 ns": {
+     "wire_goes_back": 0.1015,
+     "first_gate_goes_back": 0.0243,
+     "second_gate_goes_back": 0.024,
+     "edges_after_the_second_gate": 1
+    },
+    "inv_2": {
+     "wire_goes_back": 0.2598,
+     "first_gate_goes_back": 1.0323,
+     "second_gate_goes_back": 1.0368,
+     "edges_after_the_second_gate": 2
+    }
+   }
+  },
+  "supply": {
+   "average_mA": 2.9722,
+   "largest_mA": 110.7997,
+   "busiest_cycle_over_the_average": 4.2218,
+   "capacitors_pF": 800.2792,
+   "supply_pins": 3,
+   "falls_mV": 34.5002,
+   "rises_mV": 22.6132
+  },
+  "flipflop": {
+   "ss_100C_1v60": {
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 225.1414,
+     "sky130_fd_sc_hd__dfxtp_4": 225.1694
+    },
+    "pins": {
+     "registers": 18,
+     "cycles": 2,
+     "time_to_decide_ns": 21.8531,
+     "log10_of_the_chance_in_one_change": -43.9708,
+     "log10_of_the_seconds_between_failures": 37.2719
+    },
+    "a sampler lost": {
+     "registers": 15,
+     "cycles": 2,
+     "time_to_decide_ns": 21.2579,
+     "log10_of_the_chance_in_one_change": -43.047,
+     "log10_of_the_seconds_between_failures": 36.348
+    },
+    "a column lost": {
+     "registers": 6,
+     "cycles": 2,
+     "time_to_decide_ns": 21.2172,
+     "log10_of_the_chance_in_one_change": -43.22,
+     "log10_of_the_seconds_between_failures": 35.5211
+    }
+   },
+   "ss_n40C_1v60": {
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 4596.6006,
+     "sky130_fd_sc_hd__dfxtp_4": 4539.3296
+    },
+    "pins": {
+     "registers": 18,
+     "cycles": 2,
+     "time_to_decide_ns": 20.6519,
+     "log10_of_the_chance_in_one_change": -3.1877,
+     "log10_of_the_seconds_between_failures": -3.5113
+    },
+    "a sampler lost": {
+     "registers": 15,
+     "cycles": 2,
+     "time_to_decide_ns": 19.6025,
+     "log10_of_the_chance_in_one_change": -3.079,
+     "log10_of_the_seconds_between_failures": -3.62
+    },
+    "a column lost": {
+     "registers": 6,
+     "cycles": 2,
+     "time_to_decide_ns": 19.3033,
+     "log10_of_the_chance_in_one_change": -3.45,
+     "log10_of_the_seconds_between_failures": -4.249
+    }
+   },
+   "ss_n40C_1v76": {
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 811.3779,
+     "sky130_fd_sc_hd__dfxtp_4": 802.5411
+    },
+    "pins": {
+     "registers": 18,
+     "cycles": 2,
+     "time_to_decide_ns": 26.4588,
+     "log10_of_the_chance_in_one_change": -15.681,
+     "log10_of_the_seconds_between_failures": 8.982
+    },
+    "a sampler lost": {
+     "registers": 15,
+     "cycles": 2,
+     "time_to_decide_ns": 25.3573,
+     "log10_of_the_chance_in_one_change": -15.02,
+     "log10_of_the_seconds_between_failures": 8.321
+    },
+    "a column lost": {
+     "registers": 6,
+     "cycles": 2,
+     "time_to_decide_ns": 25.1906,
+     "log10_of_the_chance_in_one_change": -15.3675,
+     "log10_of_the_seconds_between_failures": 7.6686
+    }
+   },
+   "tt_025C_1v80": {
+    "tau_ps": {
+     "sky130_fd_sc_hd__dfxtp_2": 70.2883,
+     "sky130_fd_sc_hd__dfxtp_4": 69.6245
+    },
+    "pins": {
+     "registers": 18,
+     "cycles": 2,
+     "time_to_decide_ns": 31.2084,
+     "log10_of_the_chance_in_one_change": -194.7592,
+     "log10_of_the_seconds_between_failures": 188.0602
+    },
+    "a sampler lost": {
+     "registers": 15,
+     "cycles": 2,
+     "time_to_decide_ns": 30.8351,
+     "log10_of_the_chance_in_one_change": -192.5828,
+     "log10_of_the_seconds_between_failures": 185.8838
+    },
+    "a column lost": {
+     "registers": 6,
+     "cycles": 2,
+     "time_to_decide_ns": 31.0019,
+     "log10_of_the_chance_in_one_change": -193.8539,
+     "log10_of_the_seconds_between_failures": 186.155
+    }
+   },
+   "tau_ps": {
+    "ss -40 C 1.71 V": 1351.2299,
+    "ss -40 C 1.8 V": 556.0186,
+    "ss 25 C 1.6 V": 699.7711,
+    "tt -40 C 1.71 V": 223.0321
+   },
+   "fastest_clock_MHz_at_1.71_V_with_a_part_lost": {
+    "-40 C": {
+     "tau_ps": 1351.2299,
+     "a pin that moves": 31,
+     "a column that moves in every cycle": 31,
+     "years_between_failures_at_25_MHz": 2041000.0,
+     "years_between_failures_at_50_MHz": 7.104e-08
+    },
+    "-20 C": {
+     "tau_ps": 769.3814,
+     "a pin that moves": 45,
+     "a column that moves in every cycle": 44,
+     "years_between_failures_at_25_MHz": 1.159e+21,
+     "years_between_failures_at_50_MHz": 0.007642
+    },
+    "0 C": {
+     "tau_ps": 488.2086,
+     "a pin that moves": 50,
+     "a column that moves in every cycle": 50,
+     "years_between_failures_at_25_MHz": 6.752e+40,
+     "years_between_failures_at_50_MHz": 44130.0
+    },
+    "25 C": {
+     "tau_ps": 312.8665,
+     "a pin that moves": 50,
+     "a column that moves in every cycle": 50,
+     "years_between_failures_at_25_MHz": 1.707e+71,
+     "years_between_failures_at_50_MHz": 1275000000000000.0
+    },
+    "60 C": {
+     "tau_ps": 198.9512,
+     "a pin that moves": 50,
+     "a column that moves in every cycle": 50,
+     "years_between_failures_at_25_MHz": 1.385e+120,
+     "years_between_failures_at_50_MHz": 1.67e+32
+    },
+    "100 C": {
+     "tau_ps": 139.6365,
+     "a pin that moves": 50,
+     "a column that moves in every cycle": 50,
+     "years_between_failures_at_25_MHz": 1.263e+178,
+     "years_between_failures_at_50_MHz": 1.236e+53
+    }
+   }
+  },
+  "wires": {
+   "nets": 4936,
+   "median_fF": 2.11,
+   "over_10_fF": 0.1436,
+   "over_20_fF": 0.0752
   }
  }
 }

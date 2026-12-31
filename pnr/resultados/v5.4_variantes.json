@@ -1,0 +1,580 @@
+{
+ "que_es": "Los layouts de la v5.4 que llegaron al final con LibreLane 3.1.1, en maquinas de GitHub. null: esa corrida se detuvo antes de medirlo. Las primeras se hicieron antes de los arreglos de los diodos de antena",
+ "variantes": [
+  {
+   "corrida_de_GitHub": 52888103834,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    116,
+    128,
+    116
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 0,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": true,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.41,
+   "setup_a_m40_C_ns": 4.05,
+   "setup_nominal_ns": 12.55,
+   "hold_peor_ns": 0.193,
+   "cable_mm": 967,
+   "pines_lentos": {
+    "100 C": 700,
+    "-40 C": 2650,
+    "nominal": 78
+   },
+   "redes_con_capacitancia_de_mas": 87,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 31,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 30.4
+  },
+  {
+   "corrida_de_GitHub": 52888120072,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    116,
+    128,
+    116
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 20,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": true,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 4.85,
+   "setup_a_m40_C_ns": 3.75,
+   "setup_nominal_ns": 12.24,
+   "hold_peor_ns": 0.113,
+   "cable_mm": 941,
+   "pines_lentos": {
+    "100 C": 529,
+    "-40 C": 2314,
+    "nominal": 35
+   },
+   "redes_con_capacitancia_de_mas": 51,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 23,
+   "distancia_minima_entre_partes_um": 32.6
+  },
+  {
+   "corrida_de_GitHub": 52888136635,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 20,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": true,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.81,
+   "setup_a_m40_C_ns": 4.46,
+   "setup_nominal_ns": 12.77,
+   "hold_peor_ns": 0.208,
+   "cable_mm": 953,
+   "pines_lentos": {
+    "100 C": 567,
+    "-40 C": 2250,
+    "nominal": 54
+   },
+   "redes_con_capacitancia_de_mas": 74,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 9,
+   "diodos_en_la_parte_equivocada": 10,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52888152772,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": true,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 6.56,
+   "setup_a_m40_C_ns": 5.06,
+   "setup_nominal_ns": 12.85,
+   "hold_peor_ns": 0.186,
+   "cable_mm": 940,
+   "pines_lentos": {
+    "100 C": 523,
+    "-40 C": 2283,
+    "nominal": 32
+   },
+   "redes_con_capacitancia_de_mas": 52,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 3,
+   "diodos_en_la_parte_equivocada": 20,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52888238850,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 20,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": true,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.72,
+   "setup_a_m40_C_ns": 4.39,
+   "setup_nominal_ns": 12.76,
+   "hold_peor_ns": 0.211,
+   "cable_mm": 952,
+   "pines_lentos": {
+    "100 C": 504,
+    "-40 C": 2257,
+    "nominal": 29
+   },
+   "redes_con_capacitancia_de_mas": 58,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 4,
+   "diodos_en_la_parte_equivocada": 25,
+   "distancia_minima_entre_partes_um": 22.2
+  },
+  {
+   "corrida_de_GitHub": 52888254516,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    116,
+    128,
+    116
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 0,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": true,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.17,
+   "setup_a_m40_C_ns": 3.95,
+   "setup_nominal_ns": 12.45,
+   "hold_peor_ns": 0.228,
+   "cable_mm": 978,
+   "pines_lentos": {
+    "100 C": 666,
+    "-40 C": 2674,
+    "nominal": 59
+   },
+   "redes_con_capacitancia_de_mas": 86,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 23,
+   "diodos_en_la_parte_equivocada": 4,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52908079769,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 20,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.22,
+   "setup_a_m40_C_ns": 3.16,
+   "setup_nominal_ns": 12.54,
+   "hold_peor_ns": 0.197,
+   "cable_mm": 905,
+   "pines_lentos": {
+    "100 C": 227,
+    "-40 C": 2707,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 9,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 2,
+   "distancia_minima_entre_partes_um": 21.8
+  },
+  {
+   "corrida_de_GitHub": 52908159950,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    116,
+    128,
+    116
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 20,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.74,
+   "setup_a_m40_C_ns": 3.87,
+   "setup_nominal_ns": 12.87,
+   "hold_peor_ns": 0.149,
+   "cable_mm": 908,
+   "pines_lentos": {
+    "100 C": 290,
+    "-40 C": 2799,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 10,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 22.0
+  },
+  {
+   "corrida_de_GitHub": 52908190888,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 4.99,
+   "setup_a_m40_C_ns": 2.98,
+   "setup_nominal_ns": 12.39,
+   "hold_peor_ns": 0.156,
+   "cable_mm": 907,
+   "pines_lentos": {
+    "100 C": 304,
+    "-40 C": 2865,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 9,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52908060982,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 20,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 4.86,
+   "setup_a_m40_C_ns": 2.93,
+   "setup_nominal_ns": 12.35,
+   "hold_peor_ns": 0.145,
+   "cable_mm": 946,
+   "pines_lentos": {
+    "100 C": 549,
+    "-40 C": 2945,
+    "nominal": 14
+   },
+   "redes_con_capacitancia_de_mas": 30,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 3,
+   "distancia_minima_entre_partes_um": 21.8
+  },
+  {
+   "corrida_de_GitHub": 52918410025,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": {
+    "met1": 30,
+    "met2": 30,
+    "met3": 0,
+    "met4": 30
+   },
+   "medio_de_las_ramas_mas_vacio_porciento": 20,
+   "margen_de_hold_que_se_pidio_ns": 0.2,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.17,
+   "setup_a_m40_C_ns": 3.07,
+   "setup_nominal_ns": 12.5,
+   "hold_peor_ns": 0.208,
+   "cable_mm": 909,
+   "pines_lentos": {
+    "100 C": 248,
+    "-40 C": 2735,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 16,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": null,
+   "distancia_minima_entre_partes_um": null
+  },
+  {
+   "corrida_de_GitHub": 52923468643,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.25,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 4.53,
+   "setup_a_m40_C_ns": 2.38,
+   "setup_nominal_ns": 12.16,
+   "hold_peor_ns": 0.222,
+   "cable_mm": 921,
+   "pines_lentos": {
+    "100 C": 314,
+    "-40 C": 2713,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 7,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52923485958,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.35,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 2.86,
+   "setup_a_m40_C_ns": 1.35,
+   "setup_nominal_ns": 11.7,
+   "hold_peor_ns": 0.306,
+   "cable_mm": 958,
+   "pines_lentos": {
+    "100 C": 362,
+    "-40 C": 2497,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 16,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": null,
+   "distancia_minima_entre_partes_um": null
+  },
+  {
+   "corrida_de_GitHub": 52923502766,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 30,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.3,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 5.02,
+   "setup_a_m40_C_ns": 2.95,
+   "setup_nominal_ns": 12.43,
+   "hold_peor_ns": 0.298,
+   "cable_mm": 980,
+   "pines_lentos": {
+    "100 C": 504,
+    "-40 C": 2745,
+    "nominal": 32
+   },
+   "redes_con_capacitancia_de_mas": 39,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52923519104,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 27,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.3,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 4.51,
+   "setup_a_m40_C_ns": 2.34,
+   "setup_nominal_ns": 12.15,
+   "hold_peor_ns": 0.318,
+   "cable_mm": 954,
+   "pines_lentos": {
+    "100 C": 369,
+    "-40 C": 2599,
+    "nominal": 6
+   },
+   "redes_con_capacitancia_de_mas": 16,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52923551254,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    116,
+    128,
+    116
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.3,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 4.91,
+   "setup_a_m40_C_ns": 2.9,
+   "setup_nominal_ns": 12.32,
+   "hold_peor_ns": 0.302,
+   "cable_mm": 948,
+   "pines_lentos": {
+    "100 C": 277,
+    "-40 C": 2636,
+    "nominal": 6
+   },
+   "redes_con_capacitancia_de_mas": 13,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": null,
+   "distancia_minima_entre_partes_um": null
+  },
+  {
+   "corrida_de_GitHub": 52923452139,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.3,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_16",
+   "setup_peor_ns": 4.61,
+   "setup_a_m40_C_ns": 2.43,
+   "setup_nominal_ns": 12.21,
+   "hold_peor_ns": 0.296,
+   "cable_mm": 933,
+   "pines_lentos": {
+    "100 C": 322,
+    "-40 C": 2567,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 8,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": null,
+   "distancia_minima_entre_partes_um": null
+  },
+  {
+   "corrida_de_GitHub": 52925922088,
+   "elegida": true,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 25,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.3,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_8",
+   "setup_peor_ns": 5.04,
+   "setup_a_m40_C_ns": 3.02,
+   "setup_nominal_ns": 12.42,
+   "hold_peor_ns": 0.316,
+   "cable_mm": 932,
+   "pines_lentos": {
+    "100 C": 297,
+    "-40 C": 2526,
+    "nominal": 0
+   },
+   "redes_con_capacitancia_de_mas": 11,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 24.5
+  },
+  {
+   "corrida_de_GitHub": 52925955317,
+   "elegida": false,
+   "ancho_de_las_ramas_um": [
+    112,
+    112,
+    112
+   ],
+   "lugar_que_reserva_el_ruteo_porciento": 27,
+   "medio_de_las_ramas_mas_vacio_porciento": 30,
+   "margen_de_hold_que_se_pidio_ns": 0.3,
+   "celdas_chicas_del_PDK_nuevo": false,
+   "hojas_del_reloj": "clkbuf_8",
+   "setup_peor_ns": 4.52,
+   "setup_a_m40_C_ns": 2.31,
+   "setup_nominal_ns": 12.17,
+   "hold_peor_ns": 0.291,
+   "cable_mm": 950,
+   "pines_lentos": {
+    "100 C": 428,
+    "-40 C": 2596,
+    "nominal": 18
+   },
+   "redes_con_capacitancia_de_mas": 19,
+   "DRC": 0,
+   "LVS": 0,
+   "antenas": 0,
+   "diodos_en_la_parte_equivocada": 0,
+   "distancia_minima_entre_partes_um": 24.5
+  }
+ ]
+}

@@ -49,9 +49,11 @@ No decir "primero", "rad-hard" ni "sobrevive a una tormenta solar".
 - [x] Comparación con trabajos previos
 - [x] Correrlo desde cero en Colab: unos 20 minutos (20 dic)
 - [x] Revisar lo publicado sobre herramientas comerciales, IEEE Xplore y patentes (20 dic). No se probó ninguna herramienta comercial
-- [ ] Que lo lea alguien de afuera: un profesor o un compañero
+- [ ] Que lo lea alguien de afuera: en el chat del concurso, cuando esté terminado
 - [x] Probar `lanecheck` con un diseño triplicado de otro autor (`examples/riscv`) y con chips publicados (`examples/published`, 23 dic)
 - [x] Un árbol de reloj por parte, y la demostración con el reloj adentro (v5.3)
 - [x] Anotar lo que haría falta para fabricar el watchdog (`fab/`). Queda como dato: no hay presupuesto
 - [x] Hoja de datos y código base en C, probado contra el circuito (24 dic)
+- [x] v5.4: dos ciclos para que se decida cada registro que lee algo en movimiento, y comandos que se controlan solos (31 dic)
+- [ ] Pasar el cuaderno a la v5.4, en una rama fija nueva, y volver a correrlo entero en Colab
 - [ ] Releer las reglas de la edición 2027 cuando salgan

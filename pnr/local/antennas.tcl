@@ -40,9 +40,9 @@ proc harmful {} {
     return $bad
 }
 
-# OpenROAD looks at each piece of a wire on its own. KLayout adds up the ones that are in the same metal and hang from the same gate, see ../antennas.py. More gate goes next to
-# the pin of the wire that is closest to those pieces
-proc in_pieces {} {
+# The LEF of the PDK gives the diode the area of a gate, which it does not have. OpenROAD counts it, and a wire with a diode looks better than it is. KLayout works with the shapes, see
+# ../antennas.py. More gate goes next to the pin that is closest to the wire that it marks
+proc ask_klayout {} {
     global block
     write_def $::env(STEP_DIR)/now.def
     exec $::env(PYTHON) $::env(ANTENNAS_PY) $::env(STEP_DIR)/now.def --nets $::env(STEP_DIR)/now.txt >@ stdout 2>@ stderr
@@ -57,8 +57,8 @@ proc in_pieces {} {
         }
     }
     close $f
-    puts ">>> wires with too much antenna if their pieces count together: [array size pin]"
-    return [lmap n [lsort [array names pin]] {list $pin($n) "its pieces together"}]
+    puts ">>> wires with too much antenna, for KLayout: [array size pin]"
+    return [lmap n [lsort [array names pin]] {list $pin($n) "KLayout says so"}]
 }
 
 # More gate next to each of those pins, on its wire. The cells that are already there stay where they are. The names start like those of the dummy loads of the clock, which
@@ -88,7 +88,7 @@ if {[info exists ::env(AFTER_ROUTING)]} {
     source $::env(SCRIPTS_DIR)/openroad/common/drt.tcl
     drt_ndr
     for {set round 0} {$round < $::env(DRT_ANTENNA_REPAIR_ITERS)} {incr round} {
-        if {![llength [set bad [harmful]]] && !$all} { set bad [in_pieces] }
+        if {![llength [set bad [harmful]]] && !$all} { set bad [ask_klayout] }
         if {[llength $bad]} { more_gate $bad } elseif {$all} { repair_antennas $diode -iterations 1 -ratio_margin 0 -allow_congestion } else break
         drt_run $round -droute_end_iter $::env(DRT_OPT_ITERS) -or_seed $::env(DRT_SEED) -verbose 1
     }

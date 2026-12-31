@@ -1,5 +1,38 @@
 # Cambios
 
+## v5.4 — 31 de diciembre de 2026
+**Más tiempo para decidirse, y órdenes que se controlan solas.** Los pines y lo que se transmite son los mismos. Cambian los comandos, que llevan un bit de control, y `WHO_AM_I`, que da `0x54`: el programa de la v5.3.1 no sirve para esta. Es la última versión prevista.
+
+| Cambio | Para qué |
+|---|---|
+| Dos registros seguidos en cada muestreador, y un ciclo más entre la memoria y quien la usa | Un registro que lee algo en movimiento tiene dos ciclos para decidirse. Con transistores lentos, 1,71 V y una parte ya perdida, el reloj puede ser de 50 MHz desde 0 °C (antes, 32) y de 31 a −40 °C (antes, 17). La hoja de datos promete 50 y 25 |
+| El bit 7 de cada comando hace par la cantidad de unos | Con un bit cambiado, el chip no hace nada. Antes, una lectura podía volverse una escritura o una autoprueba |
+| Un `TX_END_CRC` repetido no hace nada, y los bytes que llegan sin una trama abierta se descartan y se avisan | El programa manda dos veces la orden que cierra la trama, el único byte que no puede controlar |
+| Un muestreador que contradice a los otros dos durante dos ciclos, sin que cambie ningún pin, cuenta como un golpe | Antes podía quedar quieto sin que nadie se enterara |
+| `tx_busy` sale de un registro | Era el camino más justo del chip |
+| El scrubber tarda 64 ciclos por vuelta, y no 48 | Es el precio del ciclo nuevo |
+
+- **Costo:** 24 flip-flops más, 1106 en total, en una caja de 428 × 930 µm. Al transmitir consume 5,35 mW, contra 5,47 de la v5.3.1.
+- **Layout:** cierra a 50 MHz con +5,04 ns de setup a 100 °C y +3,02 a −40 °C, con transistores lentos y 1,60 V; en la v5.3.1 eran +2,28 y +0,29. El hold queda en +0,32. DRC en dos programas, LVS y antenas, sin errores. Repetido en otra máquina da el mismo archivo.
+- **Sin diodos de antena entre partes:** en la v5.3.1, 68 diodos cuelgan de un cable de una parte y están dentro de otra que lo escucha, 32 de ellos de rama en rama. Una partícula ahí toca dos partes a la vez. En la v5.4 no hay ninguno (`pnr/local/antennas.tcl`), y `lanecheck` los cuenta en cualquier layout. Como el arreglo no es el habitual, `pnr/antennas.py` controla la regla de antenas con otro programa, KLayout, sobre las máscaras. Encontró algo más: el PDK le da al diodo de antena el área de una compuerta que no tiene ([un error conocido](https://github.com/google/skywater-pdk/issues/311)), y por eso OpenROAD da por buenos algunos cables que no lo son. Pasó en cuatro de ocho layouts de prueba. En los publicados no hay ninguno.
+- **LibreLane 3.1.1 y el PDK que esa versión fija (open_pdks 1.0.624).** Se instalan desde PyPI con todas sus herramientas. Las versiones anteriores siguen con la 3.0.19. Ese PDK permite 58 celdas chicas más, que las versiones anteriores no usaban. Quedaron afuera: mueven mal los cables largos y juntan más carga por micrón de cable.
+- **`gen/two_cycles.py`,** una demostración nueva: si el registro que leyó algo en movimiento no se decide en todo un ciclo, solo el que viene después queda distinto. La v5.3.1, que se usa como control, no la pasa.
+- **Código base 2.0:** los comandos con su control, la trama que se cierra dos veces y un SPI de hasta un catorceavo del reloj. Un bit cambiado en el SPI, o un pulso de más o de menos en su reloj, ya no pierde una trama sin aviso en ninguno de los 2176 lugares probados. En la v5.3.1 pasaba en 32.
+- **Verificado:** 58 pruebas funcionales, 2212 golpes en los 1106 flip-flops, 400 fallas de reloj, 48 errores a propósito, la misma salida que la v5.3.1 en 23 124 símbolos al azar, y las demostraciones sobre el código y sobre el circuito ruteado.
+
+### Errores nuestros, corregidos antes de publicarla
+Los encontró un agente con el encargo de romper la v5.4. Perdiendo una sola parte no logró cambiar ningún símbolo.
+
+- **Contaba golpes que no existieron.** Con la computadora en fase con el reloj del chip, la alarma de los muestreadores sumaba uno por transacción. Ahora pide dos ciclos seguidos sin que cambie ningún pin, y `formal/fv_odd_v54` demuestra que con los muestreadores sanos no salta nunca.
+- **Las pruebas no notaban diez errores a propósito.** El peor: una trama cuyo primer byte no entra perdía su palabra de sincronismo. El circuito estaba bien. Hay siete pruebas nuevas, y los diez errores quedaron en la lista.
+- **`gen/two_cycles.py` no miraba los pines de salida.** Ahora los mira, y pregunta también por las ramas perdidas.
+- **`radlink_flush` podía decir que había salido todo antes de tiempo,** si llegaba cambiado el bit que dice que la memoria está vacía. También en la v5.3.1. Ahora lo pregunta dos veces.
+- **Un CRC de 16 bits no es infalible.** Decíamos que el receptor nunca toma una trama equivocada. Eso pasó en todos los casos probados, pero un pulso de más en el reloj del SPI corre todos los bits que siguen, y uno de cada 65 536 de esos errores pasaría.
+
+### Errores nuestros, en las versiones anteriores
+- **El consumo al transmitir estaba entre un 6 y un 11 % bajo,** en todas las versiones. La cuenta repartía la actividad de la simulación también en el rato anterior a la grabación. En la v5.3.1 son 5,47 mW, y no 5,12. Los demás están corregidos en `pnr/resultados`.
+- **La distancia entre partes no contaba los diodos de antena.** Los 22,1 µm de la v5.3.1 valen para las celdas, y no para esos 68 diodos.
+
 ## 25 de diciembre de 2026: los papeles de la v5.3.1, corregidos
 Sin cambios en el circuito ni en el layout.
 
@@ -55,7 +88,7 @@ Las medidas son de las esquinas que mira el flujo, salvo la segunda fila, que se
 | Pines de más de 1,5 ns | 53 | 0 |
 | Redes sobre el límite de capacitancia | 18 | 2 |
 | Setup con todos los cables vecinos en contra, peor caso (ns) | −1,84 | +0,14 |
-| Consumo al transmitir (mW) | 5,13 | 5,12 |
+| Consumo al transmitir (mW), corregido en la v5.4 | 5,48 | 5,47 |
 | DRC / LVS / antenas | 0 / 0 / 0 | 0 / 0 / 0 |
 
 **El margen de hold de la v5.3 era en parte suerte:** con otro camino para el cable del reloj y las mismas celdas, sus 0,18 ns quedan en 0,12. Las once variantes que se corrieron están en `pnr/resultados/v5.3.1_variantes.json`. En una, ese cable quedó casi todo arriba y la diferencia entre las partes fue de 0,02 ns: queda para el próximo layout.
@@ -72,7 +105,7 @@ Sobre las compuertas nuevas se volvió a demostrar que cualquiera de las 20 part
 
 ### Errores nuestros, corregidos
 Un agente de IA leyó el informe con el encargo de encontrarle errores, y después leyó las correcciones. Se comprobaron uno por uno:
-- **Consumo.** La simulación cortaba las tramas, y la salida estaba ocupada el 10 % del tiempo. Con tramas enteras y sin huecos son 5,13 mW en la v5.3, y no 4,95.
+- **Consumo.** La simulación cortaba las tramas, y la salida estaba ocupada el 10 % del tiempo. Con tramas enteras y sin huecos son 5,13 mW en la v5.3, y no 4,95. En la v5.4 se corrigió otra vez: son 5,48.
 - **Superficie.** El chip de la v5.3 es un 6 % más chico que el de la v5.2 porque la caja se eligió así. No es una ventaja de la arquitectura.
 - **Metaestabilidad.** La constante de tiempo del flip-flop en la esquina lenta es de 230 ps, y no de 139: faltaban las capacitancias del cableado de la celda. Y faltaba un caso, el de una columna de la memoria perdida: los registros que la leen tienen 7,2 ns para decidirse (6,4 en la v5.3), y no 13. Para un golpe aislado no cuenta. Una columna rota que cambiara en todos los ciclos daría una falla cada 5 años en esa esquina.
 - **Tablas de la biblioteca.** Llegan a 5 ns en la esquina lenta y a 1,5 en las otras. Se revisaron todas y ninguna red se sale.

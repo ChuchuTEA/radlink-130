@@ -17,7 +17,7 @@ A *part* is a lane of a triplicated chip (`--lane`) or any other piece that is m
 | If it cannot be proved, is it broken? | It looks for a real failure, in simulation from reset |
 | How long until a lane that comes back agrees with the others? | The same two copies, with garbage only in its registers |
 | What is left out? | The cells of no part, by role. With `--attack` each of them gets a pulse, or a wrong clock edge, from any healthy state |
-| Are the parts really apart? | `--def placed.def --lef cells.lef`: distance between cells of different parts, with the buffers that the tools added |
+| Are the parts really apart? | `--def placed.def --lef cells.lef`: distance between cells of different parts, with the buffers that the tools added. It also counts the antenna diodes that take a wire of one part inside another one. The router hangs them next to the gate that listens, and a particle there moves the whole wire, for everybody who reads it. RadLink-130 v5.3.1 has 68, and v5.4, none |
 
 ## What it answers
 
@@ -58,7 +58,7 @@ RadLink-130 and the watchdog were proved again with the corrected tool, and thei
 
 The model of the 379 SKY130 cells that it uses was compared with their official Verilog.
 
-On the final netlist of the [watchdog](../watchdog) you can check it without trusting it. [`notebook/second_opinion.py`](../notebook/second_opinion.py) has its own reader and uses the Verilog models of the cells that SkyWater publishes. The only idea in common is that the name of a cell says which part it belongs to. It makes each of the 1,031 cells wrong for one cycle, clock buffers too, at eight moments: six do harm, the six that `lanecheck` had listed. Then it turns each part into noise since the power comes on, and no pin differs from those of a healthy chip. [`gen/noise_v53.py`](../gen/noise_v53.py) does the same with the 20 parts of RadLink-130.
+On the final netlist of the [watchdog](../watchdog) you can check it without trusting it. [`notebook/second_opinion.py`](../notebook/second_opinion.py) has its own reader and uses the Verilog models of the cells that SkyWater publishes. The only idea in common is that the name of a cell says which part it belongs to. It makes each of the 1,031 cells wrong for one cycle, clock buffers too, at eight moments: six do harm, the six that `lanecheck` had listed. Then it turns each part into noise since the power comes on, and no pin differs from those of a healthy chip. [`gen/noise.py`](../gen/noise.py) does the same with the 20 parts of RadLink-130.
 
 - [`examples/published`](../examples/published): five triplicated chips that others published and that lost copies in synthesis, and two that kept them.
 - [`examples/voters`](../examples/voters/voters.py): what a `GLITCH` is, with transistors. Two healthy lanes agree, and a published voter still lets the lost one through.
@@ -72,8 +72,8 @@ It refuses what it cannot model: several clocks, clock gating, latches, inout or
 
 Its answer rests on four things:
 
-- The healthy parts of the chip meet their timing, and a healthy register that samples a moving signal settles before the next edge. For each part it says whether this last one is needed: it repeats the proof with those registers moving forever, from power-on too. The lanes and the samplers of both chips do not need it. Thirteen of the 14 memory columns of RadLink-130 do, because the lanes read them without a vote; [`pnr/margins`](../pnr/resultados/README.md#márgenes) has the time that those registers have.
-- The input pins have the same value for everybody at each clock edge. For the two chips of this repository [`gen/pins_apart.py`](../gen/pins_apart.py) repeats the proof without this one: each part that reads a pin gets its own copy, with any value in every cycle. RadLink-130 v5.3 and the watchdog pass, and v5.2 fails, as it should.
+- The healthy parts of the chip meet their timing, and a healthy register that samples a moving signal settles before the next edge. For each part it says whether this last one is needed: it repeats the proof with those registers moving forever, from power-on too. The lanes and the samplers of both chips do not need it. Thirteen of the 14 memory columns of RadLink-130 do, because the lanes read them without a vote. In v5.4 those registers have two cycles to settle, and not one: [`gen/two_cycles.py`](../gen/two_cycles.py) proves it on the gates, and [`pnr/margins`](../pnr/resultados/README.md#márgenes) has how long that is.
+- The input pins have the same value for everybody at each clock edge. For the two chips of this repository [`gen/pins_apart.py`](../gen/pins_apart.py) repeats the proof without this one: each part that reads a pin gets its own copy, with any value in every cycle. RadLink-130 and the watchdog pass, and v5.2 fails, as it should.
 - Each cell is built like its function in the Liberty file. A voter written there as three ANDs and an OR holds its output with two equal inputs. Set and reset active together do what that file says.
 - One part fails at a time.
 

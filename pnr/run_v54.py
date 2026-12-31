@@ -4,15 +4,20 @@
     python pnr/run_v54.py [work folder] '{"BIGGER": "make"}'       makes local/bigger_v54.txt again before: it routes twice, in some two hours
 
 The way is the one of v5.3.1 (run_v531.py): a list of bigger cells for the slow wires, which comes from the wires of a first layout (margins/bigger.py), a slower first
-cell in the trees of the samplers, and a last routing that sets aside less room. What is new:
+cell in the trees of the samplers, and routing that sets aside less room. What is new:
 * The corner of -40 C and 1.60 V. The slow corners of the flow are all at 100 C, and with so little voltage slow transistors are slower in the cold. It is in the final
   analysis and in the list of bigger cells. The steps that place and route still work with the nine corners of the flow.
+* No antenna diode takes a wire of one part inside another one. The router hangs them next to the gate that listens, so the wire of a lane that the other two hear had a
+  diode, a piece of that lane, inside each of them: one particle there reaches two lanes. In v5.3.1 there are 32 of those. See local/antennas.tcl, and antennas.py, which
+  checks the rule with another program.
+* The boxes of the lanes end 16 microns lower, and those of the samplers are wider. The tools add buffers at those edges, and some went out and came near another part. The
+  middle of each lane is emptier than its ends (_middle, in local/config_v54.json): the wires crowd there.
+* The PDK of LibreLane 3.1.1 allows 58 small cells that the one of 3.0.19 leaves out. They stay out: with them, some pins are slow in nominal conditions too, and more wires
+  have an antenna.
+* The wire of the clock pin, which all the parts share, keeps its neighbours three times as far away.
 * The repair steps ask for less margin. With 50 % of the slew, as in v5.3, OpenROAD.RepairDesignPostGPL (in LibreLane 3.0.19) did not end with this circuit: it added buffers
   until there was no memory left. With 60, 45, 40, 30 or 25 % it took seconds.
-* The wire of the clock pin, which all the parts share, keeps its neighbours three times as far away.
-* No antenna diode takes a wire of one part inside another one. The router hangs them next to the gate that listens, so the wire of a lane that the other two hear had a
-  diode, a piece of that lane, inside each of them: one particle there reaches two lanes. In v5.3.1 there are 32 of those. See local/antennas.tcl.
-* The boxes of the lanes end 16 microns lower, and those of the samplers are wider. The tools add buffers at those edges, and some went out and came near another part.
+resultados/v5.4_variantes.json has the layouts that were tried.
 """
 import json
 import os
@@ -24,7 +29,7 @@ from parts_flow import run
 from run_v53 import HERE, SETTINGS
 
 TOP = "radlink_soc_v54_top"
-BIGGER, LAST = "make", dict(RT_CLOCK_MIN_LAYER="met3")
+BIGGER, LAST = "local/bigger_v54.txt", dict(RT_CLOCK_MIN_LAYER="met3")
 # How much of each metal the global routing sets aside. LibreLane takes 30 %, and the wires that cross the lane in the middle, which find no room, go around: up to a millimeter more
 ROUTING = dict(GRT_ADJUSTMENT=0.25)
 CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})

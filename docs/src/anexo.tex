@@ -8,9 +8,9 @@
 \begin{document}
 \begin{titlepage}\thispagestyle{fancy}
 \vspace*{2.2in}
-\begin{center}{\setstretch{1.6}\textbf{RadLink-130: Historia de las Versiones 1 a 5.3.1}\\
-\textbf{Anexo del Informe Técnico de la Versión 5.3.1}\\[14pt]
-Tomás Ezequiel Arancibia\\ 25 de diciembre de 2026\par}\end{center}
+\begin{center}{\setstretch{1.6}\textbf{RadLink-130: Historia de las Versiones 1 a 5.4}\\
+\textbf{Anexo del Informe Técnico de la Versión 5.4}\\[14pt]
+Tomás Ezequiel Arancibia\\ 31 de diciembre de 2026\par}\end{center}
 \vfill
 \begin{center}\textbf{Nota del autor}\end{center}
 Este anexo reúne lo que el informe deja afuera: qué se buscó en cada versión, qué se decidió, qué no funcionó y con qué detalle se midió. Es el texto de las ediciones anteriores, ya corregido. La última tabla dice qué afirmaciones no se sostenían. Para saber cómo es el chip hoy alcanza con el informe y la hoja de datos.
@@ -18,13 +18,13 @@ Este anexo reúne lo que el informe deja afuera: qué se buscó en cada versión
 \setcounter{page}{2}
 
 \nivelA{Cómo se compararon las versiones}
-Las versiones 1 a 5.0 se rutearon en Google Colab con LibreLane. Después se repitieron en un flujo propio y fijo, con OpenLane 2.0.0b17 (Shalan \& Edwards, 2020), OpenROAD de febrero de 2024 (Ajayi et al., 2019), Magic 8.3.678 y Netgen 1.5.337, porque comparar versiones exige que las herramientas no cambien. La versión 5.2 se hizo en los dos flujos. La 5.3 y la 5.3.1, solo en LibreLane 3.0.19, en una máquina limpia de GitHub. Los números de los dos flujos se presentan por separado y no son intercambiables.
+Las versiones 1 a 5.0 se rutearon en Google Colab con LibreLane. Después se repitieron en un flujo propio y fijo, con OpenLane 2.0.0b17 (Shalan \& Edwards, 2020), OpenROAD de febrero de 2024 (Ajayi et al., 2019), Magic 8.3.678 y Netgen 1.5.337, porque comparar versiones exige que las herramientas no cambien. La versión 5.2 se hizo en los dos flujos. La 5.3 y la 5.3.1, solo en LibreLane 3.0.19, en una máquina limpia de GitHub. La 5.4, en LibreLane 3.1.1, que se instala desde los paquetes de Python con todas sus herramientas. Los números de los dos flujos se presentan por separado y no son intercambiables.
 
 Para validar la medición, se extrajo y se analizó con las herramientas propias el layout de la versión 4 ya entregado por LibreLane. El margen de setup obtenido fue +0,5251 ns, igual al informado en su momento, y el total de avisos de transición y fanout también coincidió (1081). Las diferencias entre flujos vienen entonces del layout y no de la forma de medirlo.
 
 Algunas palabras se usan siempre en el mismo sentido. El \textit{flujo} es la cadena de programas que va del Verilog al layout. Las \textit{celdas} son las piezas de la biblioteca que se colocan en el chip; los rellenos no se cuentan, y donde tampoco se cuentan los diodos de protección ni las tomas de pozo, se aclara. Las \textit{compuertas}, cuando se cuentan, son solo la lógica, sin los flip-flops ni los amplificadores de reloj. Un \textit{amplificador} es una celda que repite una señal, o el reloj, para que llegue fuerte a muchos destinos. Un pin tiene \textit{transición lenta} si en el peor caso tarda más de 0,75~ns en cambiar; es el límite que usa LibreLane en este proceso, la mitad del máximo que recomienda la biblioteca.
 
-El \textit{peor caso} es la peor de las nueve esquinas que mira el flujo, que combinan transistores, temperatura, tensión y cableado. Hay una décima que ninguno de los dos flujos mira, y es más lenta. Se midió para esta edición en las versiones 5.3 y 5.3.1, y se cuenta en \textit{El margen, en detalle}.
+El \textit{peor caso} es la peor de las nueve esquinas que mira el flujo, que combinan transistores, temperatura, tensión y cableado. Hay otra, con frío, que ninguno de los dos flujos mira y es más lenta. Se midió en las versiones 5.3 y 5.3.1, la 5.4 la agrega al análisis final, y se cuenta en \textit{El margen, en detalle}.
 
 \nivelA{Bitácora de versiones}
 La Tabla \ref{t:orig} reúne los resultados de cada versión en LibreLane, con los avisos eléctricos que los informes anteriores omitían. La columna de la versión 5.1 es una corrida posterior, hecha para comparar.
@@ -231,7 +231,7 @@ Setup, nominal (ns) & +11,09 & +9,92 & +9,33 & +8,96\\
 Hold, peor caso (ns) & +0,14 & +0,16 & +0,14 & +0,18\\
 Área (µm²) & 236\,916 & 379\,639 & 421\,509 & 398\,040\\
 Cableado (mm) & 385 & 809 & 910 & 900\\
-Consumo al transmitir (mW) & 3,63 & 5,30 & 5,80 & 5,13\\
+Consumo al transmitir (mW) & 3,85 & 5,86 & 6,49 & 5,48\\
 Pines con transición lenta & 86 & 244 & 806 & 1854\\
 Redes sobre el límite de capacitancia & 1 & 4 & 3 & 18\\
 DRC / LVS / antenas & 0 / 0 / 0 & 0 / 0 / 0 & 0 / 0 / 0 & 0 / 0 / 0\\
@@ -281,7 +281,7 @@ El layout mide 398\,040~µm² y cierra a 50 MHz con 1,63~ns de margen en el peor
 
 La lógica creció un 8~\% en celdas y un 4~\% en área. Entró igual porque el flujo agregó menos amplificadores para acelerar los cables, 1269 contra 2936. Se le pidió menos margen y se sacó una regla que partía los cables de más de 220~µm. La consecuencia son cables más lentos: los pines con transición lenta pasaron de 806 a 1854, y 53 tardan más de 1,5~ns, el máximo que recomienda la biblioteca. La versión 5.3.1 corrige eso.
 
-El consumo bajó un 12~\% respecto de la 5.2 en el mismo flujo: 5,13~mW mientras transmite y 4,92 en espera, contra 5,80 y 5,43. Se midió con la actividad de una simulación del circuito final, en condiciones nominales. El reloj se lleva unos 2~mW en las dos. La diferencia viene en buena parte de los amplificadores que no están y del scrubber, que revisaba una palabra por ciclo y ahora revisa una cada tres.
+El consumo al transmitir bajó un 16~\% respecto de la 5.2 en el mismo flujo: 5,48~mW, contra 6,49. En espera son 4,93, contra 5,44. Se midió con la actividad de una simulación del circuito final, en condiciones nominales. El reloj se lleva unos 2~mW en las dos. La diferencia viene en buena parte de los amplificadores que no están y del scrubber, que revisaba una palabra por ciclo y ahora revisa una cada tres.
 
 \nivelB{Pruebas adversarias}
 Otro agente de IA, que no participó en el diseño, escribió sus propios bancos para romper la versión 5.3. Con las autopruebas apagadas no lo logró: en 2300 corridas, unos 30 millones de ciclos, perdió una parte por vez, mintiéndole distinto a cada lector, con su reloj normal, detenido o al azar y con la mitad de los cambios de pines justo en el flanco. También demostró que el chip arranca bien con una parte ya perdida (\texttt{fv\_start\_v53}). Encontró otras cosas, que se comprobaron y se corrigieron:
@@ -327,22 +327,95 @@ Redes sobre el límite de capacitancia & 18 & 2\\
 Setup con todos los vecinos en contra, peor caso (ns) & −1,84 & +0,14\\
 Vecinos en contra que tolera el hold & 53~\% & 57~\%\\
 Deriva entre relojes que tolera & 19~\% & 21~\%\\
-Consumo al transmitir (mW) & 5,13 & 5,12\\
+Consumo al transmitir (mW) & 5,48 & 5,47\\
 Separación mínima entre partes (µm) & 22,1 & 22,1\\
 DRC / LVS / antenas & 0 / 0 / 0 & 0 / 0 / 0\\
 Partes que se pueden perder, con su reloj & 20 de 20 & 20 de 20\\\bottomrule
 \end{tabularx}
 \nota{Los dos en LibreLane 3.0.19, a 50 MHz y en una caja del mismo tamaño. Salvo la fila de −40~°C, todo es de las esquinas que mira el flujo. La sección siguiente explica cómo se miden los vecinos y la deriva, siempre con la reserva de 0,25~ns intacta.}\end{bloque}
 
+\nivelA{Versión 5.4: dos ciclos para decidirse}
+\nivelB{Qué se buscó}
+La versión 5.3.1 tenía dos límites medidos. Un registro que lee una señal en movimiento tenía un solo ciclo para decidirse, y con transistores lentos eso obligaba a bajar el reloj, hasta 17~MHz a −40~°C. Y una orden del SPI con un bit cambiado podía convertirse en otra, o perderse sin que nadie se enterara. La 5.4 corrige las dos cosas. Es chica, y es la última prevista.
+
+\nivelB{El segundo ciclo}
+Cada pin pasa ahora por dos registros seguidos en cada muestreador, y la palabra que sale de la memoria espera un ciclo más antes de que alguien la use. Son 24 flip-flops más en todo el chip. Los pines se leen un ciclo más tarde, y el scrubber tarda 64 ciclos por vuelta en lugar de 48. Lo que se transmite no cambia: con los mismos programas al azar, los 23\,124 símbolos y las 353 respuestas fueron iguales a los de la 5.3.1.
+
+Agregar un registro no sirve si alguien usa el primero. Para comprobarlo se escribió otro programa, \texttt{gen/two\_cycles.py}, que hace una pregunta a las compuertas: si el registro que leyó algo en movimiento no se decide en todo un ciclo, ¿quién más queda distinto al final de ese ciclo? Vale desde cualquier estado del chip. En la 5.4 la respuesta es la misma en los cuatro casos, que son un pin que cambia en el flanco y una rama, una columna o un muestreador perdidos: solo el registro que viene después, y ningún pin de salida. En la 5.3.1, que se usa como control, una columna perdida hace llegar la duda a entre 12 y 57 registros más.
+
+La primera vez, el programa señaló un registro de más, el que cuenta los errores de la memoria. Pasaba en una situación a la que el chip no puede llegar, así que no hacía daño, pero la demostración habría necesitado explicar por qué no se llega. Con una compuerta más, el caso desapareció.
+
+\nivelB{Órdenes con un bit de control}
+Los comandos conservan su número. Usan el bit que les sobraba para que la cantidad de unos sea par, y con un bit cambiado el chip no hace nada. La orden que cierra la trama se puede repetir sin efecto, y el programa la manda dos veces. Los bytes que llegan sin una trama abierta se descartan, y el chip lo avisa. En la 5.3.1, cambiar un bit del SPI hacía perder la trama sin aviso en 32 de los 2032 lugares probados. En la 5.4 no pasa en ninguno de 2176, y tampoco si en ese lugar falta un pulso del reloj del SPI o sobra uno.
+
+\nivelB{Un muestreador quieto y un pin lento}
+Un muestreador que se rompe y no se mueve más no hace daño, porque los otros dos lo tapan, pero en la 5.3.1 tampoco daba ningún aviso. Ahora, si contradice a los otros dos en dos ciclos seguidos, sin que cambie ningún pin, cuenta como un golpe. Y \texttt{tx\_busy}, que era el camino más justo del chip, sale de un registro.
+
+\nivelB{Los diodos de antena}
+Al revisar las distancias del layout nuevo apareció algo que nadie había mirado en ninguna versión. Mientras se fabrica el chip, un cable largo junta carga, y si no tiene por dónde soltarla puede romper el óxido de la compuerta a la que llega. La salida habitual es colgarle un diodo al lado de esa compuerta, y los programas de ruteo lo hacen solos. Que ese diodo también junta la carga de una partícula, y la pasa al cable, se sabe hace años: hay patentes de diodos que no lo hacen (Golke \& Graebel, 2012). Aquí el problema es otro: dónde queda. Cada registro de una rama salía por un único cable, que las tres ramas escuchaban. Si el diodo quedaba junto al votador de la rama A, había un pedazo del cable de la rama B adentro de A. Una partícula ahí toca las dos: A queda mal y, mientras dura el golpe, C escucha mal a B.
+
+La versión 5.3.1 tiene 187 diodos. De ellos, 68 cuelgan de un cable de una parte que varias escuchan y están dentro de una de ellas: 32 de rama en rama, 25 de la memoria en una rama y 11 de otros pares. Se repitió la demostración con la parte perdida y, además, el cable del diodo con cualquier valor. En 22 de los 32 casos de rama en rama no alcanza. La probabilidad es muy baja, porque son 68 lugares de un micrón cuadrado y el golpe tiene que coincidir con un flanco, pero la distancia de 22~µm que se informaba no los contaba.
+
+\textit{lanecheck} ahora los cuenta: con las posiciones del layout, dice cuántos diodos llevan un cable de una parte adentro de otra. En la 5.4 son cero. El ruteo se hace hasta el cuarto metal, y un cable que juntaría demasiada carga sube al quinto justo antes de llegar, así que en ese momento de la fabricación todavía no toca la compuerta. Donde no alcanza y un diodo haría daño, del cable cuelga una compuerta que no maneja nada: la regla es metal sobre compuerta, y una compuerta no junta carga. Hay 62. Los 105 diodos que quedan están en cables que no salen de su parte, o que escucha una sola.
+
+Ese arreglo no es el habitual, así que la regla se controló con otro programa. \texttt{pnr/antennas.py} la calcula con KLayout sobre las máscaras, metal por metal, sin usar nada de lo que dijo OpenROAD. En un layout intermedio con 31 cables en falta, los dos programas marcaron los mismos 31. Pero en cuatro de los ocho layouts siguientes KLayout encontró algún cable que OpenROAD daba por bueno. La causa es un error conocido del PDK (tdene, 2021): el archivo que describe las celdas le da al diodo de antena el área de una compuerta que no tiene. OpenROAD la cuenta, y un cable con diodo le parece varias veces mejor de lo que es: en un borrador, uno con seis diodos tenía 3879 veces el área de su compuerta, con un límite de 3643, y OpenROAD calculaba 179. Desde entonces el arreglo se repite hasta que los dos programas dan cero, y así salió el definitivo.
+
+\nivelB{El layout}
+Las partes están en el mismo lugar que en la 5.3.1 y la caja mide lo mismo. Lo que cambió:
+\begin{puntos}
+\item LibreLane pasó de la 3.0.19 a la 3.1.1, que se instala desde los paquetes de Python con todas sus herramientas. Repetido en dos máquinas distintas, el layout da el mismo archivo, byte por byte.
+\item El PDK de esa versión permite 58 celdas chicas que el anterior dejaba afuera. Se probó con ellas: quedaban pines lentos también en condiciones nominales, y más cables con antena. Siguen afuera.
+\item Los programas agregan amplificadores en los bordes de cada caja, y en un layout intermedio 37 celdas quedaron a menos de 20~µm de otra parte. Las cajas de las ramas terminan ahora 16~µm más abajo, las de los muestreadores son más anchas, y el control falla si hay alguna.
+\item Se pidió más margen de hold. Sobran nanosegundos de setup, y el hold es lo primero que se pierde si dos árboles de reloj se apartan.
+\end{puntos}
+
+Lo que limita es el cableado. Las ramas se escuchan entre sí, y los cables que van de la A a la C pasan por encima de la B. El ruteo se hace en dos etapas: la primera decide por dónde va cada cable, dejando una parte del lugar libre, y la segunda lo dibuja. Con un 30~\% libre, los cables que no entraban daban rodeos de hasta un milímetro. Con un 20~\%, la segunda etapa no terminó en cuatro horas. Se eligió un 25~\%: con lo demás igual, el cable total bajó de 980~mm a 933. Además, el medio de cada rama quedó un poco más vacío que las puntas, porque ahí se juntan los cables. Las variantes que llegaron al final están en \texttt{pnr/resultados/v5.4\_variantes.json}.
+
+\nivelB{Resultado}
+La Tabla \ref{t:v54} compara las dos versiones. El setup mejoró en todas las esquinas, en buena parte porque \texttt{tx\_busy} ya no es el camino más justo. También mejoraron el hold, lo que se puede apartar un reloj de otro y, un 2~\%, el consumo. El precio es un 8~\% más de cable y más pines con transición lenta, 297 contra 146 a 100~°C, aunque ya ninguno pasa de 1,5~ns en ninguna esquina.
+
+\begin{bloque}\tabla{t:v54}{La versión 5.4 al lado de la anterior}
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}\toprule
+Medida & v5.3.1 & v5.4\\\midrule
+Flip-flops & 1082 & 1106\\
+Celdas & 10\,215 & 10\,439\\
+Cableado (mm) & 865 & 932\\
+Setup, peor caso / nominal (ns) & +2,28 / +9,24 & +5,04 / +12,42\\
+Setup a −40~°C y 1,60~V (ns) & +0,29 & +3,02\\
+Hold, peor caso (ns) & +0,23 & +0,32\\
+Pines con transición lenta, peor caso / nominal & 146 / 0 & 297 / 0\\
+Pines de más de 1,5 ns, a 100 / −40~°C & 0 / 20 & 0 / 0\\
+Setup con todos los vecinos en contra, peor caso (ns) & +0,14 & +2,47\\
+Vecinos en contra que tolera el hold & 57~\% & 72~\%\\
+Deriva entre relojes que tolera, de 100~°C a −40 & 21~\% / 17 & 25~\% / 37\\
+Reloj más rápido con una parte perdida, a −40 / 0 / 25~°C (MHz) & 17 / 32 / 41 & 31 / 50 / 50\\
+Lugares del SPI donde un bit cambiado pierde la trama sin aviso & 32 & 0\\
+Consumo al transmitir (mW) & 5,47 & 5,35\\
+Separación mínima entre partes (µm) & 22,1 & 24,5\\
+DRC / LVS / antenas & 0 / 0 / 0 & 0 / 0 / 0\\
+Partes que se pueden perder, con su reloj & 20 de 20 & 20 de 20\\\bottomrule
+\end{tabularx}
+\nota{La 5.3.1, en LibreLane 3.0.19, y la 5.4, en la 3.1.1. Las dos cajas miden lo mismo. El reloj más rápido supone transistores lentos y 1,71~V, y que entre dos fallas pasen al menos diez años.}\end{bloque}
+
+\nivelB{Pruebas adversarias}
+Otro agente de inteligencia artificial recibió la 5.4 con el encargo de romperla. Perdiendo una sola parte no logró cambiar ningún símbolo, en 88\,720 golpes, 97\,451 tramas al azar y 1,27 millones de ciclos con cada una de las veinte partes convertida en ruido. Encontró otras cosas, y se corrigieron antes de publicarla:
+\begin{puntos}
+\item \textit{Golpes que no existieron.} Si la computadora va en fase con el reloj del chip, siempre el mismo muestreador ve antes que los otros los cambios de los pines. Cuando cambiaban tres pines en ciclos seguidos, la alarma nueva contaba un golpe por transacción. Ahora pide dos ciclos seguidos en los que no cambie ningún pin, y una demostración nueva, \texttt{fv\_odd}, dice que con los muestreadores sanos eso no puede pasar.
+\item \textit{Diez errores a propósito que ninguna prueba notaba.} El peor hacía que una trama cuyo primer byte no entra en la memoria saliera sin su palabra de sincronismo. El circuito estaba bien, y las pruebas no alcanzaban. Se agregaron siete, y los diez errores quedaron en la lista.
+\item \textit{Un hueco en \texttt{two\_cycles}.} No miraba los pines de salida: habría aprobado un chip que mostrara en un pin una palabra que todavía no se decidió. Ahora los mira, y pregunta también por las ramas.
+\item \textit{Un “listo” antes de tiempo.} El programa creía la primera respuesta que decía que la memoria estaba vacía. Con ese bit cambiado en el camino, y un reset enseguida, se perdía una trama sin aviso. Ahora lo pregunta dos veces.
+\end{puntos}
+Una cosa no tiene arreglo barato, y quedó escrita en la hoja de datos. Un pulso de más en el reloj del SPI corre todos los bits que siguen, y uno de cada 65\,536 de esos errores engaña a un CRC de 16 bits. El agente buscó uno y lo encontró.
+
 \nivelA{El margen, en detalle}
-Las cuentas de esta sección son del layout de la versión 5.3.1, y dan el detalle de la tabla de márgenes del informe. Se repiten con \texttt{pnr/margins/margins.py}. La \textit{reserva} que se nombra varias veces son 0,25~ns que el análisis descuenta de todos los márgenes, para cubrir lo que no se puede calcular.
+Las cuentas de esta sección son del layout de la versión 5.3.1, donde se hicieron por primera vez. Las mismas cuentas en la 5.4 están en la Tabla \ref{t:v54}, en el informe y, completas, en \texttt{pnr/resultados/margins.json}. Se repiten con \texttt{pnr/margins/margins.py}. La \textit{reserva} que se nombra varias veces son 0,25~ns que el análisis descuenta de todos los márgenes, para cubrir lo que no se puede calcular.
 
 \nivelB{Con frío}
 Las esquinas lentas del flujo están todas a 100~°C. Pero a 1,60~V los transistores lentos son más lentos en frío. La tensión que necesitan para empezar a conducir sube con el frío, y cuanto más baja es la alimentación, más importa. La biblioteca trae esa esquina medida: transistores lentos, 1,60~V y −40~°C. Lo señaló un revisor automático de la hoja de datos, que prometía −40~°C con retardos tomados a 100.
 
 En esa esquina el setup baja de 2,28 a 0,29~ns, y el hold sube de 1,36 a 1,47. El camino más justo es, en las dos, el de \texttt{tx\_busy}, que cruza una cadena larga de compuertas antes de salir, y al que se le reservan 4~ns para lo que haya afuera del bloque. Entre registros quedan 1,48~ns, contra 4,52 a 100~°C. Los pines con transición lenta pasan de 146 a 2288, en 403 redes; 20 superan los 1,5~ns, y el peor tarda 1,62. La versión 5.3 no cierra ahí: le faltan 1,44~ns.
 
-La cuenta es exigente. Con una fuente de 1,80~V con 5~\% de error, menos la caída de cada flanco, a las celdas les llegan 1,64~V, no 1,60. Con 1,76~V y −40~°C, a la 5.3.1 le sobran 4,61~ns. De todos modos, el flujo de la próxima versión tiene que mirar esa esquina, y \texttt{tx\_busy} tiene que salir de un registro.
+La cuenta es exigente. Con una fuente de 1,80~V con 5~\% de error, menos la caída de cada flanco, a las celdas les llegan 1,64~V, no 1,60. Con 1,76~V y −40~°C, a la 5.3.1 le sobran 4,61~ns. De todos modos había que corregirlo: en la versión 5.4 esa esquina está en el análisis final, y \texttt{tx\_busy} sale de un registro.
 
 \nivelB{Las tablas de la biblioteca}
 Una edición anterior del informe decía que la biblioteca está medida solo hasta transiciones de 1,5~ns, y que los retardos de los pines más lentos salían entonces de una extrapolación. Era un error. En la esquina lenta las tablas llegan a 5~ns; el 1,5 es el máximo que la biblioteca recomienda. Ni en la 5.3 ni en la 5.3.1 hay una red fuera de las tablas, en ninguna de las cuatro esquinas que se revisaron: la lenta, la nominal y las dos extremas de la rápida. En la 5.3.1 se revisó además la lenta a −40~°C, y tampoco la hay. La red que más se acerca, en la nominal, usa el 46~\% de la carga que cubre la tabla de su celda.
@@ -355,7 +428,7 @@ La NASA advirtió contra esta idea. Berg et al. (2016) probaron árboles de relo
 
 En la esquina lenta, el reloj llega a dos registros que se hablan con hasta 0,72~ns de diferencia, y el hold tiene 1,36~ns de margen. En la rápida, donde el hold es más justo (0,23~ns), la diferencia es de 0,25. También se midió cuánto puede apartarse un árbol de otro después de fabricado, con cada camino del reloj más rápido o más lento, lo que más dañe. El chip aguanta que un árbol sea un 21~\% más rápido y otro un 21~\% más lento sin tocar la reserva, y un 37~\% si la gasta. La reserva es una sola: si además la mitad de los vecinos de cada cable empuja en contra, la deriva que aguanta es del 24~\%. A −40~°C y 1,60~V aguanta un 17~\% sin tocar la reserva y un 28~\% si la gasta. También ahí el límite es \texttt{tx\_busy}: sin contarlo son el 36 y el 41~\%. Con la mitad de los vecinos en contra, en cambio, esa esquina no cumple.
 
-La caída de tensión en la alimentación, que podría causar una deriva así, es de 0,4~mV en el análisis estático del flujo, que supone que la tensión llega perfecta al borde del bloque. En el momento de cada flanco es mucho mayor. El chip pide de golpe hasta 102~mA, contra 2,8 en promedio, y por un instante los entregan los capacitores que llenan los huecos del layout, que suman 445~pF. La tensión baja 68~mV y después sube 51. Una fuente de 1,80~V con 5~\% de error deja 110~mV antes de llegar a los 1,60~V del análisis de tiempos. La cuenta reparte la carga que toma cada celda en el momento en que cambia, usa el ciclo con más actividad y supone tres patas de alimentación y tres de masa, de 1,5~nH y 0,4~Ω cada una. Esos valores son típicos, no medidos.
+La caída de tensión en la alimentación, que podría causar una deriva así, es de 0,4~mV en el análisis estático del flujo, que supone que la tensión llega perfecta al borde del bloque. En el momento de cada flanco es mucho mayor. El chip pide de golpe hasta 102~mA, contra 3,0 en promedio, y por un instante los entregan los capacitores que llenan los huecos del layout, que suman 445~pF. La tensión baja 68~mV y después sube 52. Una fuente de 1,80~V con 5~\% de error deja 110~mV antes de llegar a los 1,60~V del análisis de tiempos. La cuenta reparte la carga que toma cada celda en el momento en que cambia, usa el ciclo con más actividad y supone tres patas de alimentación y tres de masa, de 1,5~nH y 0,4~Ω cada una. Esos valores son típicos, no medidos.
 
 \nivelB{El pin de reloj}
 El pin alimenta de forma directa los veinte árboles, con 2,2~mm de cable y 0,44~pF en total. El análisis supone que lo mueve una fuente tan fuerte como una celda \texttt{clkbuf\_16}. Con la que el flujo supone por defecto, un inversor chico, el reloj llega a todo el chip más de 2~ns más tarde en el peor caso. Entre registros casi no cambia nada, porque se atrasan todos juntos. Lo notan los pines, y \texttt{tx\_busy} deja de llegar a tiempo por 0,16~ns, y por 3,1 a −40~°C. La hoja de datos pide la fuente fuerte. Con un flanco de 3~ns en el pin los tiempos también cumplen, pero aparece otro problema, que se cuenta enseguida.
@@ -397,7 +470,7 @@ Lentos, −40~°C, 1,60~V & 4,8~ns & 2,7 veces & 0,05~ms & 1 vez & 2~µs\\\botto
 
 Con transistores típicos no hay problema: a −40~°C y 1,71~V la constante es de 0,23~ns. Con transistores lentos crece cuando baja la tensión y cuando baja la temperatura. A 1,60~V son 0,23~ns a 100~°C, 0,72 a 25 y 4,8 a −40; a −40~°C son 1,4 con 1,71~V y 0,57 con 1,80. Con tan poca tensión, los transistores que tendrían que sacar al registro del punto medio casi no conducen. Le pasa a cualquier circuito hecho con estas celdas, no solo a este.
 
-Para un golpe de radiación aislado pesa poco: es un solo cambio, en un momento cualquiera. Para una parte rota que no se queda quieta, sí. Una edición daba este tema por resuelto, con una falla cada 5~años en la esquina lenta del flujo, y no había mirado las otras. La del 24 de diciembre las miró y lo contó como un problema del frío, y también se quedaba corta: con transistores lentos y la tensión mínima de la hoja de datos, 1,71~V, una columna que cambia en todos los ciclos tampoco deja tiempo suficiente a 25~°C y 50~MHz. El informe da el reloj máximo para cada temperatura, que va de 17~MHz a −40~°C a 50 a 100.\par Se resuelve con más registros en esos dos caminos. Cada uno suma unos 18~ns de plazo, y uno en cada camino alcanza para prometer 50~MHz sobre cero y 25 a −40~°C. Es lo primero para la próxima versión.
+Para un golpe de radiación aislado pesa poco: es un solo cambio, en un momento cualquiera. Para una parte rota que no se queda quieta, sí. Una edición daba este tema por resuelto, con una falla cada 5~años en la esquina lenta del flujo, y no había mirado las otras. La del 24 de diciembre las miró y lo contó como un problema del frío, y también se quedaba corta: con transistores lentos y la tensión mínima de la hoja de datos, 1,71~V, una columna que cambia en todos los ciclos tampoco deja tiempo suficiente a 25~°C y 50~MHz. El reloj máximo de la 5.3.1 va de 17~MHz a −40~°C a 50 a 100.\par Se resuelve con más registros en esos dos caminos. Cada uno suma unos 18~ns de plazo, y uno en cada camino alcanza para prometer 50~MHz sobre cero y 25 a −40~°C. Es lo que hace la versión 5.4.
 
 \nivelB{Los pines de salida}
 Los tres pines que llevan la trama salen directo de la celda del voto final, sin amplificador detrás. Así el chip puede leer el pin y avisar de un pulso que coincida con el flanco de reloj; de uno más corto, entre dos flancos, no se entera. En el peor caso esos pines tardan de 0,7 a 0,9~ns en cambiar; en la 5.3, con la celda del voto en un tamaño menor, tardaban de 1,2 a 1,6. En un chip fabricado, detrás de cada pin del bloque hay un pad con su propio amplificador, que el chip no ve. Para conservar el aviso, la lectura tendría que volver desde el pad, y para eso el bloque necesita tres entradas más, que hoy no tiene.
@@ -522,7 +595,7 @@ Decía & Corresponde\\\midrule\endfirsthead
 “Certificación formal al 100~\%”, “verificación exhaustiva” & Casi todas las suites eran acotadas, de 8 a 24 ciclos\\
 “Implementación en silicio” & Layout ruteado; no hay chip fabricado\\
 “Inmunidad total”, “sobrevivir tormentas solares” & Sin errores en las simulaciones realizadas; no hay ensayo de radiación\\
-“Sin puntos únicos de falla” & En la v4 eran únicos el reloj, la lógica entre bloques y los votos. En la v5.3.1 quedan el pin de reloj con su cable, la alimentación y el voto final de cada pin de salida\\
+“Sin puntos únicos de falla” & En la v4 eran únicos el reloj, la lógica entre bloques y los votos. Desde la v5.3 quedan el pin de reloj con su cable, la alimentación y el voto final de cada pin de salida\\
 Separación de 2,76 a 3,05 µm en la v4 & Cero: medida de borde a borde, hay celdas de ramas distintas en contacto\\
 Camino crítico de la v3 por reparto del reset & Once celdas de retardo en serie, 12,7 ns\\
 28 celdas menos en la v4 “gracias al ruteo” & El ruteo no quita celdas lógicas; cambió la síntesis\\\addlinespace
@@ -535,6 +608,8 @@ Consumo de 5,2 mW en la v5.1 & 3,6 mW, con la actividad de una simulación. Aque
 “Separar los relojes no costó superficie” & La caja más chica fue una elección. La lógica creció un 8~\% en celdas, y entró porque el flujo agregó menos amplificadores\\
 “53 pines pasan de los 1,5 ns hasta los que está medida la biblioteca” & En la esquina lenta la biblioteca está medida hasta 5 ns; 1,5 es el máximo que recomienda. Ningún retardo sale de una extrapolación. En la v5.3.1 no queda ninguno a 100 °C, y hay 20 a −40\\
 “La demostración vale si todos leen lo mismo en los pines” en las compuertas & Ya no hace falta suponerlo: está demostrado con pines que cada parte lee a su manera\\
+“La versión 5.3.1 consume 5,12~mW al transmitir” & Son 5,47. La actividad de la simulación se repartía también en el rato anterior a la grabación. Pasaba en todas las versiones, y sus consumos al transmitir estaban entre un 6 y un 11~\% bajos\\
+“La distancia mínima entre partes es de 22,1~µm” & Vale para las celdas. No contaba los diodos de antena: en la v5.3.1 hay 68 dentro de una parte y colgados de un cable de otra. En la v5.4, ninguno\\
 Un flanco de reloj lento “no molesta: con 3~ns de transición en el pin, todo cumple” & Cumple los tiempos. Pero si los vecinos del cable común cambian en contra a la vez, sale un flanco doble (Tabla \ref{t:flanco}). La hoja de datos pide 0,5 ns o menos\\
 Caída de tensión de 0,4 mV & Es la de régimen. En cada flanco baja unos 68 mV\\
 Margen de setup “en el peor caso” & Es el peor de las nueve esquinas del flujo. Con transistores lentos, 1,60 V y −40 °C es menor: +0,29 ns en la v5.3.1 y −1,44 en la v5.3\\
@@ -557,11 +632,15 @@ Eichelberger, E. B. (1965). Hazard detection in combinational and sequential swi
 
 ETH Zurich \& University of Bologna. (2026). \textit{redundancy\_cells} [Código fuente]. GitHub. \url{https://github.com/pulp-platform/redundancy_cells}
 
+Golke, K., \& Graebel, J. (2012). \textit{Non-aligned antenna effect protection circuit with single event transient hardness} (Patente de EE. UU. n.º 8\,217\,458 B2). U.S. Patent and Trademark Office. \url{https://patents.google.com/patent/US8217458}
+
 Lamport, L., Shostak, R., \& Pease, M. (1982). The Byzantine generals problem. \textit{ACM Transactions on Programming Languages and Systems, 4}(3), 382–401. \url{https://doi.org/10.1145/357172.357176}
 
 Shalan, M., \& Edwards, T. (2020). Building OpenLANE: A 130nm OpenROAD-based tapeout-proven flow. En \textit{Proceedings of the 39th International Conference on Computer-Aided Design} (pp. 1–6). ACM. \url{https://doi.org/10.1145/3400302.3415735}
 
 SkyWater Technology \& Google. (2020). \textit{SkyWater open source PDK} [Conjunto de datos]. GitHub. \url{https://github.com/google/skywater-pdk}
+
+tdene. (2021, 22 de marzo). \textit{Incorrect ANTENNAGATEAREA in diode cells} [Informe de error n.º 311]. GitHub. \url{https://github.com/google/skywater-pdk/issues/311}
 
 }
 \end{document}

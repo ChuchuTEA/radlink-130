@@ -7,7 +7,8 @@
 While a metal is etched, each piece of wire collects charge, and it only has what hangs from it through the layers that are already there. If that is a gate and nothing else, the side of the
 wire can be 400 times the gate at most (75 in li1); for a contact, its area counts, and the limit is 3 or 6. With a junction, which lets the charge go, it is 2,600 or more. The numbers come from
 the technology file of the PDK. v5.4 does two things that need checking in another way: wires that go up to met5 just before they arrive, and gates that are there only to add area.
-Some wires have two pieces in the same metal, joined further below. Here both count for the gate, and OpenROAD does not add them up: in some layouts this finds a wire or two that it misses.
+The LEF of the PDK gives the antenna diode the area of a gate, which it does not have (github.com/google/skywater-pdk, issue 311, of 2021). OpenROAD counts it, so a wire with a diode
+looks several times better than it is, and in some layouts this program finds a wire or two that OpenROAD takes for good.
 """
 import argparse
 import os
@@ -98,7 +99,8 @@ def main():
         print(f"  {name}, {'with' if junction else 'without'} a junction: {p.bbox().to_dtype(layout.dbu)} {net}")
     print(f"pieces of wire that break the antenna rule: {len(bad)}")
     if a.nets:
-        a.nets.write_text("".join(f"{net} {p.bbox().left} {p.bbox().bottom} {p.bbox().right} {p.bbox().top}\n" for _, _, p, net in bad))
+        # A piece that is only the pad of a via has no name, and the other pieces of its wire do
+        a.nets.write_text("".join(f"{net} {p.bbox().left} {p.bbox().bottom} {p.bbox().right} {p.bbox().top}\n" for _, _, p, net in bad if net))
     elif bad:
         sys.exit(1)
 

@@ -26,6 +26,8 @@ jobs:
         run: python3 gen/routed.py radlink --brief && python3 gen/routed.py watchdog --brief
       - name: Lo mismo, con pines que cada parte lee a su manera
         run: python3 gen/pins_apart.py radlink && python3 gen/pins_apart.py watchdog
+      - name: Los registros que tienen dos ciclos para decidirse, en el circuito ruteado. La v5.3.1 es el control, y tiene que fallar
+        run: python3 gen/two_cycles.py pnr/resultados/v5.4.nl.v.gz && ! python3 gen/two_cycles.py pnr/resultados/v5.3.1.nl.v.gz --top radlink_soc_v53_top
       - name: Los dos controles de esa demostracion tienen que fallar
         run: |
           python3 gen/pins_apart.py v5.2 | tee v52.txt; test "$(grep -c FAIL v52.txt)" = 3

@@ -291,15 +291,15 @@ def antenna():
 
 
 def layout():
-    """El layout de la v5.3.1, visto dos veces: el metal, como queda dibujado, y las celdas, pintadas según la parte a la que pertenecen, con los veinte árboles de reloj."""
+    """El layout de la v5.4, visto dos veces: el metal, como queda dibujado, y las celdas, pintadas según la parte a la que pertenecen, con los veinte árboles de reloj."""
     root = OUT.parents[2]
     sys.path[:0] = [str(root / "notebook"), str(root / "gen"), str(root / "tools")]
     import kit
     import lanecheck as lc
-    from gates_v53 import OPTIONS
+    from gates_v54 import OPTIONS
     from matplotlib.collections import LineCollection, PolyCollection
     tmp = Path(tempfile.mkdtemp())
-    for name, f in (("nl.v", "pnr/resultados/v5.3.1.nl.v.gz"), ("def", "gds/radlink_v531.def.gz")):
+    for name, f in (("nl.v", "pnr/resultados/v5.4.nl.v.gz"), ("def", "gds/radlink_v54.def.gz")):
         (tmp / name).write_bytes(gzip.decompress((root / f).read_bytes()))
     pdk = Path(os.environ["PDK_ROOT"]) / "sky130A/libs.ref/sky130_fd_sc_hd"
     get = lambda k: [v for o, v in zip(OPTIONS, OPTIONS[1:]) if o == k]
@@ -313,7 +313,7 @@ def layout():
     fig = plt.figure(figsize=(6.5, h + 0.12), facecolor="white")
     left, right = 0.12, 0.12 + w + 0.62
     a = fig.add_axes([left / 6.5, 0.06 / (h + 0.12), w / 6.5, h / (h + 0.12)])
-    a.imshow(plt.imread(root / "docs/layouts/v5.3.1.png"), extent=(0, W, 0, H), interpolation="none")
+    a.imshow(plt.imread(root / "docs/layouts/v5.4.png"), extent=(0, W, 0, H), interpolation="none")
     a.set_xticks([]), a.set_yticks([])
     b = fig.add_axes([right / 6.5, 0.06 / (h + 0.12), w / 6.5, h / (h + 0.12)])
     shapes = {}

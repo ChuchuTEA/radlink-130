@@ -2,7 +2,7 @@
 # Arma los PDF de docs/. Necesita pandoc, xelatex y las fuentes TeX Gyre y Latin Modern (texlive-xetex, texlive-fonts-recommended, tex-gyre).
 #   bash docs/src/armar.sh [hoja|informe|anexo]        sin nada, los tres
 set -e; cd "$(dirname "$0")"
-export SOURCE_DATE_EPOCH=1798156800 FORCE_SOURCE_DATE=1          # si el texto no cambia, el PDF sale igual byte por byte
+export SOURCE_DATE_EPOCH=1798718400 FORCE_SOURCE_DATE=1          # si el texto no cambia, el PDF sale igual byte por byte
 tex() { for i in 1 2 3; do xelatex -interaction=nonstopmode -halt-on-error "$1.tex" > "$1.salida" || { tail -30 "$1.salida"; exit 1; }; done; grep -E '^(Overfull|LaTeX Warning: Ref)' "$1.salida" || true; }
 hoja() {
     (cd .. && pandoc datasheet.md -f markdown-tex_math_dollars-tex_math_single_backslash-raw_tex-raw_html-citations-smart-subscript-superscript -t latex --columns=60 --template=src/hoja_de_datos.latex --lua-filter=src/hoja_de_datos.lua -o src/hoja.tex)

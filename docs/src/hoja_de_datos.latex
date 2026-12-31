@@ -2,7 +2,7 @@
 \documentclass[10pt,a4paper]{article}
 \usepackage[a4paper,left=20mm,right=20mm,top=24mm,bottom=20mm,headheight=14pt,headsep=7mm,footskip=10mm]{geometry}
 \usepackage{fontspec,graphicx,longtable,booktabs,array,calc,xcolor,fancyhdr,titlesec,enumitem,caption,etoolbox,needspace,lastpage,ragged2e,colortbl}
-\usepackage[hidelinks,pdftitle={RadLink-130 v5.3.1: hoja de datos preliminar},pdfauthor={Tomás Ezequiel Arancibia},pdflang={es-AR}]{hyperref}
+\usepackage[hidelinks,pdftitle={RadLink-130 v5.4: hoja de datos preliminar},pdfauthor={Tomás Ezequiel Arancibia},pdflang={es-AR}]{hyperref}
 \usepackage{xurl}
 \setmainfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
 \setmonofont{lmmono10-regular}[Extension=.otf,Scale=1.02,BoldFont=lmmonolt10-bold.otf]
@@ -10,7 +10,7 @@
 \setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}\linespread{1.08}\RaggedRight\hyphenpenalty=10000\exhyphenpenalty=10000
 \widowpenalty=10000\clubpenalty=10000\emergencystretch=2em
 \pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0.6pt}\renewcommand{\headrule}{\hbox to\headwidth{\color{azul}\leaders\hrule height \headrulewidth\hfill}}
-\fancyhead[L]{\small\bfseries\color{azul}RadLink-130 v5.3.1}\fancyhead[R]{\small\color{suave}Hoja de datos preliminar}
+\fancyhead[L]{\small\bfseries\color{azul}RadLink-130 v5.4}\fancyhead[R]{\small\color{suave}Hoja de datos preliminar}
 \fancyfoot[L]{\footnotesize\color{suave}Diciembre de 2026 \quad github.com/ChuchuTEA/radlink-130}\fancyfoot[R]{\footnotesize\color{suave}\thepage\ de \pageref*{LastPage}}
 \titleformat{\section}{\needspace{5\baselineskip}\Large\bfseries\color{azul}}{}{0pt}{}[{\color{raya}\titlerule[0.6pt]}]
 \titlespacing*{\section}{0pt}{13pt plus 3pt}{6pt}
