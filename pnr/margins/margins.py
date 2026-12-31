@@ -346,19 +346,21 @@ def trunk(c, edge=0.05):
             mine = w[1] if w[1].startswith(net + ":") or w[1] == "clk" or w[1] in dict(rows["i"]) else w[2]
             rows["x"].append((mine, float(w[3])))
     n = lambda x: "n_" + re.sub(r"\W", "_", x)
-    first = [i for i in rows["i"] if "diode" not in i[1]]
+    gates = [i for i in rows["i"] if "diode" not in i[1]]
+    idle = [i for i in gates if names.get(i[0].split(":")[0], i[0]).startswith("clkload")]       # they load the wire and drive nothing, see local/antennas.tcl
+    first = [i for i in gates if i not in idle]
     near = Counter()
     for a, x in rows["x"]:
         near[a] += x
     cell = "sky130_fd_sc_hd__"
     wire = "".join(f"R{q} {n(a)} {n(b)} {max(x, 1e-3)}\n" for q, (a, b, x) in enumerate(rows["r"]))
     wire += "".join(f"C{q} {n(a)} 0 {x}p\n" for q, (a, x) in enumerate(rows["c"]) if x > 0) + "".join(f"Cx{q} {n(a)} agg {x}p\n" for q, (a, x) in enumerate(near.items()) if x > 0)
-    wire += "".join(f"X{q} {n(a)} 0 0 vdd vdd o{q} {b}\nCo{q} o{q} 0 10f\n" for q, (a, b) in enumerate(first))
+    wire += "".join(f"X{q} {n(a)} 0 0 vdd vdd o{q} {b}\nCo{q} o{q} 0 10f\n" for q, (a, b) in enumerate(first)) + "".join(f"Xi{q} {n(a)} 0 0 vdd vdd i{q} {b}\n" for q, (a, b) in enumerate(idle))
     r = {"first_gates": len(first), "length_mm": length(c, "clk") / 1000, "capacitance_fF": 1000 * sum(v for _, v in rows["c"] + rows["x"]), "to_neighbours_fF": 1000 * sum(near.values()),
          "largest_bump_V": 0.0, "largest_bump_after_the_first_gate_V": 0.0}
     for corner in (TT, FF):
         for level in (0, 1):
-            head, v = models(corner, [b for _, b in first] + [cell + "clkbuf_16"])
+            head, v = models(corner, [b for _, b in gates] + [cell + "clkbuf_16"])
             at = v * level
             deck = head + f"Va agg 0 PWL(0 {at} 2n {at} {2 + edge}n {v - at})\nVi in 0 {at}\nXd in 0 0 vdd vdd {n('clk')} {cell}clkbuf_16\n" + wire
             deck += ".tran 5p 6n\n.control\nrun\n" + "".join(f"meas tran {k}{q} {'MIN' if level else 'MAX'} v({s}) from=1.9n to=6n\n" for q, (a, _) in enumerate(first)
@@ -371,7 +373,7 @@ def trunk(c, edge=0.05):
     def against(name, source, corner, rises, edge, moments=17):
         """The clock goes one way and all its neighbours the other. How much of the supply each stage goes back in the middle of its edge, and in how many edges it ends.
         It looks at `moments` moments of the edge, and then at eight more around the worst one: a gate may break an edge in a window of a few hundredths of a nanosecond."""
-        head, v = models(corner, [b for _, b in first] + [cell + x for x in ("clkbuf_16", "clkbuf_4", "inv_2")])
+        head, v = models(corner, [b for _, b in gates] + [cell + x for x in ("clkbuf_16", "clkbuf_4", "inv_2")])
         a, b = (0, v) if rises else (v, 0)
         slope = source if isinstance(source, float) else 0.15
         turns = source == "inv_2"

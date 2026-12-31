@@ -30,6 +30,8 @@ ROUTING = dict(GRT_ADJUSTMENT=0.25)
 CLOCK = dict(NON_DEFAULT_RULES={"clock_pin": {"spacing": ["*3"], "width": ["*1"], "via": None}}, DRT_ASSIGN_NDR={"^clk$": "clock_pin"})
 REPAIR = dict(DESIGN_REPAIR_MAX_SLEW_PCT=25, DESIGN_REPAIR_MAX_CAP_PCT=25)
 CTS = dict(CTS_APPLY_NDR="none")
+# There are nanoseconds to spare in the slow corners, and the hold is what gives in first if two of the 20 trees drift apart
+HOLD = dict(PL_RESIZER_HOLD_SLACK_MARGIN=0.3)
 # There are no pads here, and the libraries of the pads do not have the corner of -40 C and 1.60 V
 NO_PADS = dict(PAD_LIBS={}, PAD_LEFS=[], PAD_GDS=[], PAD_VERILOG_MODELS=[], PAD_CDLS=[])
 # Each round makes room for a few diodes and gates, and the wires that it moves may need one more
@@ -43,12 +45,12 @@ COLD = dict(LIB={f"*_{c}": [LIBRARY.format(c)] for c in ("tt_025C_1v80", "ss_100
 
 
 def v54(work="run_v54", settings="{}", last="null", pdk_root=None, to=None):
-    settings = {"BIGGER": BIGGER, **SETTINGS, **ROUTING, **ANTENNAS, **REPAIR, **CTS, **NO_PADS, **CLOCK, **COLD, **json.loads(settings)}
+    settings = {"BIGGER": BIGGER, **SETTINGS, **ROUTING, **ANTENNAS, **REPAIR, **CTS, **HOLD, **NO_PADS, **CLOCK, **COLD, **json.loads(settings)}
     bigger, config = settings.pop("BIGGER"), HERE / "local/config_v54.json"
     if bigger == "make":
         base, bigger = run(config, Path(work) / "first", "v54", pdk_root, "OpenROAD.RCX", jumpers=True, **{**settings, **DRAFT}), "local/bigger_v54.txt"
         env = {**os.environ, "PDK_ROOT": str(pdk_root or os.environ.get("PDK_ROOT") or Path.home() / ".ciel")}
-        subprocess.run([sys.executable, HERE / "margins/bigger.py", "--top", TOP, "--netlist", base / f"nl/{TOP}.nl.v", "--def", base / f"def/{TOP}.def", "--cold", "1.3", "--out", HERE / bigger], check=True, env=env)
+        subprocess.run([sys.executable, HERE / "margins/bigger.py", "--top", TOP, "--netlist", base / f"nl/{TOP}.nl.v", "--def", base / f"def/{TOP}.def", "--cold", "1.3", "--hold", str(settings["PL_RESIZER_HOLD_SLACK_MARGIN"]), "--out", HERE / bigger], check=True, env=env)
     return run(config, work, "v54", pdk_root, to, bigger and HERE / bigger, LAST if last == "null" else json.loads(last), True, **settings)
 
 
