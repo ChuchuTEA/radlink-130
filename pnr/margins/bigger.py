@@ -13,13 +13,14 @@ buffer that takes hold margin away when it grows becomes a delay cell too, and a
 
 The tree of a sampler is shorter than the one of a lane, so its clock arrives earlier, and the paths from the samplers to the lanes have the least hold
 margin of the chip. The first cell of those three trees becomes clkdlybuf4s50_2, which evens the arrival. In the end, the changes that leave some path with
-less hold than --hold are undone. It never uses the cells that the PDK leaves out because of DRC, such as buf_16.
+less hold than --hold are undone. It never uses the cells that the PDK leaves out.
 
 --trunk: v5.3.1 asks for the wire of the clock pin in met3 and up, which have a fifth of the resistance of met1 and met2, so it is measured like that. In the end
 only half of it is there, see run_v531.py.
 """
 import argparse
 import collections
+import fnmatch
 import re
 import sys
 import tempfile
@@ -60,8 +61,9 @@ def main():
     ap.add_argument("--def", dest="layout", default=ROOT / "gds/radlink_v53.def.gz")
     ap.add_argument("--out", default=ROOT / "pnr/local/bigger_v531.txt")
     a = ap.parse_args()
-    never = {l.split("__")[1].strip() for l in next(PDK.glob("libs.tech/*lane/sky130_fd_sc_hd/drc_exclude.cells")).read_text().split("\n") if "__" in l}
-    cells = set(re.findall(r'cell \("sky130_fd_sc_hd__([^"]+)"\)', (HD / f"lib/sky130_fd_sc_hd__{SS}.lib").read_text())) - never
+    excluded = next(f for name in ("pnr_excluded", "drc_exclude") for f in PDK.glob(f"libs.tech/*lane/sky130_fd_sc_hd/{name}.cells"))        # the PDK changed the name
+    never = [l.split("__")[1].strip() for l in excluded.read_text().split("\n") if "__" in l]
+    cells = {c for c in re.findall(r'cell \("sky130_fd_sc_hd__([^"]+)"\)', (HD / f"lib/sky130_fd_sc_hd__{SS}.lib").read_text()) if not any(fnmatch.fnmatch(c, n) for n in never)}
 
     with tempfile.TemporaryDirectory() as work:
         chip = Chip(a.top, a.netlist, a.layout, work)
