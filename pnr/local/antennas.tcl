@@ -77,7 +77,8 @@ if {[info exists ::env(AFTER_ROUTING)]} {
         more_gate $bad
         repair_antennas $diode -iterations 3 {*}$more -jumper_only
     }
-    repair_antennas $diode -iterations 5 {*}$more
+    # With a margin, this would hang a diode from wires that comply, and `harmful` did not look at those
+    repair_antennas $diode -iterations 5 -ratio_margin 0 -allow_congestion
     source $::env(SCRIPTS_DIR)/openroad/common/set_rc.tcl
     estimate_parasitics -global_routing
 }

@@ -89,6 +89,9 @@ jobs:
             echo "the path with the least setup in $c: $(awk '/data arrival/ {exit} /\(net\)/ {print $1}' out/runs/*/*-openroad-stapostpnr/$c/checks.rpt | tr '\n' ' ')"
           done
           sha256sum out/runs/*/final/nl/* out/runs/*/final/def/*
+      - name: The antenna rule once more, in KLayout and on the masks
+        if: ${{ !inputs.check }}
+        run: PDK_ROOT=~/.ciel ~/venv/bin/python pnr/antennas.py out/runs/*/final/gds/*.gds
       - name: Is it the published layout?
         if: ${{ !inputs.check }}
         run: |
